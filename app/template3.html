@@ -4381,7 +4381,7 @@ const TOOLS={"장면":"언제, 어디서, 누가 있고, 장면은 어디서 바
  "호명":"듣는 사람을 이름으로 부릅니다. 누구에게 하는 말인지가 정해집니다.",
  "언약 공식":"\"나는 너희 하나님, 너희는 내 백성\". 하나님과 백성 사이를 정하는 말이 성경 처음부터 끝까지 이어집니다.",
  "상징":"숫자, 짐승, 색, 이름이 다른 것을 가리킵니다. 본문이 스스로 풀어 주는 자리부터 봅니다."};
-const TOOL_SYM={"열쇠말":"●","반복":"◆","점층":"↗","대조":"⇔","틀":"□","전형장면":"∽","전환":"▲","속마음":"○","침묵":"◎","생략":"⋯","아이러니":"?!","말씀 공식":"“”","후렴":"♪","평행":"∥","가정":"if","수사적 질문":"¿","비유":"≒","호명":"☞","언약 공식":"∞","상징":"※"};
+const TOOL_SYM={"열쇠말":"●","반복":"◆","점층":"↗","대조":"⇔","틀":"[ ]","전형장면":"∽","전환":"▲","속마음":"○","침묵":"◎","생략":"⋯","아이러니":"?!","말씀 공식":"“”","후렴":"♪","평행":"∥","가정":"if","수사적 질문":"¿","비유":"≒","호명":"☞","언약 공식":"∞","상징":"※"};
 const TOOL_ORDER=Object.keys(TOOLS);
 /* 11-12: ⋯ 공백 → ⋯ 생략. 예전 자료의 "공백"도 생략으로 읽는다 */
 /* 11-13 목사님: 가이드북 책머리에 쓴 도구 풀이를 그대로(굵은 글씨 ** 포함, 예 함께) — 빌드가 guide_qt.json f0에서 가져옴 */
@@ -9246,7 +9246,7 @@ function tbkRefs(html,p){ if(!TBK_ABRE){ const A=PLAN.abbr.map((a,i)=>[a,i+1]).s
     return `${pre}<button class="tbkref" data-ref="${b}-${c}-${v}-${c2>c?c2+"_":""}${v2}${inDay?"":"-x"}">${m0.slice(pre.length)}</button>`; }); }
 function refP(ref){ const R=String(ref).split("-"), [b,c,v]=R.map(Number); let c2=c, v2=v; if(R[3]){ if(R[3].includes("_")) [c2,v2]=R[3].split("_").map(Number); else v2=+R[3]||v; } return {b,c,v,c2,v2,x:R[4]==="x"}; }
 function tbkT(t,p){ return tbkRefs(esc(String(t||"")).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>"),p); }
-function tbkChip(t,p){ let r=String(t||"").trim(), out="", m; while((m=r.match(/^((?:\?!|“”|「」|if|[●◇◆○▲□◎⋯⇔↗∽♪∥¿≒☞×∞※☆]))\s*(수사적 질문|말씀 공식|언약 공식|\S+)\s+([\s\S]*)$/))){ out+=TOOLS[m[2]]?`<button class="tbkchip" data-tdef="${esc(m[2])}">${esc(m[1]+" "+m[2])}</button>`:`<span class="tbkchip">${esc(m[1]+" "+m[2])}</span>`; r=m[3]; }
+function tbkChip(t,p){ let r=String(t||"").trim(), out="", m; while((m=r.match(/^((?:\?!|“”|「」|if|\[ \]|[●◇◆○▲□◎⋯⇔↗∽♪∥¿≒☞×∞※☆]))\s*(수사적 질문|말씀 공식|언약 공식|\S+)\s+([\s\S]*)$/))){ out+=TOOLS[m[2]]?`<button class="tbkchip" data-tdef="${esc(m[2])}">${esc(m[1]+" "+m[2])}</button>`:`<span class="tbkchip">${esc(m[1]+" "+m[2])}</span>`; r=m[3]; }
   if(!out&&(m=r.match(/^(인용|약속|성취|주제|모형|흐름|신약)\s+([\s\S]*)$/))){ out=`<span class="tbkchip">${esc(m[1])}</span>`; r=m[2]; } return out+tbkT(r,p); }
 function tbkPageA(D){ const {qt,p,n}=D, g=qt.guide||{}, o=qt.obs||{}, dt=dateOf(view.w,view.d);
   return `<p class="tbkdate">${dt.getMonth()+1}월 ${dt.getDate()}일 · ${n}일째</p><h2>${esc(p.label)}</h2><p class="tbksub">${esc(qt.sub||p.topic||"")}</p>
@@ -9686,10 +9686,10 @@ function sunList(){ const t=ymdOf(today0()), N=sunNext();
   <div class="sunlist">${SUN().map(L=>{ const q=(mem.pd||{})[L.date]||{}, past=L.date<t, now=N&&N.date===L.date; return `<button class="sunrow${now?" now":""}${past?" past":""}" data-sun="${L.date}"><span class="sund">${sunDl(L.date)}${now?`<em>${L.date===t?"오늘":"다음 주일"}</em>`:""}</span><span class="sunt"><small>${esc(L.no)}</small><b>${esc(L.title)}</b><small>${esc(L.ref)}</small></span><i>${q.done?"✓":"›"}</i></button>`; }).join("")}</div>
   <p class="sunsrc">${esc((typeof SUNQ!=="undefined"&&SUNQ.src)||"")}</p></div>`; }
 function sunLesson(L){ const P=sunP(L), T=x=>tbkT(x,P), g=L.guide||{}, o=L.obs||{}, V=L.v27||{}, q=(mem.pd||{})[L.date]||{}, ao=!!(q.ao||q.done);
-  const marks=(V.marks||[]).length?`<div class="aidsec"><b class="aidk">성경에 표시하며 읽기</b>${V.marks.map(m=>`<p class="aidmk${m.rep?" rep":""}"><span class="tool aidchip">${esc(m.tool.replace("[ ] 틀","□ 틀"))}</span>${m.rep?'<span class="aidrep">대표</span>':""} ${tbkRefs(sunMk(m.text),P)}</p>`).join("")}</div>`:"";
+  const marks=(V.marks||[]).length?`<div class="aidsec"><b class="aidk">성경에 표시하며 읽기</b>${V.marks.map(m=>`<p class="aidmk${m.rep?" rep":""}"><span class="tool aidchip">${esc(m.tool.replace("□ 틀","[ ] 틀"))}</span>${m.rep?'<span class="aidrep">대표</span>':""} ${tbkRefs(sunMk(m.text),P)}</p>`).join("")}</div>`:"";
   const A=`<details class="v2aid" open><summary>① 읽기 전<small>오늘의 흐름 · 표시하며 읽기 · 말뜻</small></summary><div class="aidbody">${g.today?`<div class="aidsec"><b class="aidk">오늘의 흐름</b><p>${T(g.today)}</p></div>`:""}${marks}${g.word?`<div class="aidsec"><b class="aidk">말뜻</b><p>${T(g.word)}</p></div>`:""}</div></details>`;
   const looks=(V.looks||[]).length?V.looks:(o.pair||[]).map(([t,x])=>({tool:t,text:x}));
-  const C=`<details class="v2aid" open><summary>③ 읽은 뒤<small>장면 · 눈여겨볼 것 · 성경 전체로</small></summary><div class="aidbody">${(V.scenes||[]).length?`<div class="aidsec"><b class="aidk">장면 나누기</b><ol class="sunsc">${V.scenes.map(s=>`<li>${T(s)}</li>`).join("")}</ol></div>`:""}${looks.length?`<div class="aidsec"><b class="aidk">눈여겨볼 것</b>${looks.map(x=>`<p class="sunlk"><span class="tool aidchip">${esc(String(x.tool).replace("[ ] 틀","□ 틀"))}</span> ${T(x.text)}</p>`).join("")}</div>`:""}${o.christ?`<div class="aidsec"><b class="aidk">성경 전체로</b><p>${tbkChip(o.christ,P)}</p></div>`:""}</div></details>`;
+  const C=`<details class="v2aid" open><summary>③ 읽은 뒤<small>장면 · 눈여겨볼 것 · 성경 전체로</small></summary><div class="aidbody">${(V.scenes||[]).length?`<div class="aidsec"><b class="aidk">장면 나누기</b><ol class="sunsc">${V.scenes.map(s=>`<li>${T(s)}</li>`).join("")}</ol></div>`:""}${looks.length?`<div class="aidsec"><b class="aidk">눈여겨볼 것</b>${looks.map(x=>`<p class="sunlk"><span class="tool aidchip">${esc(String(x.tool).replace("□ 틀","[ ] 틀"))}</span> ${T(x.text)}</p>`).join("")}</div>`:""}${o.christ?`<div class="aidsec"><b class="aidk">성경 전체로</b><p>${tbkChip(o.christ,P)}</p></div>`:""}</div></details>`;
   const god=V.god&&V.god[1]?`${T(V.god[0])}<br>${T(V.god[1])}`:"하나님이 하신 말씀이나 일, 하나님에 대해 말하는 구절을 찾아보세요. 그 말씀을 하시는 하나님은 어떤 분이십니까?";
   const F=[["obs","본문 관찰",T(o.q)],["god","하나님의 성품",god],["med","적용",T(L.apply)],["pray","오늘의 기도",""]];
   const D=`<details class="v2aid" open><summary>④ 나의 묵상<small>관찰 · 성품 · 적용 · 기도</small></summary><div class="aidbody">${F.map(([f,lab,Q],i)=>`<div class="aidsec sunf"><b class="aidk"><span class="sunn">${i+1}</span>${lab}</b>${Q?`<p>${Q}</p>`:""}<textarea class="sunta" data-f="${f}" rows="${f==="obs"||f==="pray"?3:2}" aria-label="${lab}">${esc(q[f]||"")}</textarea></div>`).join("")}</div></details>`;

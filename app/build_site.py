@@ -130,11 +130,11 @@ data+='const TOOLX='+(open('tools/toolx.json').read() if os.path.exists('tools/t
 # 가이드북이 쓴 서술자의 장치(2층 9가지)를 앱의 '오늘의 읽기 도구'에도(2026-11-11 목사님)
 import re as _re9
 _GQ=json.load(open('site_src/guide_qt.json')).get('qt',{})
-_GREX=r'(?:●|◆|◇|⇔|↗|□|∽|▲|○|◎|⋯|\?!|“”|♪|∥|if|¿|≒|☞|×|∞|※|☆) ?(열쇠말|반복|점층|대조|틀|전형장면|전환|속말|속마음|침묵|공백|생략|아이러니|말씀 공식|후렴|평행|가정|수사적 질문|비유|호명|교차|언약 공식|상징|송영)'
+_GREX=r'(?:●|◆|◇|⇔|↗|□|\[ \]|∽|▲|○|◎|⋯|\?!|“”|♪|∥|if|¿|≒|☞|×|∞|※|☆) ?(열쇠말|반복|점층|대조|틀|전형장면|전환|속말|속마음|침묵|공백|생략|아이러니|말씀 공식|후렴|평행|가정|수사적 질문|비유|호명|교차|언약 공식|상징|송영)'
 _GT={}
 for _n,_v in _GQ.items():
     _f=((_v or {}).get('guide') or {}).get('find','')
-    if isinstance(_v,dict) and _v.get('v27'): _f=' '.join(m.get('tool','') for m in _v['v27'].get('marks',[])).replace('[ ] 틀','□ 틀')  # 11-20 새 틀: ② 표시의 도구
+    if isinstance(_v,dict) and _v.get('v27'): _f=' '.join(m.get('tool','') for m in _v['v27'].get('marks',[]))  # 11-20 새 틀: ② 표시의 도구 (11-29 목사님: 틀은 앱에서도 [ ] 그대로)
     _L=[]
     for _m in _re9.findall(_GREX,_f):
         if _m not in _L: _L.append(_m)
