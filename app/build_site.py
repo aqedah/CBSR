@@ -395,4 +395,8 @@ open(f'{OUT}/.nojekyll','w').write('')
 shutil.copy('site_src/README.md',OUT+'/README.md')
 if os.path.exists('elev.json'): shutil.copy('elev.json',OUT+'/elev.json')  # 여정 높낮이(tools/elev_build.py, 2026-11-17)
 for f in ['CLAUDE.md']: shutil.copy('site_src/'+f,OUT+'/'+f); shutil.copy('site_src/'+f,OUT+'/AGENTS.md')
+# 11-29 목사님: 공유 링크 미리보기에 그날 첫 화면 그림 — 날짜별 작은 페이지 site/s/(그림은 share_covers.json, 빌드에서 tools/share_covers.js가 새로 뽑음)
+try:
+    import make_share; make_share.main()
+except Exception as e: print('make_share 건너뜀:',e)
 print({f:os.path.getsize(os.path.join(OUT,f)) for f in os.listdir(OUT) if os.path.isfile(os.path.join(OUT,f))})

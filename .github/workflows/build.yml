@@ -37,6 +37,14 @@ jobs:
           if [ -f story_in.py ]; then python3 story_in.py; fi  # 스토리 작업실 저장본 합치기
           python3 photo_dec.py || echo "그림 결정 읽기 건너뜀"
           python3 build_site.py
+      - name: 공유 미리보기 그림(날짜별 첫 화면 그림 뽑기)
+        working-directory: src/app
+        continue-on-error: true
+        run: |
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i --no-audit --no-fund playwright@1.49.1 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+          cd "$GITHUB_WORKSPACE/src/app"
+          NODE_PATH=/tmp/pw/node_modules node tools/share_covers.js site share_covers.json && python3 make_share.py
       - name: 원본에 바뀐 것 보관
         working-directory: src
         run: |
