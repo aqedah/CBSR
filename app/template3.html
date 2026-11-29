@@ -9722,7 +9722,9 @@ function toolMarks(t,w,d){ const GD=GBD()&&GBD()[dayNo(w,d)]; return (GD&&GD.k||
 function exRefs(t){ const out=[]; let last=0; String(t||"").replace(/(?:([가-힣]{1,3})\s)?(\d{1,3}):(\d{1,3})(?:[–-](\d{1,3}))?/g,(m,a,c,v,e)=>{ let b=a&&PLAN.abbr.includes(a)?PLAN.abbr.indexOf(a)+1:0; if(b) last=b; else b=last; if(b) out.push([b,+c,+v,e?+e:+v]); return m; }); return out; }
 const tlRefLab=(r,w,d)=>{ const p=dayPlan(w,d), same=p&&p.ch.some(x=>x[0]===r[0]); return `${same?"":PLAN.abbr[r[0]-1]+" "}${r[1]}:${r[2]}${r[3]>r[2]?"–"+r[3]:""}`; };
 function tlGo(id,t){ if(t) view.tlUse={t,k:keyOf(view.w,view.d),at:Date.now()}; const [b,c,v]=id.split("-").map(Number), p=dayPlan(view.w,view.d), inDay=p&&p.ch.some(x=>x[0]===b&&x[1]===c);
-  document.getElementById("sheetClose")?.click(); if(document.getElementById("toolOv")&&inDay) toolsClose();
+  /* 11-29 목사님: 읽기 도구 화면에서 누르면 화면을 닫지 않고 그 절을 창으로 보여 줌(보던 도구 그대로) */
+  if(document.getElementById("toolOv")){ setTimeout(()=>sVerseSheet(id,()=>{}),0); return; }
+  document.getElementById("sheetClose")?.click();
   if(!inDay){ setTimeout(()=>sVerseSheet(id,()=>{}),60); return; } /* 오늘 읽는 본문 밖은 창으로만 보고 읽던 자리·날짜는 그대로 */
   const go=()=>{ const el=document.getElementById("v-"+b+"-"+c+"-"+v); if(el){ el.scrollIntoView({block:"center"}); el.classList.add("hl"); setTimeout(()=>el.classList.remove("hl"),2400); } };
   if(view.tab!=="read"||!view.open){ view.tab="read"; view.open=true; view.v2shut=false; render(); setTimeout(go,120); } else setTimeout(go,60); }
