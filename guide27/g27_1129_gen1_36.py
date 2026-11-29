@@ -32,3 +32,9 @@ for m in v['marks']:
     if m['tool'] == '● 열쇠말': m['rep'] = True
 Q['9']['u'] = int(time.time() * 1000)
 json.dump(d, open(P, 'w', encoding='utf8'), ensure_ascii=False, indent=1); print('9일 틀')
+
+# 11-29 목사님: 창세기 전체(BHS 대조) GPT 정리에서 개역개정 낱말로도 이어지는 연결 둘을 더함(19일 50:15↔27:41 '미워하여'는 자리가 없어 뺌).
+d = json.load(open(P, encoding='utf8')); Q = d['qt']; U = int(time.time() * 1000)
+add(2, '◆ 반복', '어디 있느냐', '가인의 "지키는 자"(4:9)는 사람에게 동산을 "지키게"(2:15) 하신 그 말입니다.')
+add(3, '⇔ 대조', '어려서부터 악함', '"보신즉 땅이 부패하였으니"(6:12)는 "보시니 보시기에 심히 좋았더라"(1:31)와 원문에서 같은 꼴입니다.')
+json.dump(d, open(P, 'w', encoding='utf8'), ensure_ascii=False, indent=1); print('창세기 전체 셋')
