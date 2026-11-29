@@ -2253,6 +2253,9 @@ button.tool.aidchip{border:0;cursor:pointer;font:inherit}
 .tlexl,.tlgen{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:8px;font-size:14px;line-height:1.6}
 .tlgen li{display:grid;gap:1px}.tlgen small{color:var(--muted)}.tlgen i{font-style:normal;color:var(--accent);font-weight:600;font-size:13px}
 .sheet .tlcard{margin:4px 0 8px}
+.lntl{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 2px}.lntl small{font:700 12px var(--f-ui);color:var(--muted);margin-right:2px}
+.lntl button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:4px 10px;font:600 12.5px var(--f-ui);min-height:30px;cursor:pointer}
+.lntl button[aria-checked="true"]{background:var(--accent);border-color:var(--accent);color:var(--card)}
 .tlday{margin:10px 0 4px;padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:grid;gap:6px}
 .tltoday .tlday{background:color-mix(in srgb,var(--card) 70%,transparent)}
 .tlk2{margin:0!important;font:700 12.5px var(--f-ui)!important;color:var(--gold)!important}
@@ -3194,23 +3197,26 @@ function bookCover(b){ const D=bookDays(b), u=b===19?"편":"장", N=BOOKCH[b-1],
    저장: mem.qt[날 key].ln = {절 id: {t, at}} (지운 것은 t:"" 로 남겨 두 기기 합치기에서 되살아나지 않게) */
 let LNDAY=null; const LNDRAFT={}; /* 닫아도 쓰던 글은 남김(점검표 3, 2026-11-02) */
 const lnGet=(k,id)=>{ const x=((mem.qt||{})[k]||{}).ln; return x&&x[id]&&x[id].t?x[id]:null; };
-function lnAll(){ const out=[]; for(const k in (mem.qt||{})){ const L=(mem.qt[k]||{}).ln; if(!L) continue; for(const v in L) if(L[v]&&L[v].t&&L[v].t.trim()) out.push({k,v,t:L[v].t,at:L[v].at||0}); } return out.sort((a,b)=>b.at-a.at); }
+function lnAll(){ const out=[]; for(const k in (mem.qt||{})){ const L=(mem.qt[k]||{}).ln; if(!L) continue; for(const v in L) if(L[v]&&L[v].t&&L[v].t.trim()) out.push({k,v,t:L[v].t,at:L[v].at||0,tl:L[v].tl||""}); } return out.sort((a,b)=>b.at-a.at); }
 const lnRef=v=>{ const [b,c,n]=v.split("-").map(Number); return {b,c,n,lab:`${PLAN.abbr[b-1]} ${c}:${n}`,t:vtxt([b,c,n])}; };
 function lnOpen(id,w,d){ document.querySelector(".lnov")?.remove(); const k=keyOf(w,d), old=lnGet(k,id), R=lnRef(id);
   const el=document.createElement("div"); el.className="lnov"; el.innerHTML=`<div class="lnbg"></div><div class="lnp" role="dialog" aria-modal="true" aria-label="메모">
     <div class="lnhd"><b>메모</b><button class="lnx" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="lnv"><q>${esc(R.t)}</q><small>${esc(R.lab)}</small></div>
-    <textarea class="lnta" rows="3" maxlength="300" placeholder="이 구절에서 본 것, 물음, 기도" aria-label="남길 글">${esc(LNDRAFT[k+"|"+id]??(old?old.t:""))}</textarea>
+    <textarea class="lnta" rows="3" maxlength="300" placeholder="이 구절에서 본 것, 물음, 기도" aria-label="남길 글">${esc(LNDRAFT[k+"|"+id]??(old?old.t:""))}</textarea>${(()=>{ /* 11-29 목사님(GPT 검토 뒤): 메모에 실제로 쓴 도구를 남김 — 도구 창에서 본문으로 왔으면 그 도구를 미리 골라 둠, 바꾸거나 뺄 수 있음 */
+      const T=todayTools(w,d).tl; if(!T.length) return ""; const pre=old?(old.tl||""):(view.tlUse&&view.tlUse.k===k&&T.includes(view.tlUse.t)?view.tlUse.t:"");
+      return `<div class="lntl" role="radiogroup" aria-label="이 메모에 쓴 도구"><small>쓴 도구</small>${T.map(t=>`<button role="radio" aria-checked="${t===pre}" data-lntl="${esc(t)}">${tName(t)}</button>`).join("")}<button role="radio" aria-checked="${!pre}" data-lntl="">없음</button></div>`; })()}
     <div class="lnft">${old?`<button class="lndel">지우기</button>`:""}<button class="lnok">${old?"고치기":"남기기"}</button></div></div>`;
   document.body.appendChild(el); const ta=el.querySelector(".lnta"); setTimeout(()=>{ try{ ta.focus({preventScroll:true}); }catch(e){} },60);
   ta.oninput=()=>{ LNDRAFT[k+"|"+id]=ta.value; };
+  el.querySelectorAll("[data-lntl]").forEach(b=>b.onclick=()=>el.querySelectorAll("[data-lntl]").forEach(x=>x.setAttribute("aria-checked",x===b)));
   const close=pop=>{ if(pop!==true) ovDone(close); el.remove(); }; ovOpen(close);
-  const put=t=>{ delete LNDRAFT[k+"|"+id]; const q=qtOf(k); q.ln ||= {}; q.ln[id]={t,at:Date.now()}; touchQ(q,"ln"); const ok=save(); const v=document.getElementById("v-"+id); if(v) v.classList.toggle("ln",!!t); return ok; };
+  const put=t=>{ delete LNDRAFT[k+"|"+id]; const q=qtOf(k); q.ln ||= {}; const tb=el.querySelector("[data-lntl][aria-checked=true]"), tl=tb?tb.dataset.lntl:""; q.ln[id]=tl?{t,at:Date.now(),tl}:{t,at:Date.now()}; touchQ(q,"ln"); const ok=save(); const v=document.getElementById("v-"+id); if(v) v.classList.toggle("ln",!!t); return ok; };
   el.querySelector(".lnx").onclick=()=>close(); el.querySelector(".lnbg").onclick=()=>close();
   el.querySelector(".lnok").onclick=()=>{ const t=ta.value.trim(); if(!t){ ta.focus(); return; } if(!put(t)){ LNDRAFT[k+"|"+id]=t; toast("메모를 이 기기에 저장하지 못했습니다. 기기 저장 공간을 확인해 주세요."); return; } close(); toast(old?"고쳤습니다":"메모를 남겼습니다"); }; /* 11-29: 저장된 것을 확인한 뒤 알림 */
   const dl=el.querySelector(".lndel"); if(dl) dl.onclick=()=>{ put(""); close(); toast("지웠습니다"); }; }
 function lnCard(x){ const R=lnRef(x.v), [w,d]=x.k.split("-").map(Number), dt=dayPlan(w,d)?dateOf(w,d):null;
-  return `<button class="lnc" data-lnk="${esc(x.k)}" data-lnv="${esc(x.v)}"><p>${esc(x.t)}</p><q>${esc(R.t)}</q><small><b>${esc(R.lab)}</b>${dt?` · ${dt.getMonth()+1}월 ${dt.getDate()}일`:""}</small></button>`; }
+  return `<button class="lnc" data-lnk="${esc(x.k)}" data-lnv="${esc(x.v)}"><p>${esc(x.t)}</p><q>${esc(R.t)}</q><small><b>${esc(R.lab)}</b>${dt?` · ${dt.getMonth()+1}월 ${dt.getDate()}일`:""}${x.tl?` <i class="tool">${esc(tName(x.tl))}</i>`:""}</small></button>`; }
 function lnQtHTML(k){ const L=lnAll().filter(x=>x.k===k).sort((a,b)=>{ const A=lnRef(a.v),B=lnRef(b.v); return A.b-B.b||A.c-B.c||A.n-B.n; }); if(!L.length) return "";
   return `<section class="sec lnsec"><span class="label">본문에서 남긴 메모</span><div class="lnlist">${L.map(lnCard).join("")}</div></section>`; }
 /* 11/4: 내 노트 = 마친 노트와 쓰는 중인 노트 모두(관찰·적용·기도). 최근에 손댄 순 */
@@ -6405,7 +6411,8 @@ function obsRecord(){
   for(const k in mem.qt){ const q=mem.qt[k]; if(!q) continue; const [w,d]=k.split("-").map(Number); if(!(PLAN.plan[w-1]&&PLAN.plan[w-1][d])) continue;
     const lab=dayPlan(w,d).label, X=dayTools(w,d)||{q:[]}, no=dayNo(w,d);
     const add=(tl,txt,src)=>{ if(txt&&txt.trim()&&tl.length) E.push({no,lab,src,txt:txt.trim(),tl}); };
-    add(X.q||[],q.obs,"본문 관찰");
+    add(X.q||[],q.obs,"본문 관찰 · 그날 안내된 도구");
+    if(q.ln) for(const v in q.ln){ const x=q.ln[v]; if(x&&x.t&&x.t.trim()&&x.tl) E.push({no,lab:lab+" · "+lnRef(v).lab,src:"메모 · 쓴 도구",txt:x.t.trim(),tl:[x.tl],used:1}); } /* 11-29: 사용자가 고른 도구 */
     add(["생략"],q.gap,"더 깊이 · 말하지 않은 것");
     try{ lensesFor(w,d).forEach((l,i)=>{ if(LENS_TOOL[l.k]) add([LENS_TOOL[l.k]],q["l"+i],"더 깊이 · "+(LENS_TOOL[l.k]===l.k?l.k:LENS_TOOL[l.k])); }); }catch(e){} }
   E.sort((a,b)=>b.no-a.no);
@@ -9715,13 +9722,13 @@ function todayTools(w,d){ const key=keyOf(w,d), GD=GBD()&&GBD()[dayNo(w,d)], GT=
 function toolMarks(t,w,d){ const GD=GBD()&&GBD()[dayNo(w,d)]; return (GD&&GD.k||[]).filter(([x])=>tlBare(x)===t).map(([x,r,tx])=>({r:!!r,tx:String(tx||"")})); }
 function exRefs(t){ const out=[]; let last=0; String(t||"").replace(/(?:([가-힣]{1,3})\s)?(\d{1,3}):(\d{1,3})(?:[–-](\d{1,3}))?/g,(m,a,c,v,e)=>{ let b=a&&PLAN.abbr.includes(a)?PLAN.abbr.indexOf(a)+1:0; if(b) last=b; else b=last; if(b) out.push([b,+c,+v,e?+e:+v]); return m; }); return out; }
 const tlRefLab=(r,w,d)=>{ const p=dayPlan(w,d), same=p&&p.ch.some(x=>x[0]===r[0]); return `${same?"":PLAN.abbr[r[0]-1]+" "}${r[1]}:${r[2]}${r[3]>r[2]?"–"+r[3]:""}`; };
-function tlGo(id){ const [b,c,v]=id.split("-").map(Number), p=dayPlan(view.w,view.d), inDay=p&&p.ch.some(x=>x[0]===b&&x[1]===c);
+function tlGo(id,t){ if(t) view.tlUse={t,k:keyOf(view.w,view.d),at:Date.now()}; const [b,c,v]=id.split("-").map(Number), p=dayPlan(view.w,view.d), inDay=p&&p.ch.some(x=>x[0]===b&&x[1]===c);
   document.getElementById("sheetClose")?.click(); if(document.getElementById("toolOv")&&inDay) toolsClose();
   if(!inDay){ setTimeout(()=>sVerseSheet(id,()=>{}),60); return; } /* 오늘 읽는 본문 밖은 창으로만 보고 읽던 자리·날짜는 그대로 */
   const go=()=>{ const el=document.getElementById("v-"+b+"-"+c+"-"+v); if(el){ el.scrollIntoView({block:"center"}); el.classList.add("hl"); setTimeout(()=>el.classList.remove("hl"),2400); } };
   if(view.tab!=="read"||!view.open){ view.tab="read"; view.open=true; view.v2shut=false; render(); setTimeout(go,120); } else setTimeout(go,60); }
 function tlDayHTML(t,w,d){ const M=toolMarks(t,w,d); if(!M.length) return "";
-  return `<div class="tlday"><p class="tlk2">오늘 본문에서</p>${M.map(m=>{ const R=qtRefs(m.tx,w,d); return `<p class="tldt">${m.r?'<span class="aidrep">대표</span> ':""}${esc(m.tx)}</p>${R.length?`<div class="tlrefs">${R.map(r=>`<button class="tlref" data-tlgo="${r.join("-")}">${esc(tlRefLab(r,w,d))} 열기</button>`).join("")}</div>`:""}`; }).join("")}<p class="tlhow">앱에서는 절을 눌러 형광펜을 칠하거나 메모를 남깁니다.</p></div>`; }
+  return `<div class="tlday"><p class="tlk2">오늘 본문에서</p>${M.map(m=>{ const R=qtRefs(m.tx,w,d); return `<p class="tldt">${m.r?'<span class="aidrep">대표</span> ':""}${esc(m.tx)}</p>${R.length?`<div class="tlrefs">${R.map(r=>`<button class="tlref" data-tlgo="${r.join("-")}" data-tlt="${esc(t)}">${esc(tlRefLab(r,w,d))} 열기</button>`).join("")}</div>`:""}`; }).join("")}<p class="tlhow">앱에서는 절을 눌러 형광펜을 칠하거나 메모를 남깁니다.</p></div>`; }
 function toolCard(t,day){ const X=GT_().tools.find(x=>x.name===t);
   if(!X) return `<div class="tlcard"><span class="tlsym">${esc(TOOL_SYM[t]||"")}</span><div><b>${esc(t)}</b><p>${TOOL_HTML[t]||esc(TOOLS[t]||"")}</p></div></div>`;
   const ir=t==="아이러니"&&GT_().irony.length?`<ul class="tlir">${GT_().irony.map(i=>`<li><b>${esc(i.kind)}</b> ${esc(i.bible)}</li>`).join("")}</ul>`:"";
@@ -9744,7 +9751,7 @@ function toolsDraw(){ const el=document.getElementById("toolOv"); if(!el) return
   el.querySelectorAll("[data-tlsel]").forEach(b=>b.onclick=()=>{ view.tlSel=b.dataset.tlsel; el.querySelectorAll("[data-tlsel]").forEach(x=>x.setAttribute("aria-selected",x===b)); const c=el.querySelector("#tlCard"); if(c) c.innerHTML=toolCard(view.tlSel,1); });
   el.querySelectorAll("[data-tlside]").forEach(b=>b.onclick=()=>{ view.tlSide=b.dataset.tlside; view.tlOpen=null; const y=el.scrollTop; toolsDraw(); el.scrollTop=y; });
   el.querySelectorAll(".tlrow").forEach(d=>d.addEventListener("toggle",()=>{ if(d.open){ view.tlOpen=d.dataset.tln; el.querySelectorAll(".tlrow[open]").forEach(o=>{ if(o!==d) o.open=false; }); } })); }
-document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-tlgo]"); if(b){ e.preventDefault(); tlGo(b.dataset.tlgo); } });
+document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-tlgo]"); if(b){ e.preventDefault(); tlGo(b.dataset.tlgo,b.dataset.tlt||""); } });
 /* 본문 탭 ①의 도구 칩: 펼치지 않고 아래 창으로(풀이 + 모든 도구 보기) */
 function toolSheet(t){ sheet(tName(t),`${toolCard(t,1).replace(/^<div class="tlcard"><span class="tlsym">[^<]*<\/span><div><b>[^<]*<\/b>/,'<div class="tlcard tlsh"><div>')}<div class="row"><button class="btn small" id="tlAll">모든 도구 보기 ›</button></div>`); const b=document.getElementById("tlAll"); if(b) b.onclick=()=>{ document.getElementById("sheetClose")?.click(); setTimeout(()=>toolsOpen(t),60); }; }
 function libOpen(){ if(document.getElementById("libOv")) return; const el=document.createElement("div"); el.id="libOv"; el.className="libov"; document.body.appendChild(el); document.documentElement.classList.add("lib-on"); ovOpen(libClose); view.libQ=view.libQ||""; view.libN=24; libDraw(); }
