@@ -2253,6 +2253,14 @@ button.tool.aidchip{border:0;cursor:pointer;font:inherit}
 .tlexl,.tlgen{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:8px;font-size:14px;line-height:1.6}
 .tlgen li{display:grid;gap:1px}.tlgen small{color:var(--muted)}.tlgen i{font-style:normal;color:var(--accent);font-weight:600;font-size:13px}
 .sheet .tlcard{margin:4px 0 8px}
+.tllist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;border:0}
+.tlbtn{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 12px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);cursor:pointer;text-align:left;position:relative}
+.tlbtn .tlsym{height:36px;min-width:36px;font-size:17px;background:var(--bg)}
+.tlbtn b{font:600 15px var(--f-ui);word-break:keep-all;flex:1;min-width:0}
+.tlbtn em{font:700 10.5px var(--f-ui);font-style:normal;color:var(--gold);background:var(--hi-soft);border-radius:6px;padding:1px 6px}
+.tlbtn.today{border-color:color-mix(in srgb,var(--gold) 55%,var(--line))}
+.tlbtn:active{transform:scale(.98)}
+
 /* 11-29: 원고 표시 안내 일괄 표시 */
 .gmbtn{border:1px solid var(--accent);background:none;color:var(--accent);border-radius:99px;padding:3px 10px;font:700 12px var(--f-ui);cursor:pointer;min-height:28px;vertical-align:middle}
 .gmbtn.on,.gmbtn.all{background:var(--accent);color:var(--card)}
@@ -9784,7 +9792,8 @@ function toolsClose(pop){ if(pop!==true) ovDone(toolsClose); document.getElement
 function toolsDraw(){ const el=document.getElementById("toolOv"); if(!el) return; const G=GT_(), T=todayTools(view.w,view.d), p=dayPlan(view.w,view.d);
   const sel=T.tl.includes(view.tlSel)?view.tlSel:T.rep, side=view.tlSide||"story", L=G.tools.filter(x=>x.side===side), nS=G.tools.filter(x=>x.side==="story").length, nT=G.tools.length-nS;
   const today=T.tl.length?`<section class="tltoday"><p class="tlk">오늘 쓰는 도구${p?` · ${esc(p.label)}`:""}</p>${T.tl.length>1?`<div class="tlpick" role="tablist" aria-label="오늘 쓰는 도구 고르기">${T.tl.map(t=>`<button role="tab" aria-selected="${t===sel}" data-tlsel="${esc(t)}">${esc(tName(t))}${t===T.rep?"<small>대표</small>":""}</button>`).join("")}</div>`:""}<div id="tlCard">${toolCard(sel,1)}</div></section>`:"";
-  const row=x=>`<details class="tlrow"${x.name===view.tlOpen?" open":""} data-tln="${esc(x.name)}"><summary><span class="tlsym">${esc(x.sym)}</span><b>${esc(x.name)}</b>${T.tl.includes(x.name)?"<em>오늘</em>":""}</summary>${toolBody(x.name)}</details>`;
+  /* 11-29 목사님: 목록은 단추 꼴로(휴대폰 한 줄 두 개) — 누르면 아래 창으로 풀이 */
+  const row=x=>`<button class="tlbtn${T.tl.includes(x.name)?" today":""}" data-tlopen="${esc(x.name)}"><span class="tlsym">${esc(x.sym)}</span><b>${esc(x.name)}</b>${T.tl.includes(x.name)?"<em>오늘</em>":""}</button>`;
   const ex=G.example&&G.example.lines&&G.example.lines.length?`<details class="tlmore"><summary>${esc(G.example.head||"한 본문에 여러 도구")}</summary><p class="tlsub">${esc(G.example.lead||"")}</p><ul class="tlexl">${G.example.lines.map(l=>`<li><span class="tool">${esc(l.tool)}</span> ${esc(l.text)}</li>`).join("")}</ul></details>`:"";
   const gen=G.genres&&G.genres.length?`<details class="tlmore"><summary>성경의 장르 일곱 가지</summary><p class="tlsub">장르에 따라 손에 드는 도구가 다릅니다. 한 책 안에서도 섞입니다.</p><ul class="tlgen">${G.genres.map(g=>`<li><b>${esc(g.name)}</b><span>${esc(g.desc)}</span><small>${esc(g.books)}</small>${g.tools.length?`<i>${g.tools.map(esc).join(" · ")}</i>`:g.name==="이야기"?`<i>이야기를 읽는 ${nS}가지 도구</i>`:""}</li>`).join("")}</ul></details>`:"";
   el.innerHTML=`<div class="libtop"><button class="libx" aria-label="닫기">‹</button><b>읽기 도구</b></div><div class="tlwrap">${today}
@@ -9793,7 +9802,7 @@ function toolsDraw(){ const el=document.getElementById("toolOv"); if(!el) return
   el.querySelector(".libx").onclick=()=>toolsClose();
   el.querySelectorAll("[data-tlsel]").forEach(b=>b.onclick=()=>{ view.tlSel=b.dataset.tlsel; el.querySelectorAll("[data-tlsel]").forEach(x=>x.setAttribute("aria-selected",x===b)); const c=el.querySelector("#tlCard"); if(c) c.innerHTML=toolCard(view.tlSel,1); });
   el.querySelectorAll("[data-tlside]").forEach(b=>b.onclick=()=>{ view.tlSide=b.dataset.tlside; view.tlOpen=null; const y=el.scrollTop; toolsDraw(); el.scrollTop=y; });
-  el.querySelectorAll(".tlrow").forEach(d=>d.addEventListener("toggle",()=>{ if(d.open){ view.tlOpen=d.dataset.tln; el.querySelectorAll(".tlrow[open]").forEach(o=>{ if(o!==d) o.open=false; }); } })); }
+  el.querySelectorAll("[data-tlopen]").forEach(b=>b.onclick=()=>{ const t=b.dataset.tlopen; sheet(tName(t),`${toolCard(t,T.tl.includes(t)?1:0).replace(/^<div class="tlcard"><span class="tlsym">[^<]*<\/span><div><b>[^<]*<\/b>/,'<div class="tlcard tlsh"><div>')}`); }); }
 document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-tlgo]"); if(b){ e.preventDefault(); tlGo(b.dataset.tlgo,b.dataset.tlt||""); } });
 /* 본문 탭 ①의 도구 칩: 펼치지 않고 아래 창으로(풀이 + 모든 도구 보기) */
 function toolSheet(t){ sheet(tName(t),`${toolCard(t,1).replace(/^<div class="tlcard"><span class="tlsym">[^<]*<\/span><div><b>[^<]*<\/b>/,'<div class="tlcard tlsh"><div>')}<div class="row"><button class="btn small" id="tlAll">모든 도구 보기 ›</button></div>`); const b=document.getElementById("tlAll"); if(b) b.onclick=()=>{ document.getElementById("sheetClose")?.click(); setTimeout(()=>toolsOpen(t),60); }; }
