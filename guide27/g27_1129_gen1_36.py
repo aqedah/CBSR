@@ -17,3 +17,18 @@ add(14, '◆ 반복', '벧엘로 부르십니다', '35:29에서는 야곱을 죽
 for l in Q['7']['v27']['looks']:
     if l['tool'] == '▲ 전환' and '19:29' in l['text']: l['tool'] = 'ⓘ 해설'; Q['7']['u'] = U
 json.dump(d, open(P, 'w', encoding='utf8'), ensure_ascii=False, indent=1); print('ok')
+
+# 11-29 목사님: 12:1과 22:2는 같은 명령(가라)으로 아브라함 이야기를 감싸는 틀. 개역개정이 "가라"와 "가서"로 달리 옮겨 〈 〉로 이음.
+d = json.load(open(P, encoding='utf8')); Q = d['qt']
+v = Q['9']['v27']
+v['marks'] = [m for m in v['marks'] if m['tool'] != '[ ] 틀']
+v['marks'].insert(0, dict(tool='[ ] 틀', rep=False, text='아브라함 이야기는 어떤 명령으로 열리고 닫힙니까? 12:1과 22:2에서 찾아 {괄호}를 치세요.'))
+v['looks'] = [l for l in v['looks'] if l['tool'] != '[ ] 틀']
+v['looks'].insert(0, dict(ck=True, tool='[ ] 틀', text='12:1 "떠나 … 가라", 22:2 "모리아 땅으로 가서"〈가라〉. 원문은 같은 명령입니다. 처음에는 아버지 집을 떠나라, 끝에는 약속의 아들을 데리고 가라 하십니다.'))
+# 자리가 모자라 점층(22:2 부르는 말)은 뺌. 해설이 "한 걸음씩 좁혀 부르십니다(22:2)"로 이미 다룸.
+v['marks'] = [m for m in v['marks'] if m['tool'] != '↗ 점층']
+v['looks'] = [l for l in v['looks'] if l['tool'] != '↗ 점층']
+for m in v['marks']:
+    if m['tool'] == '● 열쇠말': m['rep'] = True
+Q['9']['u'] = int(time.time() * 1000)
+json.dump(d, open(P, 'w', encoding='utf8'), ensure_ascii=False, indent=1); print('9일 틀')
