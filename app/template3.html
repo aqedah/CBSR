@@ -4086,6 +4086,7 @@ function afterRead(w,d,A){ const GD=GBD()&&GBD()[dayNo(w,d)]||null, P=GD&&GD.p||
     else if(ch.trim()) h+=`<div class="aidsec"><b class="aidk">성경 전체로</b>${ch}</div>`; }
   if(!GD&&A){ const kw=renderKeyWords(A,w,d); if(kw) h+=`<div class="aidsec"><b class="aidk">읽기 도구</b>${kw}</div>`; } /* 가이드북 원고가 없는 날만(있는 날은 읽기 도구·성경 전체로와 겹침) */
   return h; }
+document.addEventListener("click",e=>{ const r=e.target.closest&&e.target.closest("[data-qref] .tbkref"); if(!r) return; e.preventDefault(); e.stopPropagation(); const q=refP(r.dataset.ref); const qb=document.getElementById("qtBib"); if(qb&&qb.offsetParent&&qb.getBoundingClientRect().width>200&&q.c2===q.c&&qbGo(q.b,q.c,q.v,q.v2,true)!==false) return; sVerseSheet(`${q.b}-${q.c}-${q.v}-${q.c2===q.c?q.v2:q.v}`,()=>{}); },true); /* 11-29: 묵상 물음의 장절 */
 document.addEventListener("click",e=>{ const r=e.target.closest&&e.target.closest("#rd3 .tbkref"); if(!r) return; e.preventDefault(); const q=refP(r.dataset.ref); tbkPeek(q.b,q.c,q.v,q.v2,q.c2); });
 function prepHelp(p,w,key){
   const g=GUIDE[key], where=whereOf(p);
@@ -6010,6 +6011,8 @@ function renderQTWeek(list,title){
 }
 let qtT;
 function bindQT(m){
+  /* 11-29 목사님: 묵상 물음(관찰·성품·적용)에 적힌 장절도 누르면 본문으로 — 태블릿은 왼쪽 성경 칸이 그 절로, 휴대폰은 그 절을 창으로 */
+  if(view.tab==="qt"){ const dp=dayPlan(view.w,view.d); if(dp) m.querySelectorAll('label[for^="qt-"], .eye>p:first-child').forEach(el=>{ if(el.dataset.qref) return; el.dataset.qref="1"; try{ el.innerHTML=tbkRefs(el.innerHTML,dp); }catch(e){} }); }
   
   if((view.tab!=="qt")) return;
   qtSteps(m);
