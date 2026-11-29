@@ -516,6 +516,7 @@ html,body,.pg,.pg *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   <h1 id="ttl">통독 가이드북 작업실</h1>
   <a id="lnkEd" class="edlink" href="trial26.html" title="2026년 11월 29일–12월 31일 체험판 — 테스터용">2026 체험판 샘플 ›</a>
   <nav class="wtabs" title="같은 작업대의 다른 칸 — 11-24 목사님: 세라핌용·절기용 작업대"><a href="season.html?kind=sera">세라핌</a><a href="season.html?kind=season">절기</a><a href="check.html?admin" target="_blank" rel="noopener" title="종이 체험판 점검표 답 보기(관리자 비밀번호)">설문 결과 ↗</a></nav>
+  <select id="selV"></select>
   <select id="selM"></select>
   <select id="selD"></select>
   <button id="btnPrev" title="앞날">‹</button><button id="btnNext" title="뒷날">›</button>
@@ -668,7 +669,7 @@ async function takeRemote(remote,label){ const m=merge3(remote); await resolveCo
 let DATA={};
 try{DATA=JSON.parse(localStorage.getItem(ED.key)||'{}')}catch(e){DATA={}}
 if(!Object.keys(DATA).length){DATA=JSON.parse(JSON.stringify(SEED))}
-let cur=PLAN.findIndex(p=>p.m===4&&p.d===2); if(cur<0)cur=0;
+let cur=(()=>{ const t=new Date(); if(!ED.trial&&t.getFullYear()===2027){ const i=PLAN.findIndex(p=>p.m===t.getMonth()+1&&p.d===t.getDate()); if(i>=0) return i } const i=ED.trial?PLAN.findIndex(p=>p.m===4&&p.d===2):0; return i<0?0:i })(); /* 11-29 목사님: 2027년에는 오늘 날짜로 열고, 그 전에는 1권 첫날로 */
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const md=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
@@ -1440,12 +1441,17 @@ function render(){
   const fitTxt=worst<0?`지면 넘침 ${res[0]<0?'왼쪽 ':''}${res[1]<0?'오른쪽 ':''}${Math.abs(worst).toFixed(1)}mm — 해설·눈여겨볼 것부터 줄이기`:`지면 들어감 (여유 왼 ${res[0].toFixed(0)}mm · 오른 ${res[1].toFixed(0)}mm)`;
   f.className=worst<0?'bad':over?'warn':'good'; f.textContent=is27?fitTxt:fitTxt+' · '+(over?`글자 수 넘음(참고): ${overL.join(', ')}`:'글자 수 안');
 }
-function gotoDay(i){ document.body.classList.remove('onback'); if(saveT){clearTimeout(saveT);save()} cur=Math.max(0,Math.min(PLAN.length-1,i)); const p=PLAN[cur]; $('selM').value=p.m; fillDays(); $('selD').value=cur; fillForm(get(p.no)); document.body.classList.remove('onfront'); if($('frontbox')) $('frontbox').open=false; if($('selPrint')&&($('selPrint').value==='front'||$('selPrint').value==='ax')){$('selPrint').value='day'} if(typeof syncPrintTarget==='function') syncPrintTarget(); render(); if(typeof VIEWS!=='undefined'&&VIEWS.length){ if(qOf(p)!==qOf(PLAN[VIEWS.find(v=>v.t==='d').i])) buildViews(); const k=viewOfDay(cur); if(k>=0){VI=k; updateBar()} } if(typeof fillFrontForm==='function'&&$('frontbox')&&$('frontbox').open) fillFrontForm(); }
+function gotoDay(i){ document.body.classList.remove('onback'); if(saveT){clearTimeout(saveT);save()} cur=Math.max(0,Math.min(PLAN.length-1,i)); const p=PLAN[cur]; syncV(); $('selM').value=p.m; fillDays(); $('selD').value=cur; fillForm(get(p.no)); document.body.classList.remove('onfront'); if($('frontbox')) $('frontbox').open=false; if($('selPrint')&&($('selPrint').value==='front'||$('selPrint').value==='ax')){$('selPrint').value='day'} if(typeof syncPrintTarget==='function') syncPrintTarget(); render(); if(typeof VIEWS!=='undefined'&&VIEWS.length){ if(qOf(p)!==qOf(PLAN[VIEWS.find(v=>v.t==='d').i])) buildViews(); const k=viewOfDay(cur); if(k>=0){VI=k; updateBar()} } if(typeof fillFrontForm==='function'&&$('frontbox')&&$('frontbox').open) fillFrontForm(); }
+function fillMonths(){ /* 11-29 목사님: 권 → 월 → 일. 월은 그 권에 든 달만 */ const sm=$('selM'), q=+$('selV').value; const keep=sm.value; sm.innerHTML='';
+  const add=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;sm.appendChild(o)}; add('front','책 머리');
+  [...new Set(PLAN.filter(p=>qOf(p)===q).map(p=>p.m))].forEach(m=>add(m,m+'월')); add('back','부록 · 책 끝');
+  if([...sm.options].some(o=>o.value===keep)) sm.value=keep }
+function syncV(){ const q=qOf(PLAN[cur]), m=String(PLAN[cur].m); if(+$('selV').value!==q||![...$('selM').options].some(o=>o.value===m)){ $('selV').value=q; fillMonths() } }
 function fillDays(){const mv=$('selM').value; const s=$('selD'); s.innerHTML='';
   if(mv==='front'||mv==='back'){ const wantFront=(mv==='front');
     VIEWS.forEach((v,i)=>{ if(v.t!=='s') return; if((i<FLAB.length)!==wantFront) return;
       const o=document.createElement('option'); o.value=i; o.textContent=v.lab; s.appendChild(o) }); return }
-  const m=+mv; PLAN.forEach((p,i)=>{if(p.m!==m)return;const o=document.createElement('option');o.value=i;o.textContent=`${p.d}일 · ${p.t}${get(p.no)?' ✓':''}`;s.appendChild(o)})}
+  const m=+mv, vq=+($('selV').value||qOf(PLAN[cur])); PLAN.forEach((p,i)=>{if(p.m!==m||qOf(p)!==vq)return;const o=document.createElement('option');o.value=i;o.textContent=`${p.d}일 · ${p.t}${get(p.no)?' ✓':''}`;s.appendChild(o)})}
 function goFront(k){ if(saveT){clearTimeout(saveT);save()} showView(k,true); fillFrontForm(); $('frontbox').open=true; $('frontbox').scrollIntoView({block:'nearest'}); }
 function goBack(k){ if(saveT){clearTimeout(saveT);save()} showView(k,true); if($('frontbox')) $('frontbox').open=false; }
 function isFrontView(i){ return i<FLAB.length }
@@ -1502,13 +1508,13 @@ function updateBar(){
 }
 function showView(k,noAnim){
   k=Math.max(0,Math.min(VIEWS.length-1,k)); VI=k; const v=VIEWS[k];
-  if(v.t==='d'){ if(cur!==v.i){ if(saveT){clearTimeout(saveT);save()} cur=v.i; const p=PLAN[cur]; $('selM').value=p.m; fillDays(); $('selD').value=cur; fillForm(get(p.no)); } render(); }
+  if(v.t==='d'){ if(cur!==v.i){ if(saveT){clearTimeout(saveT);save()} cur=v.i; const p=PLAN[cur]; syncV(); $('selM').value=p.m; fillDays(); $('selD').value=cur; fillForm(get(p.no)); } render(); }
   else drawStatic(v.h);
   document.body.classList.toggle('onfront', v.t==='s');
   document.body.classList.toggle('onback', v.t==='s'&&!isFrontView(k));
   if($('selPrint')){ const sp=$('selPrint'); if(v.t==='s'&&sp.value!=='book'){ sp.value=isFrontView(k)?'front':'ax' } if(v.t==='d'&&(sp.value==='front'||sp.value==='ax')) sp.value='day'; syncPrintTarget() }
   if(v.t==='s'){ const sm=$('selM'); const want=isFrontView(k)?'front':'back'; if(sm.value!==want){ sm.value=want; fillDays() } $('selD').value=k; if(isFrontView(k)&&!$('frontbox').dataset.built) fillFrontForm(); }
-  else { const sm=$('selM'); if(sm.value==='front'||sm.value==='back'){ sm.value=PLAN[cur].m; fillDays(); $('selD').value=cur } }
+  else { const sm=$('selM'); if(sm.value==='front'||sm.value==='back'){ syncV(); sm.value=PLAN[cur].m; fillDays(); $('selD').value=cur } }
   updateBar();
 }
 function halfOf(html,side){ const d=document.createElement('div'); d.innerHTML=html; const sp=d.querySelector('.spread')||d; const pgs=sp.querySelectorAll(':scope > .pg'); const e=pgs[side?1:0]; /* 4–5쪽 견본 안의 작은 쪽은 빼고 */ return e?e.outerHTML:'' }
@@ -1769,10 +1775,13 @@ if(EMBQ.get('embed')){ const embStart=(function(){
   if(document.fonts&&document.fonts.ready) document.fonts.ready.then(draw);
 }); if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',embStart); else embStart(); } else
 (function init(){
-  const sm=$('selM'); {const o=document.createElement('option');o.value='front';o.textContent='책 머리';sm.appendChild(o)}
-  for(let m=1;m<=12;m++){const o=document.createElement('option');o.value=m;o.textContent=m+'월';sm.appendChild(o)}
-  {const o=document.createElement('option');o.value='back';o.textContent='부록 · 책 끝';sm.appendChild(o)}
+  const sm=$('selM'), sv=$('selV');
+  const VN=['','창–룻','삼상–에','욥–아','사–말','마–계'];
+  [...new Set(PLAN.map(qOf))].forEach(q=>{ const ds=PLAN.filter(p=>qOf(p)===q); const o=document.createElement('option'); o.value=q; o.textContent=ED.trial?'체험판':`${q}권 ${VN[q]||''} (${ds[0].m}/${ds[0].d}–${ds[ds.length-1].m}/${ds[ds.length-1].d})`; sv.appendChild(o) });
+  if(ED.trial) sv.style.display='none';
+  sv.value=qOf(PLAN[cur]); fillMonths();
   sm.value=PLAN[cur].m; fillDays(); $('selD').value=cur;
+  sv.onchange=()=>{ const q=+sv.value; gotoDay(PLAN.findIndex(p=>qOf(p)===q&&!(ED.trial&&ED.from&&p.no<ED.from))) };
   const pick=()=>{ const m=sm.value, k=+$('selD').value; if(m==='front') goFront(k); else if(m==='back') goBack(k); else gotoDay(k) };
   sm.onchange=()=>{fillDays(); pick()};
   $('selD').onchange=pick;
