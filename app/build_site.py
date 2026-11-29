@@ -205,6 +205,7 @@ def _tools_json():
       'genres':[{'name':g[0],'desc':g[1] if len(g)>1 else '','books':g[2] if len(g)>2 else '','tools':[t.strip() for t in (g[3] if len(g)>3 else '').split('·') if t.strip()]} for g in lines('genres')],
       'irony':[{'kind':g[0],'life':g[1] if len(g)>1 else '','bible':g[2] if len(g)>2 else ''} for g in lines('irony')],
       'example':{'head':f0.get('exhead',''),'lead':f0.get('exlead',''),'lines':[{'tool':g[0],'text':g[1] if len(g)>1 else ''} for g in lines('exlines')]}}
+data+='const GBTOOLS='+J(_tools_json())+';\n'  # 11-29: 앱 읽기 도구 화면
 data+='const GBDESC='+J(_gdesc(_GQ))+';\n'
 data+='const GBDESC26='+J(_gdesc(_TQ))+';\n'
 _GQT26={int(n):{'q':(((v or {}).get('obs') or {}).get('q','')+''.join(' **'+t+'**' for t in [((v or {}).get('v27') or {}).get('find',''),((v or {}).get('v27') or {}).get('link','')] if t)),'apply':(v or {}).get('apply',''),'note':(v or {}).get('note',''),'pray':(v or {}).get('pray','')} for n,v in _TQ.items() if n.isdigit()}
