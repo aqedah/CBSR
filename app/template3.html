@@ -2253,6 +2253,17 @@ button.tool.aidchip{border:0;cursor:pointer;font:inherit}
 .tlexl,.tlgen{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:8px;font-size:14px;line-height:1.6}
 .tlgen li{display:grid;gap:1px}.tlgen small{color:var(--muted)}.tlgen i{font-style:normal;color:var(--accent);font-weight:600;font-size:13px}
 .sheet .tlcard{margin:4px 0 8px}
+/* 11-29 목사님: 탭 꼴 — ① 읽기 전, 오늘 쓰는 도구 */
+.aidtabs,.tlpick{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:0 0 12px;overflow-x:auto;scrollbar-width:none}
+.aidtabs::-webkit-scrollbar,.tlpick::-webkit-scrollbar{display:none}
+.aidtabs button,.tlpick button{flex:none;border:0!important;background:none!important;border-radius:0!important;padding:9px 12px 10px!important;min-height:42px;font:600 14px var(--f-ui)!important;color:var(--muted)!important;cursor:pointer;position:relative;white-space:nowrap;box-shadow:none!important}
+.aidtabs button[aria-selected="true"],.tlpick button[aria-selected="true"]{color:var(--ink)!important;font-weight:800!important}
+.aidtabs button[aria-selected="true"]::after,.tlpick button[aria-selected="true"]::after{content:"";position:absolute;left:10px;right:10px;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:var(--accent)}
+.tlpick button small{color:var(--gold)!important}
+.aidpane .aidk-t{display:none}
+.aidpane .aidsec{border:0;padding-top:0;margin-top:0}
+.aidpane .aidk-t+.aidtl{margin-left:0}
+
 .tllist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;border:0}
 .tlbtn{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 12px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);cursor:pointer;text-align:left;position:relative}
 .tlbtn .tlsym{height:36px;min-width:36px;font-size:17px;background:var(--bg)}
@@ -4084,7 +4095,7 @@ function whereOf(p){ if(typeof WHERE365==="undefined"||!p||!p.ch||!p.ch.length) 
    (앱만의 덤) 지금 어디쯤·지난 이야기는 한 줄씩 작게. 도구 풀이는 앱의 '책머리' — 기호를 누르면 그 도구 하나만 펼침(처음 만나는 도구는 펼친 채로) */
 function readAid(p,w,d,key,tl,G){ const g=GUIDE[key]||{}, where=whereOf(p);
   /* 11-13 목사님 "글씨 크기·층위가 제각각": ①의 모든 칸을 같은 틀(작은 초록 제목 + 같은 크기 글)로 */
-  const ctx=[]; if(where) ctx.push(`<div class="aidsec"><b class="aidk">지금 어디쯤${where.n>1?` <span class="wk">${where.n}일 중 ${where.k}일째</span>`:""}</b><p>${esc(where.t)}</p></div>`); if(g.prev) ctx.push(`<div class="aidsec"><b class="aidk">지난 이야기</b><p>${esc(g.prev)}</p></div>`);
+  const ctx=[], TABS=[]; if(where){ const x=`<div class="aidsec"><b class="aidk">지금 어디쯤${where.n>1?` <span class="wk">${where.n}일 중 ${where.k}일째</span>`:""}</b><p>${esc(where.t)}</p></div>`; ctx.push(x); TABS.push(["wh","지금 어디쯤",x]); } if(g.prev){ const x=`<div class="aidsec"><b class="aidk">지난 이야기</b><p>${esc(g.prev)}</p></div>`; ctx.push(x); TABS.push(["pv","지난 이야기",x]); }
   const flow=(G&&G.t)||g.today||"", focus=G&&G.k?"":((G&&G.f)||g.find||""); /* 11-20 새 틀 날은 가이드북 ② 표시(G.k)를 그대로 */
   const marks=G&&G.k?`<div class="aidsec"><b class="aidk">성경에 표시하며 읽기${tl.length?`<span class="aidtl">${tl.map(t=>`<button class="tool aidchip" data-adef="${esc(t)}">${tName(t)}</button>`).join("")}</span>`:""}</b>${(()=>{ const M=gmMarks(view.w,view.d), k=keyOf(view.w,view.d); return M.length?`<p class="aidgm"><button class="gmbtn all" data-gm="all">${M.every(m=>gmOn(k,m.i))?"표시 모두 지우기":"안내한 곳 모두 표시"}</button></p>`:""; })()}${G.k.map(([t,r,x],gi)=>`<p class="aidmk${r?" rep":""}"><button class="tool aidchip" data-adef="${esc(tlBare(t))}">${esc(t)}</button>${r?'<span class="aidrep">대표</span>':""} ${esc(x)}${gmMarks(view.w,view.d).some(g=>g.i===gi)?" "+gmBtn(gi,view.w,view.d):""}</p>`).join("")}</div>`:""; /* 11-13 목사님: 초점 문장은 둠('표시해 두세요'는 괜찮음). 외우라는 말만 원고에서 '표시해 두세요'로 바꿈 */
   const shown=(mem.toolSeen ||= {}); let nw=0; const fresh=tl.filter(t=>{ if(!shown[t]){ shown[t]=key; nw=1; } return shown[t]===key; }); if(nw) save();
@@ -4095,7 +4106,11 @@ function readAid(p,w,d,key,tl,G){ const g=GUIDE[key]||{}, where=whereOf(p);
   const fl=""; /* 11-13 목사님: 오늘의 흐름은 오늘 탭 줄거리와 같은 구실이라 앱 ①에서는 뺌(가이드북에는 줄거리가 없어 둔 것) */
   const book=""; /* 11-13 목사님: '어떤 책인가요?'는 ① 밖으로 — 본문 머리의 칩(2장 · 약 9분 옆) */
   if(!ctx.length&&!fl&&!tools&&!marks&&!word&&!book) return "";
-  return `<details class="v2aid" id="v2Aid"${view.aidOpen?" open":""}><summary>① 읽기 전<small>${[fl?"오늘의 흐름":"",marks?"성경에 표시하며 읽기":tl.length||focus?"오늘의 읽기 도구":"",word?"말뜻":""].filter(Boolean).join(" · ")}</small></summary><div class="aidbody">${ctx.join("")}${fl}${tools}${marks}${word}${book}</div><button class="foldbtn" data-fold="v2Aid">① 읽기 전 접기 ▲</button></details>`; }
+  /* 11-29 목사님: ① 읽기 전을 탭으로(지금 어디쯤 / 지난 이야기 / 성경에 표시 / 말뜻) — 처음엔 성경에 표시 */
+  if(tools) TABS.push(["tl","오늘의 읽기 도구",tools]); if(marks) TABS.push(["mk","성경에 표시",marks]); if(word) TABS.push(["wd","말뜻",word]);
+  const cur=TABS.some(t=>t[0]===view.aidTab)?view.aidTab:(TABS.find(t=>t[0]==="mk"||t[0]==="tl")||TABS[0])[0];
+  const body=TABS.length>1?`<div class="aidtabs" role="tablist" aria-label="읽기 전">${TABS.map(([id,lab])=>`<button role="tab" id="aidt-${id}" aria-selected="${id===cur}" aria-controls="aidp-${id}" data-aidtab="${id}">${lab}</button>`).join("")}</div>${TABS.map(([id,,x])=>`<div class="aidpane" role="tabpanel" id="aidp-${id}" aria-labelledby="aidt-${id}"${id===cur?"":" hidden"}>${x.replace(/<b class="aidk">(지금 어디쯤|지난 이야기|말뜻|성경에 표시하며 읽기|오늘의 읽기 도구)/,'<b class="aidk aidk-t">$1')}</div>`).join("")}`:`${ctx.join("")}${tools}${marks}${word}`;
+  return `<details class="v2aid" id="v2Aid"${view.aidOpen?" open":""}><summary>① 읽기 전<small>${TABS.map(t=>t[1]).join(" · ")}</small></summary><div class="aidbody">${body}${fl}${book}</div><button class="foldbtn" data-fold="v2Aid">① 읽기 전 접기 ▲</button></details>`; }
 /* ③ 읽은 뒤 — 가이드북 ③과 같은 것(눈여겨볼 것 · 지도 · 성경 전체로)을 먼저, 앱만의 것은 [더 알아보기]에 */
 const secIn=x=>(x||"").replace(/^\s*<section[^>]*>/,"").replace(/<\/section>\s*$/,"").replace(/<span class="label">[^<]*<\/span>/,"");
 /* 11-13 목사님 "읽은 뒤와 더 알아보기가 겹친다": 지도·성경 전체로는 ③ 한 곳에만. [더 알아보기]에는 줄거리·인물·곳·말·퀴즈만 */
@@ -4262,6 +4277,8 @@ function renderRead(){
     h+=`<div class="row" style="margin-top:14px"><button class="btn ghost" data-close="1">본문 접기</button></div></div>`;
   }
   h+=`</section>`;
+  /* 11-27·11-29 목사님: 가이드북처럼 ② 본문 바로 다음, ③ 읽은 뒤보다 먼저 '마음에 남은 말씀'(묵상 탭에서 옮김, 같은 기록 kv·kw) */
+  { const q=qtOf(key); h+=`<section class="sec keepsec"><div class="stage"><span>마음에 남은 말씀</span><small>읽고 나서 바로 적습니다</small></div><div class="oneline"><label for="qt-kv">말씀 · 장절</label><textarea id="qt-kv" data-qt="kv" rows="2" placeholder="말씀과 장절을 적어 보세요">${esc(q.kv||"")}</textarea></div><div class="oneline"><label for="qt-kw">이유</label><textarea id="qt-kw" data-qt="kw" rows="2" placeholder="궁금하거나 걸리는 말씀도 좋습니다">${esc(q.kw||"")}</textarea></div></section>`;; }
   /* 11-13 목사님: 본문 끝은 가이드북 ③ 읽은 뒤와 같게. 큰 여정 이어 보기·[더 알아보기](줄거리 정리, 인물·곳·말, 지도, 퀴즈)는 그 아래 */
   { const A3=afterRead(w,d,A), TH=tourHere(w,d); if(A3||TH) h+=`<details class="v2aid rd3" id="rd3"${view.rd3Open===false?"":" open"}><summary>③ 읽은 뒤<small>${[/눈여겨볼 것/.test(A3)?"눈여겨볼 것":"",/>지도</.test(A3)?"지도":"",/성경 전체로/.test(A3)?"성경 전체로":"",TH?"큰 여정":""].filter(Boolean).join(" · ")}</small></summary><div class="rd3in">${A3}${TH?`<div class="aidsec"><b class="aidk">큰 여정</b>${TH}</div>`:""}</div><button class="foldbtn" data-fold="rd3">③ 읽은 뒤 접기 ▲</button></details>`; } /* 11-13 목사님: ①과 같은 상자·같은 제목 크기 */
   // 이해가 필요할 때 (참고 자료)
@@ -4273,8 +4290,6 @@ function renderRead(){
   /* 11-23 목사님: 본문 탭 퀴즈는 뺌(퀴즈는 도전 탭에) */ if(false&&!chFuture(w,d)) h+=`<section class="sec" id="quizSec"><span class="label">오늘 본문 퀴즈</span>${renderQuiz(key,null,"day")}<button class="linkbtn" id="toChal">본문에서 찾기 · 도전에서 더 풀기 ›</button></section>`; /* 도전 탭과 같은 퀴즈(기록도 같음) */
   }
   if(sm2) h+=`<button class="foldbtn" data-fold="simpleMore">더 알아보기 접기 ▲</button></details>`;
-  /* 11-27 목사님: 가이드북처럼 읽고 나서 바로 '마음에 남은 말씀'(묵상 탭에서 옮김, 같은 기록 kv·kw) */
-  { const q=qtOf(key); h+=`<section class="sec keepsec"><div class="stage"><span>마음에 남은 말씀</span><small>읽고 나서 바로 적습니다</small></div><div class="oneline"><label for="qt-kv">말씀 · 장절</label><textarea id="qt-kv" data-qt="kv" rows="2" placeholder="말씀과 장절을 적어 보세요">${esc(q.kv||"")}</textarea></div><div class="oneline"><label for="qt-kw">이유</label><textarea id="qt-kw" data-qt="kw" rows="2" placeholder="궁금하거나 걸리는 말씀도 좋습니다">${esc(q.kw||"")}</textarea></div></section>`;; }
   // 완료
   const n=chDone(), after=n+(done?0:p.ch.length);
   h+=`<section class="sec" id="doneSec"><span class="label">통독 완료</span>`;
@@ -9791,7 +9806,7 @@ function toolsOpen(sel){ if(!document.getElementById("toolOv")){ const el=docume
 function toolsClose(pop){ if(pop!==true) ovDone(toolsClose); document.getElementById("toolOv")?.remove(); if(!document.getElementById("libOv")) document.documentElement.classList.remove("lib-on"); }
 function toolsDraw(){ const el=document.getElementById("toolOv"); if(!el) return; const G=GT_(), T=todayTools(view.w,view.d), p=dayPlan(view.w,view.d);
   const sel=T.tl.includes(view.tlSel)?view.tlSel:T.rep, side=view.tlSide||"story", L=G.tools.filter(x=>x.side===side), nS=G.tools.filter(x=>x.side==="story").length, nT=G.tools.length-nS;
-  const today=T.tl.length?`<section class="tltoday"><p class="tlk">오늘 쓰는 도구${p?` · ${esc(p.label)}`:""}</p>${T.tl.length>1?`<div class="tlpick" role="tablist" aria-label="오늘 쓰는 도구 고르기">${T.tl.map(t=>`<button role="tab" aria-selected="${t===sel}" data-tlsel="${esc(t)}">${esc(tName(t))}${t===T.rep?"<small>대표</small>":""}</button>`).join("")}</div>`:""}<div id="tlCard">${toolCard(sel,1)}</div></section>`:"";
+  const today=T.tl.length?`<section class="tltoday"><p class="tlk">오늘 쓰는 도구${p?` · ${esc(p.label)}`:""}</p>${T.tl.length>1?`<div class="tlpick" role="tablist" aria-label="오늘 쓰는 도구 고르기">${T.tl.map(t=>`<button role="tab" aria-selected="${t===sel}" data-tlsel="${esc(t)}">${esc(tName(t))}${t===T.rep?"<small>대표</small>":""}</button>`).join("")}</div>`:""}<div id="tlCard">${toolCard(sel,1).replace(/^<div class="tlcard"><span class="tlsym">[^<]*<\/span><div><b>[^<]*<\/b>/,'<div class="tlcard tlsh"><div>')}</div></section>`:"";
   /* 11-29 목사님: 목록은 단추 꼴로(휴대폰 한 줄 두 개) — 누르면 아래 창으로 풀이 */
   const row=x=>`<button class="tlbtn${T.tl.includes(x.name)?" today":""}" data-tlopen="${esc(x.name)}"><span class="tlsym">${esc(x.sym)}</span><b>${esc(x.name)}</b>${T.tl.includes(x.name)?"<em>오늘</em>":""}</button>`;
   const ex=G.example&&G.example.lines&&G.example.lines.length?`<details class="tlmore"><summary>${esc(G.example.head||"한 본문에 여러 도구")}</summary><p class="tlsub">${esc(G.example.lead||"")}</p><ul class="tlexl">${G.example.lines.map(l=>`<li><span class="tool">${esc(l.tool)}</span> ${esc(l.text)}</li>`).join("")}</ul></details>`:"";
@@ -9800,10 +9815,14 @@ function toolsDraw(){ const el=document.getElementById("toolOv"); if(!el) return
     <div class="tlseg" role="tablist"><button role="tab" aria-selected="${side==="story"}" data-tlside="story">이야기를 읽는 ${nS}가지</button><button role="tab" aria-selected="${side==="talk"}" data-tlside="talk">대화를 읽는 ${nT}가지</button></div>
     <p class="tlsub">${tlMd(side==="story"?G.storyLead:G.talkLead)}</p><div class="tllist">${L.map(row).join("")}</div>${ex}${gen}</div>`;
   el.querySelector(".libx").onclick=()=>toolsClose();
-  el.querySelectorAll("[data-tlsel]").forEach(b=>b.onclick=()=>{ view.tlSel=b.dataset.tlsel; el.querySelectorAll("[data-tlsel]").forEach(x=>x.setAttribute("aria-selected",x===b)); const c=el.querySelector("#tlCard"); if(c) c.innerHTML=toolCard(view.tlSel,1); });
+  el.querySelectorAll("[data-tlsel]").forEach(b=>b.onclick=()=>{ view.tlSel=b.dataset.tlsel; el.querySelectorAll("[data-tlsel]").forEach(x=>x.setAttribute("aria-selected",x===b)); const c=el.querySelector("#tlCard"); if(c) c.innerHTML=toolCard(view.tlSel,1).replace(/^<div class="tlcard"><span class="tlsym">[^<]*<\/span><div><b>[^<]*<\/b>/,'<div class="tlcard tlsh"><div>'); });
   el.querySelectorAll("[data-tlside]").forEach(b=>b.onclick=()=>{ view.tlSide=b.dataset.tlside; view.tlOpen=null; const y=el.scrollTop; toolsDraw(); el.scrollTop=y; });
   el.querySelectorAll("[data-tlopen]").forEach(b=>b.onclick=()=>{ const t=b.dataset.tlopen; sheet(tName(t),`${toolCard(t,T.tl.includes(t)?1:0).replace(/^<div class="tlcard"><span class="tlsym">[^<]*<\/span><div><b>[^<]*<\/b>/,'<div class="tlcard tlsh"><div>')}`); }); }
 document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-tlgo]"); if(b){ e.preventDefault(); tlGo(b.dataset.tlgo,b.dataset.tlt||""); } });
+
+/* 11-29: ① 읽기 전 탭 */
+document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-aidtab]"); if(!b) return; e.preventDefault(); const box=b.closest(".aidbody"); view.aidTab=b.dataset.aidtab;
+  box.querySelectorAll("[data-aidtab]").forEach(x=>x.setAttribute("aria-selected",x===b)); box.querySelectorAll(".aidpane").forEach(p=>p.hidden=p.id!=="aidp-"+b.dataset.aidtab); });
 /* 본문 탭 ①의 도구 칩: 펼치지 않고 아래 창으로(풀이 + 모든 도구 보기) */
 function toolSheet(t){ sheet(tName(t),`${toolCard(t,1).replace(/^<div class="tlcard"><span class="tlsym">[^<]*<\/span><div><b>[^<]*<\/b>/,'<div class="tlcard tlsh"><div>')}<div class="row"><button class="btn small" id="tlAll">모든 도구 보기 ›</button></div>`); const b=document.getElementById("tlAll"); if(b) b.onclick=()=>{ document.getElementById("sheetClose")?.click(); setTimeout(()=>toolsOpen(t),60); }; }
 function libOpen(){ if(document.getElementById("libOv")) return; const el=document.createElement("div"); el.id="libOv"; el.className="libov"; document.body.appendChild(el); document.documentElement.classList.add("lib-on"); ovOpen(libClose); view.libQ=view.libQ||""; view.libN=24; libDraw(); }
