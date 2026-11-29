@@ -261,6 +261,9 @@ def _tool_detail():
     return tools,''.join(intro)
 _TD,_TDI=_tool_detail()
 data+='const GBTOOLD='+J(_TD)+';\nconst GBTOOLI='+J(_TDI)+';\n'
+# 11-29 목사님: 난하주(성경 인용 장절) — 본문 절 끝 ㄱㄴㄷ, 장 끝 목록
+try: data+='const NANHA='+J(json.load(open('site_src/nanha.json',encoding='utf-8'))['refs'])+';\n'
+except Exception as e: print('nanha 건너뜀:',e); data+='const NANHA={};\n'
 data+='const GBDESC='+J(_gdesc(_GQ))+';\n'
 data+='const GBDESC26='+J(_gdesc(_TQ))+';\n'
 _GQT26={int(n):{'q':(((v or {}).get('obs') or {}).get('q','')+''.join(' **'+t+'**' for t in [((v or {}).get('v27') or {}).get('find',''),((v or {}).get('v27') or {}).get('link','')] if t)),'apply':(v or {}).get('apply',''),'note':(v or {}).get('note',''),'pray':(v or {}).get('pray','')} for n,v in _TQ.items() if n.isdigit()}
