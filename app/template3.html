@@ -4073,7 +4073,10 @@ const secIn=x=>(x||"").replace(/^\s*<section[^>]*>/,"").replace(/<\/section>\s*$
 function afterRead(w,d,A){ const GD=GBD()&&GBD()[dayNo(w,d)]||null, P=GD&&GD.p||{}, L=Object.keys(P); let h="";
   /* 11-20 목사님: 가이드북처럼 설명 속 성구(20:28, 시 74:2…)를 누르면 그 말씀이 떠서 보임 */
   const dp=dayPlan(w,d), rf=t=>{ try{ return tbkRefs(esc(t),dp); }catch(e){ return esc(t); } };
-  if(L.length) h+=`<div class="aidsec"><b class="aidk">눈여겨볼 것</b>${L.map(t=>`<p class="aidtool">${toolChip(t)}<span>${rf(P[t])}</span></p>`).join("")}</div>`;
+  /* 11-29 목사님: 새 틀 날은 가이드북 looks 전부(인쇄에서 자리가 없어 빠진 것도), 그 아래 앱에만 두는 '긴 이야기로 이어 보기' */
+  const LL=GD&&GD.L?GD.L:L.map(t=>[t,P[t]]);
+  if(LL.length) h+=`<div class="aidsec"><b class="aidk">눈여겨볼 것</b>${LL.map(([t,x])=>`<p class="aidtool">${toolChip(tlBare(t)||t)}<span>${rf(x)}</span></p>`).join("")}</div>`;
+  if(GD&&GD.o&&GD.o.length) h+=`<details class="aidsec rdmore rdfar"${view.farOpen?" open":""}><summary><b class="aidk">긴 이야기로 이어 보기</b> <small>${GD.o.length}</small></summary>${GD.o.map(([t,x])=>`<p class="aidtool">${toolChip(tlBare(t)||t)}<span>${rf(x)}</span></p>`).join("")}</details>`;
   { let R=[]; try{ R=routesFor(w,d).filter(r=>r.p.filter(q=>q[0]).length>=2); }catch(e){} const box=A&&BIBLE&&[...A.places.values()].some(p=>PLACE.has(p.name))||R.length?secIn(renderMapBox(A)):"";
     if(GD&&GD.m||box) h+=`<div class="aidsec"><b class="aidk">지도</b>${GD&&GD.m?`<p>${rf(GD.m)}</p>`:""}${GD&&GD.m&&R.length?`<button class="tbkroute" id="rdRoute">▶ 지도에서 길 따라가기 · ${esc(rmBase(R[0].n))}</button>`:""}${box}</div>`; }
   { const ch=christMini(w,d,!!(GD&&GD.c)); if(GD&&GD.c){ const m=GD.c.match(/^(인용|약속|성취|주제|모형|흐름)\s+/); h+=`<div class="aidsec"><b class="aidk">성경 전체로</b><p>${m?`<span class="ckind">${m[1]}</span> `:""}${rf(m?GD.c.slice(m[0].length):GD.c)}</p>${ch.trim()?`<details class="rdmore"><summary>함께 읽을 말씀 보기</summary>${ch}</details>`:""}</div>`; }

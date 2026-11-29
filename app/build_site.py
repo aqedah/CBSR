@@ -175,12 +175,15 @@ def _gdesc(Q):
         wd=((v.get('guide') or {}).get('word') or '').strip()
         ch=((v.get('obs') or {}).get('christ') or '').strip(); mp=((v.get('map') or {}).get('cap') or '').strip()  # 11-13: ③ 읽은 뒤(성경 전체로·지도)도 앱에
         em=str((v.get('map') or {}).get('emph') or '').strip()  # 11-15: 앱 스토리 '오늘 본문의 무대'도 가이드북 지도 강조 지명으로
-        k=None
+        k=None; lk=mo=None
         if v.get('v27'):  # 11-20 새 틀: ① 읽기 전에 가이드북 ② 표시를 그대로(표시 낱말은 글자로)
             def _pl(x): return _re9.sub(r'\{번호 ([^}]*)\}',lambda m:'번호 '+m.group(1),_re9.sub(r'\{(동그라미|형광펜|물결 밑줄|빗금 형광펜|네모|괄호)\}',r'\1',x)).replace('**','')
             k=[[m.get('tool',''),1 if m.get('rep') else 0,_pl(m.get('text',''))] for m in v['v27'].get('marks',[])]; f=''
+            # 11-29 목사님: 앱 ③ 눈여겨볼 것은 옛 칸(obs.pair) 대신 새 틀 looks 전부(✓ 없는 것도), 그리고 앱에만 두는 '긴 이야기로 이어 보기'(v27.more)
+            pm={}; lk=[[x.get('tool',''),x.get('text','')] for x in v['v27'].get('looks',[]) if x.get('text')]
+            mo=[[x.get('tool',''),x.get('text','')] for x in v['v27'].get('more',[]) if x.get('text')]
             if ' — ' in wd: wd=wd.split(' — ',1)[0]+': '+wd.split(' — ',1)[1]
-        if f or pm or t or wd or k: out[int(n)]=dict({'f':f,'p':pm,'t':t,'w':wd,'c':ch,'m':mp,'e':em},**({'k':k} if k else {}))  # t: 오늘의 흐름(11-13 앱 오늘 탭도 이것으로 통일)
+        if f or pm or t or wd or k: out[int(n)]=dict({'f':f,'p':pm,'t':t,'w':wd,'c':ch,'m':mp,'e':em},**({'k':k} if k else {}),**({'L':lk} if lk else {}),**({'o':mo} if mo else {}))  # t: 오늘의 흐름(11-13 앱 오늘 탭도 이것으로 통일)
     return out
 # 11-13 목사님: 도구 이름·기호·풀이·예는 가이드북 책머리(f0.syms·dsyms) 한 벌을 앱도 그대로 씀
 _GBS={}
