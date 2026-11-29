@@ -187,9 +187,24 @@ _GBS={}
 for _fk in ('syms','dsyms'):
     for _ln in str(((_GQ.get('f0') or {}).get(_fk)) or '').split('\n'):
         _pp=_ln.split('|')
-        _mm=_re9.match(r'^(\S{1,3}) (.+)$',_pp[0].strip()) if len(_pp)>=2 else None
+        _mm=_re9.match(r'^(\[ \]|\S{1,3}) (.+)$',_pp[0].strip()) if len(_pp)>=2 else None  # 11-29: '[ ] 틀'은 기호 안에 빈칸이 있어 따로
         if _mm: _GBS[_mm.group(2).strip()]=[_mm.group(1),_pp[1].strip(),(_pp[2].strip() if len(_pp)>2 else '')]
 data+='const GBSYMS='+J(_GBS)+';\n'
+# 11-29 목사님: 읽기 도구 한 벌을 다른 앱(MILALWV)도 같이 쓰도록 공개 파일로 — https://aqedah.github.io/CBSR/tools.json
+def _tools_json():
+    f0=_GQ.get('f0') or {}
+    def rows(k,side):
+        out=[]
+        for ln in str(f0.get(k) or '').split('\n'):
+            pp=ln.split('|'); m=_re9.match(r'^(\[ \]|\S{1,3}) (.+)$',pp[0].strip()) if len(pp)>=2 else None
+            if m: out.append({'sym':m.group(1),'name':m.group(2).strip(),'side':side,'desc':pp[1].strip(),'ex':(pp[2].strip() if len(pp)>2 else '')})
+        return out
+    lines=lambda k:[l.split('|') for l in str(f0.get(k) or '').split('\n') if l.strip()]
+    return {'about':'이야기통독(CBSR) 가이드북 책머리의 읽기 도구. 원본 app/site_src/guide_qt.json qt.f0. **굵게**는 마크다운.','updated':json.load(open('site_src/guide_qt.json')).get('updated',''),
+      'storyLead':f0.get('symlead',''),'talkLead':f0.get('dslead',''),'tools':rows('syms','story')+rows('dsyms','talk'),
+      'genres':[{'name':g[0],'desc':g[1] if len(g)>1 else '','books':g[2] if len(g)>2 else '','tools':[t.strip() for t in (g[3] if len(g)>3 else '').split('·') if t.strip()]} for g in lines('genres')],
+      'irony':[{'kind':g[0],'life':g[1] if len(g)>1 else '','bible':g[2] if len(g)>2 else ''} for g in lines('irony')],
+      'example':{'head':f0.get('exhead',''),'lead':f0.get('exlead',''),'lines':[{'tool':g[0],'text':g[1] if len(g)>1 else ''} for g in lines('exlines')]}}
 data+='const GBDESC='+J(_gdesc(_GQ))+';\n'
 data+='const GBDESC26='+J(_gdesc(_TQ))+';\n'
 _GQT26={int(n):{'q':(((v or {}).get('obs') or {}).get('q','')+''.join(' **'+t+'**' for t in [((v or {}).get('v27') or {}).get('find',''),((v or {}).get('v27') or {}).get('link','')] if t)),'apply':(v or {}).get('apply',''),'note':(v or {}).get('note',''),'pray':(v or {}).get('pray','')} for n,v in _TQ.items() if n.isdigit()}
@@ -392,6 +407,7 @@ import importlib.util as _iu; _sp=_iu.spec_from_file_location('gbb','ux/gb_build
 for f in []:
   if os.path.exists('study/'+f): shutil.copy('study/'+f,f'{OUT}/study/'+f)
 open(f'{OUT}/.nojekyll','w').write('')
+open(f'{OUT}/tools.json','w',encoding='utf-8').write(json.dumps(_tools_json(),ensure_ascii=False,indent=1))  # 11-29: 읽기 도구 공개(MILALWV 등)
 shutil.copy('site_src/README.md',OUT+'/README.md')
 if os.path.exists('elev.json'): shutil.copy('elev.json',OUT+'/elev.json')  # 여정 높낮이(tools/elev_build.py, 2026-11-17)
 for f in ['CLAUDE.md']: shutil.copy('site_src/'+f,OUT+'/'+f); shutil.copy('site_src/'+f,OUT+'/AGENTS.md')
