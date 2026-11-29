@@ -2253,6 +2253,24 @@ button.tool.aidchip{border:0;cursor:pointer;font:inherit}
 .tlexl,.tlgen{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:8px;font-size:14px;line-height:1.6}
 .tlgen li{display:grid;gap:1px}.tlgen small{color:var(--muted)}.tlgen i{font-style:normal;color:var(--accent);font-weight:600;font-size:13px}
 .sheet .tlcard{margin:4px 0 8px}
+/* 11-29: 원고 표시 안내 일괄 표시 */
+.gmbtn{border:1px solid var(--accent);background:none;color:var(--accent);border-radius:99px;padding:3px 10px;font:700 12px var(--f-ui);cursor:pointer;min-height:28px;vertical-align:middle}
+.gmbtn.on,.gmbtn.all{background:var(--accent);color:var(--card)}
+.aidgm{margin:2px 0 6px}
+mark.gm{background:none;color:inherit;padding:0}
+mark.gm-hl{background:color-mix(in srgb,#F1D27A 70%,transparent);border-radius:2px}
+mark.gm-slash{background:repeating-linear-gradient(135deg,color-mix(in srgb,#F1D27A 75%,transparent) 0 3px,transparent 3px 6px)}
+mark.gm-circle{border:2px solid #C0392B;border-radius:99px;padding:0 3px}
+mark.gm-box{outline:2px solid #2E6B8F;outline-offset:1px}
+mark.gm-wave{text-decoration:underline wavy #2E6B8F;text-decoration-thickness:1.5px;text-underline-offset:4px}
+mark.gm-line{text-decoration:underline #2E6B8F;text-decoration-thickness:2px;text-underline-offset:4px}
+mark.gm-brk::before{content:"[";color:#C0392B;font-weight:700}mark.gm-brk::after{content:"]";color:#C0392B;font-weight:700}
+.v.gmv.gm-hl,.v.gmv.gm-slash{background:color-mix(in srgb,#F1D27A 45%,transparent)}
+.v.gmv.gm-wave{text-decoration:underline wavy #2E6B8F;text-underline-offset:4px}
+.v.gmv.gm-line{text-decoration:underline #2E6B8F;text-underline-offset:4px}
+.v.gmv.gm-circle,.v.gmv.gm-box{box-shadow:inset 0 0 0 1.5px #C0392B;border-radius:4px}
+.v.gmv.gm-brk::before{content:"[";color:#C0392B;font-weight:700}.v.gmv.gm-brk::after{content:"]";color:#C0392B;font-weight:700}
+
 .lntl{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 2px}.lntl small{font:700 12px var(--f-ui);color:var(--muted);margin-right:2px}
 .lntl button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:4px 10px;font:600 12.5px var(--f-ui);min-height:30px;cursor:pointer}
 .lntl button[aria-checked="true"]{background:var(--accent);border-color:var(--accent);color:var(--card)}
@@ -4060,7 +4078,7 @@ function readAid(p,w,d,key,tl,G){ const g=GUIDE[key]||{}, where=whereOf(p);
   /* 11-13 목사님 "글씨 크기·층위가 제각각": ①의 모든 칸을 같은 틀(작은 초록 제목 + 같은 크기 글)로 */
   const ctx=[]; if(where) ctx.push(`<div class="aidsec"><b class="aidk">지금 어디쯤${where.n>1?` <span class="wk">${where.n}일 중 ${where.k}일째</span>`:""}</b><p>${esc(where.t)}</p></div>`); if(g.prev) ctx.push(`<div class="aidsec"><b class="aidk">지난 이야기</b><p>${esc(g.prev)}</p></div>`);
   const flow=(G&&G.t)||g.today||"", focus=G&&G.k?"":((G&&G.f)||g.find||""); /* 11-20 새 틀 날은 가이드북 ② 표시(G.k)를 그대로 */
-  const marks=G&&G.k?`<div class="aidsec"><b class="aidk">성경에 표시하며 읽기${tl.length?`<span class="aidtl">${tl.map(t=>`<button class="tool aidchip" data-adef="${esc(t)}">${tName(t)}</button>`).join("")}</span>`:""}</b>${G.k.map(([t,r,x])=>`<p class="aidmk${r?" rep":""}"><button class="tool aidchip" data-adef="${esc(tlBare(t))}">${esc(t)}</button>${r?'<span class="aidrep">대표</span>':""} ${esc(x)}</p>`).join("")}</div>`:""; /* 11-13 목사님: 초점 문장은 둠('표시해 두세요'는 괜찮음). 외우라는 말만 원고에서 '표시해 두세요'로 바꿈 */
+  const marks=G&&G.k?`<div class="aidsec"><b class="aidk">성경에 표시하며 읽기${tl.length?`<span class="aidtl">${tl.map(t=>`<button class="tool aidchip" data-adef="${esc(t)}">${tName(t)}</button>`).join("")}</span>`:""}</b>${(()=>{ const M=gmMarks(view.w,view.d), k=keyOf(view.w,view.d); return M.length?`<p class="aidgm"><button class="gmbtn all" data-gm="all">${M.every(m=>gmOn(k,m.i))?"표시 모두 지우기":"안내한 곳 모두 표시"}</button></p>`:""; })()}${G.k.map(([t,r,x],gi)=>`<p class="aidmk${r?" rep":""}"><button class="tool aidchip" data-adef="${esc(tlBare(t))}">${esc(t)}</button>${r?'<span class="aidrep">대표</span>':""} ${esc(x)}${gmMarks(view.w,view.d).some(g=>g.i===gi)?" "+gmBtn(gi,view.w,view.d):""}</p>`).join("")}</div>`:""; /* 11-13 목사님: 초점 문장은 둠('표시해 두세요'는 괜찮음). 외우라는 말만 원고에서 '표시해 두세요'로 바꿈 */
   const shown=(mem.toolSeen ||= {}); let nw=0; const fresh=tl.filter(t=>{ if(!shown[t]){ shown[t]=key; nw=1; } return shown[t]===key; }); if(nw) save();
   const openT=new Set(tl.length?[fresh[0]||tl[0]]:[]); /* 11-13 목사님: 풀이는 대표 하나만 펼침(처음 만나는 도구가 있으면 그것), 나머지는 눌러서 */
   /* 11-29 목사님: '오늘의 읽기 도구' 칸은 '성경에 표시하며 읽기'와 겹쳐 뺌 — 오늘 도구는 그 제목 옆 칩으로, 풀이는 칩을 누르면 아래 창(읽기 도구 화면은 머리줄 망치). 표시 줄이 없는 날만 칩과 찾을 거리를 남김 */
@@ -9664,6 +9682,7 @@ function bind(){
   document.querySelectorAll(".helpzone .chsec [data-chv], .rd3 [data-chv]").forEach(b=>b.onclick=()=>sVerseSheet(b.dataset.chv,()=>{}));
   bindBanners(m);
   if(view.tab==="challenge"){ bindChallenge(); document.querySelectorAll("[data-gplay]").forEach(x=>x.onclick=()=>{ const k=x.dataset.gplay; CARD_KEYS=k==="cardw"?weekCardKeys():null; gpOpen(k==="cardw"?"card":k); }); document.querySelectorAll("[data-gbopen]").forEach(x=>x.onclick=()=>gbOpen()); document.querySelectorAll("[data-rgm]").forEach(x=>x.onclick=()=>rgmOpen(view.w,view.d,0)); document.querySelectorAll("[data-gfday]").forEach(x=>x.onclick=()=>{ const [w,d]=x.dataset.gfday.split("-").map(Number); view.w=w; view.d=d; view.game=null; render(); scrollTo({top:0}); gpOpen("find"); }); const chh=document.getElementById("chHelp"); if(chh) chh.onclick=()=>sheet("도전은 이렇게",`<p>오늘 읽은 본문으로 네 가지를 해 봅니다. 하나를 마칠 때마다 위의 막대가 한 칸씩 찹니다.</p><p><b>본문에서 찾기</b> · 질문을 읽고 본문에서 답이 되는 절을 누릅니다.</p><p><b>이동 경로 맞추기</b> · 오늘 이야기의 인물이 지나간 곳을 순서대로 놓습니다.</p><p><b>본문 퀴즈</b> · O/X와 4지선다로 읽은 내용을 확인합니다.</p><p><b>빈칸 채우기</b> · 묵상 노트에서 붙잡은 구절의 빈칸을 채웁니다.</p><p>성경 골든벨은 매일 하는 것이 아니라 언제든 풀 수 있습니다.</p>`); const gq=document.getElementById("gQuizGo"); if(gq) gq.onclick=()=>{ view.quizOpen=!view.quizOpen; render(); if(view.quizOpen){ const qs=document.querySelector("#quizSec [data-qstart]"); if(qs) qs.click(); } if(view.quizOpen) requestAnimationFrame(()=>document.getElementById("quizSec")?.scrollIntoView({block:"start",behavior:"smooth"})); }; document.querySelectorAll("[data-cwd]").forEach(x=>x.onclick=()=>{ const [w,d]=x.dataset.cwd.split("-").map(Number); view.w=w; view.d=d; view.game=null; view.quizOpen=false; render(); }); } if(view.tab==="today") bindToday(); if(view.tab==="record") bindRecordCards(); if(view.tab==="read"||view.tab==="challenge"||view.tab==="qt"||view.tab==="today") bindDayRing(); flipStart();
+  if(view.tab==="read") setTimeout(gmApply,0);
   if(view.tab==="read"){ const kq=()=>qtOf(keyOf(view.w,view.d)); let kT=0; m.querySelectorAll(".keepsec [data-qt]").forEach(t=>t.oninput=()=>{ const q=kq(); q[t.dataset.qt]=t.value; touchQ(q,t.dataset.qt); clearTimeout(kT); kT=setTimeout(save,400); }); }
   bindQT(m);
   const fp=document.getElementById("fp"); if(fp){fp.onclick=()=>{mem.size=Math.min(24,(mem.size||17)+1);applySize();save();}; document.getElementById("fm").onclick=()=>{mem.size=Math.max(14,(mem.size||17)-1);applySize();save();};}
@@ -9718,7 +9737,30 @@ function todayTools(w,d){ const key=keyOf(w,d), GD=GBD()&&GBD()[dayNo(w,d)], GT=
   (GD&&GD.k||[]).forEach(([t,r])=>{ const n=tlBare(t); if(n&&!tl.includes(n)) tl.push(n); if(r&&!rep) rep=n; });
   return {tl,rep:rep||tl[0]||null}; }
 /* 11-29 목사님(GPT 검토 뒤): 도구 설명에서 오늘 본문으로 바로 — 그날 원고의 표시 지시와 장절 열기, 보기 장절 열기 */
-function toolMarks(t,w,d){ const GD=GBD()&&GBD()[dayNo(w,d)]; return (GD&&GD.k||[]).filter(([x])=>tlBare(x)===t).map(([x,r,tx])=>({r:!!r,tx:String(tx||"")})); }
+
+/* 11-29 목사님: 앱은 편의를 추구함 — 원고의 표시 안내(동그라미·밑줄·형광펜…)를 단추 하나로 본문에 일괄 표시. 개인 형광펜과 따로 두고 켜고 끔 */
+const GM_KEY="cbsr-gm"; let GM={}; try{ GM=JSON.parse(localStorage.getItem(GM_KEY)||"{}")||{}; }catch(e){ GM={}; }
+const gmSave=()=>{ try{ localStorage.setItem(GM_KEY,JSON.stringify(GM)); }catch(e){} };
+function gmKind(tx){ if(/빗금 형광펜/.test(tx)) return "slash"; if(/형광펜/.test(tx)) return "hl"; if(/물결 밑줄/.test(tx)) return "wave"; if(/밑줄/.test(tx)) return "line"; if(/동그라미/.test(tx)) return "circle"; if(/네모/.test(tx)) return "box"; if(/괄호/.test(tx)) return "brk"; return "hl"; }
+function gmRefs(tx,w,d){ const p=dayPlan(w,d), out=[]; String(tx).replace(/(?:([가-힣]{1,3})\s)?(\d{1,3}):(\d{1,3})(?:[–-](\d{1,3}))?((?:,\s*\d{1,3}(?:[–-]\d{1,3})?)*)/g,(m,ab,c,v,e,more)=>{ c=+c; let b=ab&&PLAN.abbr.includes(ab)?PLAN.abbr.indexOf(ab)+1:0; if(!b){ const C=p.ch.filter(x=>x[1]===c).map(x=>x[0]); b=C[0]||0; } if(!b) return m; const add=(a,z)=>{ for(let i=a;i<=z;i++) out.push(`${b}-${c}-${i}`); }; add(+v,e?+e:+v); (more||"").split(",").map(x=>x.trim()).filter(Boolean).forEach(x=>{ const [a,z]=x.split(/[–-]/).map(Number); add(a,z||a); }); return m; }); return [...new Set(out)]; }
+function gmMarks(w,d){ const GD=GBD()&&GBD()[dayNo(w,d)]; return (GD&&GD.k||[]).map(([t,r,x],i)=>{ const tx=String(x||"");
+    /* 표시하라는 문장만(칠하·동그라미·밑줄·네모·괄호·형광펜), 따옴표 말은 바로 뒤에 '찾아'가 올 때만 — "옆에 적으세요" 같은 안내는 표시하지 않음 */
+    const S=tx.split(/(?<=[.?!])\s+/).filter(z=>/칠하|동그라미|밑줄|네모|괄호|형광펜|빗금/.test(z));
+    const q=[], refs=[]; S.forEach(z=>{ for(const m of z.matchAll(/["“]([^"”]{1,20})["”]\s*[을를이가]?\s*찾/g)) q.push(m[1]); refs.push(...gmRefs(z,w,d)); });
+    return {i,t,r:!!r,tx,kind:gmKind(S.join(" ")||tx),refs:[...new Set(refs)],words:q}; }).filter(m=>m.refs.length); }
+const gmOn=(k,i)=>!!(GM[k]&&GM[k].includes(i));
+function gmToggle(i,w,d,force){ const k=keyOf(w,d), L=GM[k]||[], on=L.includes(i), want=force===undefined?!on:force; GM[k]=want?[...new Set([...L,i])]:L.filter(x=>x!==i); if(!GM[k].length) delete GM[k]; gmSave(); gmApply(); return want; }
+function gmApply(){ document.querySelectorAll(".gmv").forEach(e=>e.classList.remove("gmv","gm-hl","gm-wave","gm-line","gm-circle","gm-box","gm-brk","gm-slash")); document.querySelectorAll("mark.gm").forEach(m=>m.replaceWith(...m.childNodes));
+  const k=keyOf(view.w,view.d); if(!GM[k]) return; gmMarks(view.w,view.d).filter(m=>GM[k].includes(m.i)).forEach(m=>m.refs.forEach(id=>{ const el=document.getElementById("v-"+id); if(!el) return; let hit=false;
+    if(m.words.length){ const tw=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest("sup,mark.gm")?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT}); const nodes=[]; while(tw.nextNode()) nodes.push(tw.currentNode);
+      nodes.forEach(n=>{ for(const wd of m.words){ let i=n.nodeValue.indexOf(wd); if(i<0) continue; const a=n.splitText(i); a.splitText(wd.length); const mk=document.createElement("mark"); mk.className="gm gm-"+m.kind; mk.textContent=a.nodeValue; a.replaceWith(mk); hit=true; break; } }); }
+    if(!hit){ el.classList.add("gmv","gm-"+m.kind); } })); }
+document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-gm]"); if(!b) return; e.preventDefault(); e.stopPropagation();
+  if(b.dataset.gm==="all"){ const M=gmMarks(view.w,view.d), k=keyOf(view.w,view.d), all=M.every(m=>gmOn(k,m.i)); M.forEach(m=>gmToggle(m.i,view.w,view.d,!all)); toast(all?"표시를 지웠습니다":"안내한 곳을 모두 표시했습니다"); }
+  else { const on=gmToggle(+b.dataset.gm,view.w,view.d); toast(on?"본문에 표시했습니다":"표시를 지웠습니다"); }
+  const k=keyOf(view.w,view.d); document.querySelectorAll("[data-gm]").forEach(x=>{ if(x.dataset.gm==="all"){ const M=gmMarks(view.w,view.d); x.textContent=M.length&&M.every(m=>gmOn(k,m.i))?"표시 모두 지우기":"안내한 곳 모두 표시"; } else { const on=gmOn(k,+x.dataset.gm); x.classList.toggle("on",on); x.textContent=on?"표시 지우기":"본문에 표시"; } }); },true);
+const gmBtn=(i,w,d)=>{ const on=gmOn(keyOf(w,d),i); return `<button class="gmbtn${on?" on":""}" data-gm="${i}">${on?"표시 지우기":"본문에 표시"}</button>`; };
+function toolMarks(t,w,d){ const GD=GBD()&&GBD()[dayNo(w,d)]; return (GD&&GD.k||[]).map(([x,r,tx],i)=>({x,i,r:!!r,tx:String(tx||"")})).filter(m=>tlBare(m.x)===t); }
 function exRefs(t){ const out=[]; let last=0; String(t||"").replace(/(?:([가-힣]{1,3})\s)?(\d{1,3}):(\d{1,3})(?:[–-](\d{1,3}))?/g,(m,a,c,v,e)=>{ let b=a&&PLAN.abbr.includes(a)?PLAN.abbr.indexOf(a)+1:0; if(b) last=b; else b=last; if(b) out.push([b,+c,+v,e?+e:+v]); return m; }); return out; }
 const tlRefLab=(r,w,d)=>{ const p=dayPlan(w,d), same=p&&p.ch.some(x=>x[0]===r[0]); return `${same?"":PLAN.abbr[r[0]-1]+" "}${r[1]}:${r[2]}${r[3]>r[2]?"–"+r[3]:""}`; };
 function tlGo(id,t){ if(t) view.tlUse={t,k:keyOf(view.w,view.d),at:Date.now()}; const [b,c,v]=id.split("-").map(Number), p=dayPlan(view.w,view.d), inDay=p&&p.ch.some(x=>x[0]===b&&x[1]===c);
@@ -9729,7 +9771,7 @@ function tlGo(id,t){ if(t) view.tlUse={t,k:keyOf(view.w,view.d),at:Date.now()}; 
   const go=()=>{ const el=document.getElementById("v-"+b+"-"+c+"-"+v); if(el){ el.scrollIntoView({block:"center"}); el.classList.add("hl"); setTimeout(()=>el.classList.remove("hl"),2400); } };
   if(view.tab!=="read"||!view.open){ view.tab="read"; view.open=true; view.v2shut=false; render(); setTimeout(go,120); } else setTimeout(go,60); }
 function tlDayHTML(t,w,d){ const M=toolMarks(t,w,d); if(!M.length) return "";
-  return `<div class="tlday"><p class="tlk2">오늘 본문에서</p>${M.map(m=>{ const R=qtRefs(m.tx,w,d); return `<p class="tldt">${m.r?'<span class="aidrep">대표</span> ':""}${esc(m.tx)}</p>${R.length?`<div class="tlrefs">${R.map(r=>`<button class="tlref" data-tlgo="${r.join("-")}" data-tlt="${esc(t)}">${esc(tlRefLab(r,w,d))} 열기</button>`).join("")}</div>`:""}`; }).join("")}<p class="tlhow">앱에서는 절을 눌러 형광펜을 칠하거나 메모를 남깁니다.</p></div>`; }
+  return `<div class="tlday"><p class="tlk2">오늘 본문에서</p>${M.map(m=>{ const R=qtRefs(m.tx,w,d); const G=gmMarks(w,d).find(g=>g.i===m.i); return `<p class="tldt">${m.r?'<span class="aidrep">대표</span> ':""}${esc(m.tx)}</p>${R.length||G?`<div class="tlrefs">${G?gmBtn(m.i,w,d):""}${R.map(r=>`<button class="tlref" data-tlgo="${r.join("-")}" data-tlt="${esc(t)}">${esc(tlRefLab(r,w,d))} 열기</button>`).join("")}</div>`:""}`; }).join("")}<p class="tlhow">'본문에 표시'를 누르면 안내한 곳이 본문에 한꺼번에 표시됩니다.</p></div>`; }
 function toolCard(t,day){ const X=GT_().tools.find(x=>x.name===t);
   if(!X) return `<div class="tlcard"><span class="tlsym">${esc(TOOL_SYM[t]||"")}</span><div><b>${esc(t)}</b><p>${TOOL_HTML[t]||esc(TOOLS[t]||"")}</p></div></div>`;
   const ir=t==="아이러니"&&GT_().irony.length?`<ul class="tlir">${GT_().irony.map(i=>`<li><b>${esc(i.kind)}</b> ${esc(i.bible)}</li>`).join("")}</ul>`:"";
