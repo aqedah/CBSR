@@ -460,6 +460,8 @@ html,body,.pg,.pg *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .tp27 .te .exi,.tp27 .te .exl{display:inline}
 .tp27 .te .exi+.exi::before{content:" · "}
 .tp27 .irb{margin-top:2.4mm;border-top:0.5mm solid var(--main);padding-top:1.6mm}
+.tp27 .irb .irn{white-space:normal;font-weight:400;font-size:7.6pt;line-height:1.4;margin:0.8mm 0 0;color:#333;letter-spacing:-0.02em}
+.tp27 .irb:has(.irn){margin-top:1.6mm;padding-top:1.2mm}.tp27 .irb:has(.irn) .irr{padding:0.4mm 0}
 .tp27 .irh{font-family:"Noto Sans KR",sans-serif;font-weight:700;color:var(--main);font-size:9.4pt;margin:0 0 1mm}
 .tp27 .irr{display:grid;grid-template-columns:38mm 1fr;column-gap:2mm;font-size:8.4pt;line-height:1.45;padding:0.8mm 0;border-bottom:0.15mm dotted #ccc}
 .tp27 .irr b{font-family:"Noto Sans KR",sans-serif;font-size:8.4pt;grid-row:span 2}
@@ -1017,6 +1019,7 @@ const FDEF=q=>Object.assign({
  syms:"● 열쇠말|**한 낱말이 본문 전체를 이끕니다.** 다른 말로 번역된 곳에는 〈 〉 안에 원래 낱말을 적었습니다.|창 29–31장의 ‘섬기다’. 야곱의 20년 내내 나옵니다.\n◆ 반복|같은 말이나 장면이 거듭됩니다. **같은 말을 힘주어 되풀이하는지, 무엇이 달라지는지** 봅니다.|창 5장의 \"죽었더라\" 여덟 번.\n↗ 점층|내용이 되풀이되면서 점점 심화됩니다. **마지막이 가장 무겁습니다.**|창 22:2 \"네 아들 네 사랑하는 독자 이삭\".\n⇔ 대조|두 대상을 나란히 놓고 비교합니다. **무엇과 무엇을 나란히 놓았는지** 먼저 찾습니다.|출 1:12 바로의 계획과 그 결과.\n[ ] 틀|처음과 끝이 맞물려 하나로 묶입니다. **처음과 끝, 그 사이가 한 단락을 이룹니다.**|시 8:1 [여호와 우리 주여] ⫽ 8:9 [여호와 우리 주여]\n¶ 서술 공식|서술자가 정해진 말로 이야기를 열고 닫습니다. **새 단락이 시작되는 곳**입니다. 누가 말하는지 알리는 말머리도 여기에 듭니다.|창 6:9 \"이것이 노아의 족보니라\" · 왕상 22:42 \"여호사밧이 왕이 될 때에\".\n∽ 전형장면|익숙한 장면의 틀이 다시 나옵니다. **달라진 곳이 뜻을 드러냅니다.**|우물가의 만남 — 창 24장; 29장; 출 2장.\n▲ 전환|이야기의 흐름이 **여기서 극적으로 바뀝니다.**|창 8:1 \"하나님이 노아와 … 기억하사\".\nⓘ 해설|서술자가 잠시 멈추고 독자에게 직접 말합니다. 풀어 주고, 평가하고, **말씀이 이루어졌다고 알립니다.**|왕상 16:34 \"여호수아를 통하여 하신 말씀과 같이 되었더라\".\n○ 속마음|본문이 인물의 속마음을 독자에게만 열어 줍니다. **겉말과 비교하여 읽습니다.**|삼상 18:11 \"그가 스스로 이르기를\".\n◎ 침묵|말해야 할 사람이 말하지 않습니다. 대답이 없다는 것까지만 봅니다.|레 10:3 \"아론이 잠잠하니\".\n⋯ 생략|서술자가 나올 법한 말을 **한 대목에서 뺍니다.** 뒤따르는 반응을 봅니다.|눅 15:21 준비한 말(15:19)에서 \"나를 품꾼의 하나로 보소서\"가 빠집니다.\n?! 아이러니|**겉과 속이 어긋납니다.** 세 가지가 있습니다.|삿 6:12 포도주 틀에 숨은 이를 \"큰 용사여\".",
  irhead:'?! 아이러니의 세 가지',
  irlead:'기호는 **?! 하나**입니다. 어느 쪽인지는 그날 ③ 눈여겨볼 것의 설명 첫머리로 알 수 있습니다.',
+ irnote:"꼬집으면 풍자, 익숙한 말을 뒤집으면 패러디(욥 7:17 ↔ 시 8:4), 받들어 이으면 오마주(눅 1:46 ↔ 삼상 2:1).",
  irony:'뜻과 반대로 말합니다|소풍 가는 날 비가 오는데 "날씨 참 좋다"|삼상 26:15 다윗이 아브넬에게 "네가 용사가 아니냐".\n뜻한 것과 정반대의 결과가 옵니다|늦지 않으려고 지름길로 갔는데 더 늦었다|출 1:22 나일 강에 던지라던 명령이 모세를 왕궁에 들여놓습니다.\n읽는 사람은 아는데 인물은 모릅니다|깜짝 생일잔치가 준비된 줄 모르고 친구가 서운해한다|창 22:1 "하나님이 아브라함을 시험하시려고".',
  exhead:"한 본문에 여러 도구: 사 1:2–3",
  exlead:"도구는 한 구절 안에서도 겹칩니다. 두 절에서 다섯 가지가 보입니다.",
@@ -1363,7 +1366,7 @@ function pTl27(q,k){ const f=F(q), ds=k>=2, L=lines(ds?f.dsyms:f.syms), cut=ds?5
   const MKS={}; lines(ds?f.dsmarks:f.symmarks).forEach(t=>{ const i=t.indexOf('|'); if(i>0) MKS[t.slice(0,i).trim()]=t.slice(i+1).trim() });
   const items=part.map(t=>{ const [s0,d,e]=t.split('|'); const [sy,nm]=tlSplit(s0); const chipT=(sy==='□'?'[ ]':sy)+' '+nm; const dd=nm==='아이러니'?String(d||'').replace(/\s*\(\d+쪽\)/,''):(d||'');
     return `<div class="tl"><div class="tdg">${TDG27[nm]||''}</div><div class="ttx"><p class="tn"><span class="chip">${esc(chipT)}</span></p><p class="td">${boldv(dd)}</p>${MKS[nm]?`<p class="tm"><span class="k">표시</span>${t27(MKS[nm])}</p>`:''}${e?`<p class="te"><span class="k">보기</span>${exHtml(e)}</p>`:''}</div></div>` }).join('');
-  const IRB=`<div class="irb"><p class="irh">${esc(f.irhead)}</p>${lines(f.irony).map(t=>{const [a,b,c]=t.split('|');return `<div class="irr"><b>${esc(a||'')}</b><span class="irs">${boldv(c||'')}</span></div>`}).join('')}</div>`;
+  const IRB=`<div class="irb"><p class="irh">${esc(f.irhead)}</p>${lines(f.irony).map(t=>{const [a,b,c]=t.split('|');return `<div class="irr"><b>${esc(a||'')}</b><span class="irs">${boldv(c||'')}</span></div>`}).join('')}${f.irnote?`<p class="prn irn">${boldv(f.irnote)}</p>`:''}</div>`; /* 11-29 목사님: 풍자·패러디·오마주는 도구가 아니라 쓰임새로 한 줄 */
   const extra=k===1?IRB:k===3?(lines(f.exlines).length?`<div class="irb exb"><p class="irh">${esc(f.exhead||'')}</p>${f.exlead?`<p class="prn exl">${esc(f.exlead)}</p>`:''}${lines(f.exlines).map(t=>{const [a,c]=t.split('|');return `<div class="irr"><b>${esc(a||'')}</b><span class="irs">${boldv(c||'')}</span></div>`}).join('')}</div>`:'')+(f.dspnote?`<p class="prn">${esc(f.dspnote)}</p>`:''):'';  /* 11-28 목사님: 13쪽 빈칸에 한 본문에 여러 도구(사 1:2–3) */  /* 11-28 목사님: 아이러니 세 가지는 이야기 도구 밑(11쪽), 생활 속 보기 뺌 */  /* 11-28 목사님: 하는 일이 닮은 짝 상자 뺌 */
   const head=k%2===0?`<p class="fh">${esc(ds?f.dshead:f.symhead)}</p><p class="fp sm">${bold(ds?f.dslead:f.symlead)}</p>`:'';  /* 11-28 목사님: 오른쪽 도구 쪽의 빈 제목 줄 뺌 */
   return `<div class="pg fm${k%2?' r':''} q${q} tp27">${head}<div class="tls">${items}</div>${extra}<div class="pn">${10+k}</div></div>` }
@@ -1566,7 +1569,7 @@ const FSPEC=[
  ['symhead','기호 쪽 제목',1],['symlead','기호 쪽 머리글',2],
  ['syms','이야기 도구 — 한 줄에 「기호 이름|설명|예」 (앞 여섯은 10쪽, 나머지는 11쪽)',11],['symmarks','이야기 도구의 표시 — 「이름|표시」 ({동그라미} {형광펜} {물결 밑줄} {빗금 형광펜} {네모} {번호 1 2 3})',11],
  ['irhead','아이러니 제목',1],['irlead','아이러니 머리글',2],
- ['irony','아이러니 — 한 줄에 「설명 첫머리|보기|예」',4],
+ ['irony','아이러니 — 한 줄에 「설명 첫머리|보기|예」',4],['irnote','아이러니 아래 한 줄 — 풍자·패러디·오마주',2],
  ['dshead','담화 도구 제목',1],['dslead','담화 도구 머리글',2],['dsyms','말 도구 — 한 줄에 「기호 이름|설명|보기」 (앞 다섯은 12쪽, 나머지는 13쪽)',11],['dsmarks','말 도구의 표시 — 「이름|표시」',11],['exhead','13쪽 한 본문에 여러 도구 제목',1],['exlead','그 머리글',1],['exlines','그 줄 — 「기호 이름|본문과 풀이」',6],['dspnote','13쪽 맨 아랫줄',1],
  ['gnhead','장르 제목',1],['gnlead','장르 머리글',3],['genres','장르 — 「장르|설명|책|도구」',8],
  ['whhead','성경 전체로 제목',1],['whlead','성경 전체로 머리글',2],['whdiff','도구와 다른 점 — 「물음|도구|갈래」',4],['whfoot','성경 전체로 맺음말',2],
