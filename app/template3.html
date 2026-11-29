@@ -2253,6 +2253,17 @@ button.tool.aidchip{border:0;cursor:pointer;font:inherit}
 .tlexl,.tlgen{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:8px;font-size:14px;line-height:1.6}
 .tlgen li{display:grid;gap:1px}.tlgen small{color:var(--muted)}.tlgen i{font-style:normal;color:var(--accent);font-weight:600;font-size:13px}
 .sheet .tlcard{margin:4px 0 8px}
+.tldet{font-size:14.5px;line-height:1.75;color:var(--ink);word-break:keep-all}
+.tldet p{margin:0 0 8px}
+.tldet .tdk{margin:14px 0 4px;font:800 13px var(--f-ui);color:var(--gold)}
+.tldet .tdk2{color:var(--gold);margin-right:6px;font:800 13px var(--f-ui)}
+.tldet ul,.tldet ol{margin:0 0 8px;padding-left:20px;display:grid;gap:4px}
+.tldet code{font:inherit;background:var(--hi-soft);border-radius:4px;padding:0 4px}
+.tldet>p:first-child{font-size:15.5px}
+.tldetf{border-top:1px solid var(--line);margin-top:8px;padding-top:8px}
+.tldetf>summary{font:700 14px var(--f-ui);color:var(--accent);cursor:pointer;padding:4px 0}
+.tldetf[open]>summary{margin-bottom:6px}
+
 /* 11-29 목사님: 탭 꼴 — ① 읽기 전, 오늘 쓰는 도구 */
 .aidtabs,.tlpick{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:0 0 12px;overflow-x:auto;scrollbar-width:none}
 .aidtabs::-webkit-scrollbar,.tlpick::-webkit-scrollbar{display:none}
@@ -9800,6 +9811,7 @@ function toolCard(t,day){ const X=GT_().tools.find(x=>x.name===t);
   const ir=t==="아이러니"&&GT_().irony.length?`<ul class="tlir">${GT_().irony.map(i=>`<li><b>${esc(i.kind)}</b> ${esc(i.bible)}</li>`).join("")}</ul>`:"";
   const xr=exRefs(X.ex).slice(0,3);
   return `<div class="tlcard"><span class="tlsym">${esc(X.sym)}</span><div><b>${esc(X.name)}</b><p>${tlMd(X.desc)}</p>${day?tlDayHTML(t,view.w,view.d):""}${ir}${X.ex?`<p class="tlex"><span>보기</span>${esc(X.ex)}</p>${xr.length?`<div class="tlrefs">${xr.map(r=>`<button class="tlref ghost" data-tlgo="${r.join("-")}">${esc(PLAN.abbr[r[0]-1]+" "+r[1]+":"+r[2])} 보기</button>`).join("")}</div>`:""}`:""}</div></div>`; }
+const tlDetail=t=>(typeof GBTOOLD!=="undefined"&&GBTOOLD[t])||"";
 const toolBody=t=>toolCard(t).replace(/^<div class="tlcard"><span class="tlsym">[^<]*<\/span><div><b>[^<]*<\/b>/,'<div class="tlcard tlin"><div>');
 function toolsOpen(sel){ if(!document.getElementById("toolOv")){ const el=document.createElement("div"); el.id="toolOv"; el.className="libov toolov"; document.body.appendChild(el); document.documentElement.classList.add("lib-on"); ovOpen(toolsClose); }
   view.tlSel=sel||todayTools(view.w,view.d).rep; toolsDraw(); document.getElementById("toolOv").scrollTop=0; }
@@ -9811,20 +9823,20 @@ function toolsDraw(){ const el=document.getElementById("toolOv"); if(!el) return
   const row=x=>`<button class="tlbtn${T.tl.includes(x.name)?" today":""}" data-tlopen="${esc(x.name)}"><span class="tlsym">${esc(x.sym)}</span><b>${esc(x.name)}</b>${T.tl.includes(x.name)?"<em>오늘</em>":""}</button>`;
   const ex=G.example&&G.example.lines&&G.example.lines.length?`<details class="tlmore"><summary>${esc(G.example.head||"한 본문에 여러 도구")}</summary><p class="tlsub">${esc(G.example.lead||"")}</p><ul class="tlexl">${G.example.lines.map(l=>`<li><span class="tool">${esc(l.tool)}</span> ${esc(l.text)}</li>`).join("")}</ul></details>`:"";
   const gen=G.genres&&G.genres.length?`<details class="tlmore"><summary>성경의 장르 일곱 가지</summary><p class="tlsub">장르에 따라 손에 드는 도구가 다릅니다. 한 책 안에서도 섞입니다.</p><ul class="tlgen">${G.genres.map(g=>`<li><b>${esc(g.name)}</b><span>${esc(g.desc)}</span><small>${esc(g.books)}</small>${g.tools.length?`<i>${g.tools.map(esc).join(" · ")}</i>`:g.name==="이야기"?`<i>이야기를 읽는 ${nS}가지 도구</i>`:""}</li>`).join("")}</ul></details>`:"";
-  el.innerHTML=`<div class="libtop"><button class="libx" aria-label="닫기">‹</button><b>읽기 도구</b></div><div class="tlwrap">${today}
+  el.innerHTML=`<div class="libtop"><button class="libx" aria-label="닫기">‹</button><b>읽기 도구</b></div><div class="tlwrap">${"" /* 11-29 목사님: '오늘 쓰는 도구'는 본문 ① 읽기 전과 겹쳐 뺌(단추의 '오늘' 표시는 남김) */}
     <div class="tlseg" role="tablist"><button role="tab" aria-selected="${side==="story"}" data-tlside="story">이야기를 읽는 ${nS}가지</button><button role="tab" aria-selected="${side==="talk"}" data-tlside="talk">대화를 읽는 ${nT}가지</button></div>
-    <p class="tlsub">${tlMd(side==="story"?G.storyLead:G.talkLead)}</p><div class="tllist">${L.map(row).join("")}</div>${ex}${gen}</div>`;
+    <p class="tlsub">${tlMd(side==="story"?G.storyLead:G.talkLead)}</p><div class="tllist">${L.map(row).join("")}</div>${ex}${gen}${typeof GBTOOLI!=="undefined"&&GBTOOLI?`<details class="tlmore"><summary>도구를 쓰기 전에</summary><div class="tldet">${GBTOOLI}</div></details>`:""}</div>`;
   el.querySelector(".libx").onclick=()=>toolsClose();
   el.querySelectorAll("[data-tlsel]").forEach(b=>b.onclick=()=>{ view.tlSel=b.dataset.tlsel; el.querySelectorAll("[data-tlsel]").forEach(x=>x.setAttribute("aria-selected",x===b)); const c=el.querySelector("#tlCard"); if(c) c.innerHTML=toolCard(view.tlSel,1).replace(/^<div class="tlcard"><span class="tlsym">[^<]*<\/span><div><b>[^<]*<\/b>/,'<div class="tlcard tlsh"><div>'); });
   el.querySelectorAll("[data-tlside]").forEach(b=>b.onclick=()=>{ view.tlSide=b.dataset.tlside; view.tlOpen=null; const y=el.scrollTop; toolsDraw(); el.scrollTop=y; });
-  el.querySelectorAll("[data-tlopen]").forEach(b=>b.onclick=()=>{ const t=b.dataset.tlopen; sheet(tName(t),`${toolCard(t,T.tl.includes(t)?1:0).replace(/^<div class="tlcard"><span class="tlsym">[^<]*<\/span><div><b>[^<]*<\/b>/,'<div class="tlcard tlsh"><div>')}`); }); }
+  el.querySelectorAll("[data-tlopen]").forEach(b=>b.onclick=()=>{ const t=b.dataset.tlopen; sheet(tName(t),`${tlDetail(t)?`<div class="tldet">${tlDetail(t)}</div>`:toolCard(t,0).replace(/^<div class="tlcard"><span class="tlsym">[^<]*<\/span><div><b>[^<]*<\/b>/,'<div class="tlcard tlsh"><div>')}${T.tl.includes(t)?tlDayHTML(t,view.w,view.d):""}`); }); }
 document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-tlgo]"); if(b){ e.preventDefault(); tlGo(b.dataset.tlgo,b.dataset.tlt||""); } });
 
 /* 11-29: ① 읽기 전 탭 */
 document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-aidtab]"); if(!b) return; e.preventDefault(); const box=b.closest(".aidbody"); view.aidTab=b.dataset.aidtab;
   box.querySelectorAll("[data-aidtab]").forEach(x=>x.setAttribute("aria-selected",x===b)); box.querySelectorAll(".aidpane").forEach(p=>p.hidden=p.id!=="aidp-"+b.dataset.aidtab); });
 /* 본문 탭 ①의 도구 칩: 펼치지 않고 아래 창으로(풀이 + 모든 도구 보기) */
-function toolSheet(t){ sheet(tName(t),`${toolCard(t,1).replace(/^<div class="tlcard"><span class="tlsym">[^<]*<\/span><div><b>[^<]*<\/b>/,'<div class="tlcard tlsh"><div>')}<div class="row"><button class="btn small" id="tlAll">모든 도구 보기 ›</button></div>`); const b=document.getElementById("tlAll"); if(b) b.onclick=()=>{ document.getElementById("sheetClose")?.click(); setTimeout(()=>toolsOpen(t),60); }; }
+function toolSheet(t){ sheet(tName(t),`${toolCard(t,1).replace(/^<div class="tlcard"><span class="tlsym">[^<]*<\/span><div><b>[^<]*<\/b>/,'<div class="tlcard tlsh"><div>')}${tlDetail(t)?`<details class="tldetf"><summary>자세한 풀이</summary><div class="tldet">${tlDetail(t)}</div></details>`:""}<div class="row"><button class="btn small" id="tlAll">모든 도구 보기 ›</button></div>`); const b=document.getElementById("tlAll"); if(b) b.onclick=()=>{ document.getElementById("sheetClose")?.click(); setTimeout(()=>toolsOpen(t),60); }; }
 function libOpen(){ if(document.getElementById("libOv")) return; const el=document.createElement("div"); el.id="libOv"; el.className="libov"; document.body.appendChild(el); document.documentElement.classList.add("lib-on"); ovOpen(libClose); view.libQ=view.libQ||""; view.libN=24; libDraw(); }
 document.addEventListener("click",e=>{ if(e.target.closest&&e.target.closest(".bnav .tab")){ if(document.getElementById("libOv")) libClose(); if(document.getElementById("toolOv")) toolsClose(); } },true); /* 11-21: 넓은 화면에서 모음이 열린 채 왼쪽 탭을 누르면 모음을 닫고 그 탭으로 */
 function libClose(pop){ if(pop!==true) ovDone(libClose); document.getElementById("libOv")?.remove(); document.documentElement.classList.remove("lib-on"); }

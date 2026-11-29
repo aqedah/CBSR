@@ -209,6 +209,58 @@ def _tools_json():
       'irony':[{'kind':g[0],'life':g[1] if len(g)>1 else '','bible':g[2] if len(g)>2 else ''} for g in lines('irony')],
       'example':{'head':f0.get('exhead',''),'lead':f0.get('exlead',''),'lines':[{'tool':g[0],'text':g[1] if len(g)>1 else ''} for g in lines('exlines')]}}
 data+='const GBTOOLS='+J(_tools_json())+';\n'  # 11-29: 앱 읽기 도구 화면
+# 11-29 목사님: 도구 단추를 누르면 뜨는 창에 '자세한 풀이'(GPT 추출용으로 넓힌 문서)를 다 넣음 — docs/CBSR_도구23_자세한풀이_GPT추출용_2026-11-29.md
+def _tool_detail():
+    import html as _h
+    fp=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','docs','CBSR_도구23_자세한풀이_GPT추출용_2026-11-29.md')
+    if not os.path.exists(fp): return {},''
+    md=open(fp,encoding='utf-8').read()
+    def inl(t):
+        t=_h.escape(t,quote=False)
+        t=_re9.sub(r'\*\*(.+?)\*\*',r'<b>\1</b>',t); t=_re9.sub(r'`([^`]+)`',r'<code>\1</code>',t); return t
+    def conv(lines):
+        out=[]; stack=[]
+        def close(to=0):
+            while len(stack)>to: out.append('</%s>'%stack.pop())
+        for ln in lines:
+            if not ln.strip(): close(); continue
+            m=_re9.match(r'^(\s*)(-|\d+\.)\s+(.*)$',ln)
+            if m:
+                lev=len(m.group(1))//2+1; tag='ol' if m.group(2)[0].isdigit() else 'ul'
+                while len(stack)>lev: out.append('</%s>'%stack.pop())
+                while len(stack)<lev: stack.append(tag); out.append('<%s>'%tag)
+                out.append('<li>'+inl(m.group(3))+'</li>'); continue
+            close()
+            if ln.startswith('|'): continue
+            lab=_re9.match(r'^\*\*(.+?)\*\*\s*:?\s*(.*)$',ln)
+            if lab and not lab.group(2): out.append('<p class="tdk">'+inl(lab.group(1))+'</p>')
+            elif lab: out.append('<p><b class="tdk2">'+inl(lab.group(1))+'</b> '+inl(lab.group(2))+'</p>')
+            else: out.append('<p>'+inl(ln)+'</p>')
+        close(); return ''.join(out)
+    tools={}; cur=None; buf=[]; intro=[]; sec=''
+    for ln in md.split('\n'):
+        if ln.startswith('## '): 
+            if cur: tools[cur]=conv(buf); cur=None; buf=[]
+            sec=ln[3:]; continue
+        if ln.startswith('### '):
+            if cur: tools[cur]=conv(buf)
+            t=ln[4:].strip(); buf=[]
+            mm=_re9.match(r'^(\[ \]|\S{1,3})\s+(.+)$',t)
+            if sec.startswith(('1.','2.')) and mm: cur=mm.group(2).strip()
+            else:
+                cur=None
+                if sec.startswith('0.') and t in ('이야기 도구와 대화 도구의 차이','표시 동작(지면에서 쓰는 여섯 가지)'): intro.append('<p class="tdk">'+inl(t)+'</p>'); intro.append('@@')
+            continue
+        if cur: buf.append(ln)
+        elif intro and intro[-1]=='@@': intro[-1]=[ln]
+        elif intro and isinstance(intro[-1],list):
+            if ln.startswith('---'): intro[-1]=conv(intro[-1])
+            else: intro[-1].append(ln)
+    if cur: tools[cur]=conv(buf)
+    intro=[conv(x) if isinstance(x,list) else ('' if x=='@@' else x) for x in intro]
+    return tools,''.join(intro)
+_TD,_TDI=_tool_detail()
+data+='const GBTOOLD='+J(_TD)+';\nconst GBTOOLI='+J(_TDI)+';\n'
 data+='const GBDESC='+J(_gdesc(_GQ))+';\n'
 data+='const GBDESC26='+J(_gdesc(_TQ))+';\n'
 _GQT26={int(n):{'q':(((v or {}).get('obs') or {}).get('q','')+''.join(' **'+t+'**' for t in [((v or {}).get('v27') or {}).get('find',''),((v or {}).get('v27') or {}).get('link','')] if t)),'apply':(v or {}).get('apply',''),'note':(v or {}).get('note',''),'pray':(v or {}).get('pray','')} for n,v in _TQ.items() if n.isdigit()}
