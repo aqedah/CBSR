@@ -2,13 +2,31 @@
 const PARTICLE="(?:께서|에게서|으로부터|에게|에서|으로|까지|부터|이여|이요|이라|이니|이며|이나|이다|이시|사람|족속|자손|지방|광야|이|가|은|는|을|를|의|에|로|과|와|도|만|아|야|여|라|땅|성|산|강|왕|온|들|께|인|요|며|니|나|고)";
 const escRe=s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
 
+/* 11-30 목사님("고전 13:11 '어린 아이'를 아이 성으로 셈"): 흔한 낱말과 겹치는 지명은 그 지명이 나오는 장에서만 지명으로 셈.
+   only: 이 장들에서만 지명 / not: 이 장들에서는 지명 아님. [책 번호, 장] (책 번호는 창=1 … 계=66) */
+const PLACE_SCOPE={
+  "아이":{only:[[1,12],[1,13],[6,7],[6,8],[6,9],[6,10],[6,12],[15,2],[16,7],[24,49]]},            /* 어린 아이 */
+  "실로":{only:[[6,16],[6,18],[6,19],[6,21],[6,22],[7,18],[7,21],[9,1],[9,2],[9,3],[9,4],[9,14],[11,2],[11,11],[11,14],[11,15],[13,9],[14,9],[14,10],[16,11],[19,78],[24,7],[24,26],[24,41]]}, /* 홍색 실로·실로(참으로)·창 49:10 */
+  "십":{only:[[6,15],[9,23],[9,26],[13,2],[14,11],[19,54]]},                                          /* 숫자 십 */
+  "수가":{only:[[43,4]]},                                                                              /* 그 수가 많아 */
+  "단":{only:[[1,14],[5,34],[6,19],[7,18],[7,20],[9,3],[10,3],[10,17],[10,24],[11,4],[11,12],[11,15],[12,10],[13,21],[14,16],[14,30],[24,4],[24,8],[30,8]]}, /* 곡식 단·단 것·단 지파 */
+  "소고":{only:[[6,15],[9,17],[11,4],[13,4],[14,11],[14,28]]},                                         /* 악기 소고 */
+  "다소":{only:[[44,9],[44,11],[44,21],[44,22]]},                                                      /* 소출의 다소 */
+  "갈라":{only:[[1,10]]},                                                                              /* 바다를 갈라 */
+  "모레":{only:[[1,12],[5,11],[7,7]]},                                                                 /* 내일이나 모레 */
+  "마라":{only:[[2,15],[4,33]]},                                                                       /* 룻 1:20 '마라라 부르라'(이름) */
+  "가나":{only:[[6,16],[6,17],[6,19],[43,2],[43,4],[43,21]]},                                         /* 가나이다·들어 가나니 */
+  "라마":{not:[[40,27],[41,15]]},                                                                      /* 엘리 엘리 라마 사박다니 */
+  "에서":{only:[[31,1]]}                                                                               /* 오바댜 '에서의 산' 밖에서는 사람(야곱의 형) */
+};
+const inPlaceScope=(n,b,c)=>{ const S=PLACE_SCOPE[n]; if(!S) return true; if(S.only) return S.only.some(x=>x[0]===b&&x[1]===c); return !S.not.some(x=>x[0]===b&&x[1]===c); };
 function buildEntityIndex(PLACES, PEOPLE){
   const map=new Map();
   for(const p of PLACES) map.set(p[0],{name:p[0],type:"place",lat:p[1],lon:p[2],kind:p[3]});
   for(const n of PEOPLE) if(!map.has(n)) map.set(n,{name:n,type:"person"});
   const names=[...map.keys()].sort((a,b)=>b.length-a.length);
   const re=new RegExp("(?<![가-힣])("+names.map(escRe).join("|")+")(?="+PARTICLE+"?(?![가-힣]))","g");
-  return {map,re};
+  return {map,re,person:new Set(PEOPLE)};
 }
 function buildGlossIndex(GLOSSARY){
   const items=GLOSSARY.map(([t,d,scope],i)=>({t,d,scope,i}));
@@ -44,7 +62,8 @@ function analyzeDay(chs, BIBLE, EI){
   for(const vs of verses){
     EI.re.lastIndex=0; let m;
     while((m=EI.re.exec(vs.t))){
-      const e=EI.map.get(m[1]);
+      let e=EI.map.get(m[1]);
+      if(e.type==="place"&&!inPlaceScope(m[1],vs.b,vs.c)){ if(EI.person&&EI.person.has(m[1])) e={name:m[1],type:"person"}; else continue; } /* 낱말이거나 사람 이름 */
       /* 언어 이름으로 쓰인 땅 이름은 빼기: '로마와 헬라 말로'(요 19:20), '아람 방언으로' */
       if(e.type==="place"&&LANG_AFTER.test(vs.t.slice(m.index+m[1].length,m.index+m[1].length+16))) continue;
       vs.ents.push({name:m[1],type:e.type,idx:m.index});
