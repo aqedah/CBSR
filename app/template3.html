@@ -2279,6 +2279,7 @@ button.tool.aidchip{border:0;cursor:pointer;font:inherit}
 .nhlist{display:flex;flex-wrap:wrap;gap:4px 12px;margin:10px 0 4px;padding-top:8px;border-top:1px dashed var(--line);font-size:12.5px;line-height:1.6;text-align:left}
 .nhlist button{border:0;background:none;padding:2px 0;font:500 12.5px var(--f-ui);color:var(--muted);cursor:pointer;text-align:left}
 .nhlist b{color:var(--accent);margin-right:2px}
+.nhmean{display:grid;gap:4px;margin:4px 0 14px}.nhmean b{font:700 20px var(--f-text);color:var(--ink)}.nhmean p{margin:0;font:500 16px/1.7 var(--f-ui)}
 .nhq{display:grid;gap:4px;margin:4px 0 10px}.nhq b{font:700 13px var(--f-ui);color:var(--gold)}.nhq p{margin:0;font:500 16px/1.85 "Noto Serif KR",serif}.nhq sup{font-size:10px;color:var(--muted);margin-right:2px}.nhn{font-size:13px;color:var(--muted);line-height:1.6}
 
 .tldet{font-size:14.5px;line-height:1.75;color:var(--ink);word-break:keep-all}
@@ -4210,16 +4211,16 @@ function chapHTML(b,c,s2){ LNDAY=((mem.qt||{})[keyOf(view.w,view.d)]||{}).ln; co
   BIBLE[b-1][c-1].forEach((t,i)=>{ const v=i+1, id=`${b}-${c}-${v}`, mk=HL[id];
     if(P.has(v)) h+=`</p><p class="para">`;
     const bm=mem.bm&&mem.bm.v===id;
-    h+=`<span class="v${mk&&mk[0]?" mk-"+mk[0]:""}${HSEL.has(id)?" sel":""}${bm?" bm":""}${LNDAY&&LNDAY[id]&&LNDAY[id].t?" ln":""}" id="v-${id}" data-v="${id}">${bm?`<i class="bmk" aria-label="책갈피"></i>`:""}<sup>${v}</sup>${(()=>{ /* 11-29 목사님: 난외주 표시는 인용이 시작되는 낱말 앞에(모세의 율법에 ㄱ곡식을…), 자리를 모르면 절 끝 */
-      const N=typeof NANHA!=="undefined"&&NANHA[id]; if(!N) return verseHTML(t,b,c,v,s2,o.sp);
-      const L=nhLab(NHS.length); NHS.push([v,L,N]); const btn=`<button class="nhm" data-nh="${id}" data-nhl="${L}" aria-label="난외주 ${L}">${L}</button>`;
-      const at=typeof NANHA_AT!=="undefined"&&NANHA_AT[id], i=at?t.indexOf(at):-1;
-      if(i<0) return verseHTML(t,b,c,v,s2,o.sp)+btn;
-      const hh=verseHTML(t.slice(0,i)+"\uE000"+t.slice(i),b,c,v,s2,o.sp); return hh.includes("\uE000")?hh.replace("\uE000",btn):verseHTML(t,b,c,v,s2,o.sp)+btn; })()}</span> `; });
-  return h+(o.para?`</p>`:"")+(NHS.length?`<p class="nhlist">${NHS.map(([v,L,N])=>`<button data-nh="${b}-${c}-${v}" data-nhl="${L}"><b>${L}</b> ${c}:${v} ${N.map(nhRef).join("; ")}</button>`).join("")}</p>`:""); }
+    h+=`<span class="v${mk&&mk[0]?" mk-"+mk[0]:""}${HSEL.has(id)?" sel":""}${bm?" bm":""}${LNDAY&&LNDAY[id]&&LNDAY[id].t?" ln":""}" id="v-${id}" data-v="${id}">${bm?`<i class="bmk" aria-label="책갈피"></i>`:""}<sup>${v}</sup>${(()=>{ /* 11-29 목사님: 난외주 표시는 인용이 시작되는 낱말 앞에(모세의 율법에 ㄱ곡식을…), 자리를 모르면 절 끝. 12-01: 이름 뜻풀이(스알야숩 등)도 같은 차례로, 한 절에 여럿 */
+      const N=typeof NANHA!=="undefined"&&NANHA[id], M=(typeof NANHA_M!=="undefined"&&NANHA_M[id])||[]; if(!N&&!M.length) return verseHTML(t,b,c,v,s2,o.sp);
+      const items=[]; if(N){ const at=typeof NANHA_AT!=="undefined"&&NANHA_AT[id]; items.push({k:"r",i:at?t.indexOf(at):-1}); } M.forEach((m,j)=>items.push({k:"m"+j,i:t.indexOf(m[0])}));
+      items.sort((a,b2)=>(a.i<0?1e9:a.i)-(b2.i<0?1e9:b2.i)); items.forEach(it=>{ it.L=nhLab(NHS.length); NHS.push([v,it.L,id,it.k]); it.btn=`<button class="nhm" data-nh="${id}" data-nhk="${it.k}" data-nhl="${it.L}" aria-label="난외주 ${it.L}">${it.L}</button>`; });
+      let tt=t, tail=""; [...items].sort((a,b2)=>b2.i-a.i).forEach((it,j)=>{ if(it.i<0){ tail=it.btn+tail; return; } tt=tt.slice(0,it.i)+String.fromCharCode(0xE000+items.indexOf(it))+tt.slice(it.i); });
+      let hh=verseHTML(tt,b,c,v,s2,o.sp); items.forEach((it,j)=>{ const ch=String.fromCharCode(0xE000+j); if(it.i<0) return; if(hh.includes(ch)) hh=hh.replace(ch,it.btn); else tail+=it.btn; }); return hh+tail; })()}</span> `; });
+  return h+(o.para?`</p>`:"")+(NHS.length?`<p class="nhlist">${NHS.map(([v,L,id,k])=>`<button data-nh="${id}" data-nhk="${k}" data-nhl="${L}"><b>${L}</b> ${c}:${v} ${k==="r"?NANHA[id].map(nhRef).join("; "):(m=>`${esc(m[0])}: '${esc(m[1])}'`)(NANHA_M[id][+k.slice(1)])}</button>`).join("")}</p>`:""); }
 /* 난하주 누르기: 인용한 말씀을 창으로 */
-document.addEventListener("click",e=>{ const x=e.target.closest&&e.target.closest("[data-nh]"); if(!x) return; e.preventDefault(); e.stopPropagation(); const N=(typeof NANHA!=="undefined"&&NANHA[x.dataset.nh])||[]; if(!N.length) return; const [b,c,v]=x.dataset.nh.split("-").map(Number);
-  sheet(`난외주 ${x.dataset.nhl||""} · ${PLAN.abbr[b-1]} ${c}:${v}`,N.map(r=>{ const C=(BIBLE&&BIBLE[r[0]-1]&&BIBLE[r[0]-1][r[1]-1])||[]; const T=[]; for(let i=r[2];i<=r[3]&&i<=C.length;i++) T.push(`<sup>${i}</sup>${esc(C[i-1]||"")}`); return `<div class="nhq"><b>${esc(nhRef(r))}</b><p>${T.join(" ")}</p>${r[4]?`<small class="nhn">${esc(r[4])}</small>`:""}</div>`; }).join("")); },true);
+document.addEventListener("click",e=>{ const x=e.target.closest&&e.target.closest("[data-nh]"); if(!x) return; e.preventDefault(); e.stopPropagation(); const k=x.dataset.nhk||"r", M=k!=="r"&&typeof NANHA_M!=="undefined"&&(NANHA_M[x.dataset.nh]||[])[+k.slice(1)]; const N=M?(M[3]||[]):((typeof NANHA!=="undefined"&&NANHA[x.dataset.nh])||[]); if(!N.length&&!M) return; const [b,c,v]=x.dataset.nh.split("-").map(Number);
+  sheet(`난외주 ${x.dataset.nhl||""} · ${PLAN.abbr[b-1]} ${c}:${v}`,(M?`<div class="nhmean"><b>${esc(M[0])}</b><p>${M[4]?esc(M[4]):`'${esc(M[1])}'${/[다라]$/.test(M[1])?"는":"이라는"} 뜻입니다.`}</p>${M[2]?`<small class="nhn">${esc(M[2])}</small>`:""}</div>`:"")+N.map(r=>{ const C=(BIBLE&&BIBLE[r[0]-1]&&BIBLE[r[0]-1][r[1]-1])||[]; const T=[]; for(let i=r[2];i<=r[3]&&i<=C.length;i++) T.push(`<sup>${i}</sup>${esc(C[i-1]||"")}`); return `<div class="nhq"><b>${esc(nhRef(r))}</b><p>${T.join(" ")}</p>${r[4]?`<small class="nhn">${esc(r[4])}</small>`:""}</div>`; }).join("")); },true);
 
 /* ── 본문 들려주기: 기기에 들어 있는 음성 읽기(한국어)로 절마다 읽습니다 ── */
 const ICON_SPK=`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>`;

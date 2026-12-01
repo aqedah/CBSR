@@ -263,8 +263,8 @@ _TD,_TDI=_tool_detail()
 data+='const GBTOOLD='+J(_TD)+';\nconst GBTOOLI='+J(_TDI)+';\n'
 # 11-29 목사님: 난하주(성경 인용 장절) — 본문 절 끝 ㄱㄴㄷ, 장 끝 목록
 try:
-    _NH=json.load(open('site_src/nanha.json',encoding='utf-8')); data+='const NANHA='+J(_NH['refs'])+';\nconst NANHA_AT='+J(_NH.get('at',{}))+';\n'
-except Exception as e: print('nanha 건너뜀:',e); data+='const NANHA={},NANHA_AT={};\n'
+    _NH=json.load(open('site_src/nanha.json',encoding='utf-8')); data+='const NANHA='+J(_NH['refs'])+';\nconst NANHA_AT='+J(_NH.get('at',{}))+';\nconst NANHA_M='+J(_NH.get('mean',{}))+';\n'
+except Exception as e: print('nanha 건너뜀:',e); data+='const NANHA={},NANHA_AT={},NANHA_M={};\n'
 data+='const GBDESC='+J(_gdesc(_GQ))+';\n'
 data+='const GBDESC26='+J(_gdesc(_TQ))+';\n'
 _GQT26={int(n):{'q':(((v or {}).get('obs') or {}).get('q','')+''.join(' **'+t+'**' for t in [((v or {}).get('v27') or {}).get('find',''),((v or {}).get('v27') or {}).get('link','')] if t)),'apply':(v or {}).get('apply',''),'note':(v or {}).get('note',''),'pray':(v or {}).get('pray','')} for n,v in _TQ.items() if n.isdigit()}
