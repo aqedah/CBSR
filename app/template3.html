@@ -5050,7 +5050,7 @@ function sWho(q){  if(q[2]) return `<span class="swho">${esc(q[2])}</span>`;
   const R=sParseRef(q[1]); if(!R) return ""; const S=window["SPEECH_"+(window.BIBLE_SRC||"krv")]; if(!S) return ""; for(let v=R[2];v<=(R[3]||R[2]);v++){ const g=S[`${R[0]}-${R[1]}-${v}`]; if(g&&g.length) return ""; } return `<span class="swho n">본문의 설명</span>`; }
 function sParseRef(t){ const m=String(t||"").match(/^([가-힣]{1,4})\s?(\d+):(\d+)(?:[–-](\d+))?/); if(!m) return null; const b=PLAN.abbr.indexOf(m[1])+1; if(!b) return null; return [b,+m[2],+m[3],m[4]?+m[4]:0]; }
 /* (v2) 카드 속 성경 주소를 누르면 그 구절이 아래에서 열립니다 */
-function sLinkRefs(h){  const p=(typeof SERA_CUR!=="undefined"&&SERA_CUR)?{ch:SERA_CUR.ch}:dayPlan(view.w,view.d); /* 11-27 세라핌 스토리는 그 회 본문 장으로 */
+function sLinkRefs(h){  const p=(typeof SERA_CUR!=="undefined"&&SERA_CUR)?{ch:SERA_CUR.ch}:(typeof SERA_QT!=="undefined"&&SERA_QT)?{ch:SERA_QT.ch}:dayPlan(view.w,view.d); /* 11-27 세라핌 스토리는 그 회 본문 장으로 */
   h=h.replace(/<small>([가-힣]{1,4}) (\d+):(\d+)(?:[–-](\d+))?/g,(m,a,c,v,e)=>{ const b=PLAN.abbr.indexOf(a)+1; if(!b) return m; return `<small><a class="sv" href="#" data-sv="${b}-${c}-${v}-${e||v}">${a} ${c}:${v}${e?"–"+e:""}</a>`; });
   h=h.replace(/<div class="sref">([가-힣]{1,4}) (\d+):(\d+)(?:[–-](\d+))?/g,(m,a,c,v,e)=>{ const b=PLAN.abbr.indexOf(a)+1; if(!b) return m; return `<div class="sref"><a class="sv" href="#" data-sv="${b}-${c}-${v}-${e||v}">${a} ${c}:${v}${e?"–"+e:""}</a>`; });
   h=h.replace(/(<p[^>]*>)([^<]*(?:<(?!\/p)[^<]*)*)(<\/p>)/g,(m,o,body,cl)=>o+body.replace(/([(;]\s?)(\d{1,3}):(\d{1,3})(?:[–-](\d{1,3}))?/g,(mm,pre,c,v,e)=>{ const ch=p&&p.ch.find(x=>x[1]===+c); if(!ch) return mm; return `${pre}<a class="sv" href="#" data-sv="${ch[0]}-${c}-${v}-${e||v}">${c}:${v}${e?"–"+e:""}</a>`; })+cl);
@@ -10216,7 +10216,57 @@ function seraShow(){ const X=SERA_CUR, r=document.getElementById("storyRoot"); i
   const st=r.querySelector("#sStage"); if(s.k!=="my"&&st) st.onclick=e=>{ if(e.target.closest("button,a,summary,label,input,textarea")) return; if(Date.now()-(X.swiped||0)<400) return; const W=st.getBoundingClientRect(); seraGo(X.i+((e.clientX-W.left)<W.width*0.3?-1:1)); };
   const nx=S[X.i+1]; const np=nx&&seraPh(nx.img); if(np){ const im=new Image(); im.referrerPolicy="no-referrer"; im.src=np.u; } }
 function seraClose(pop){ const X=SERA_CUR; if(pop!==true) ovDone(seraClose); document.removeEventListener("keydown",seraKey); const r=document.getElementById("storyRoot"); if(r) r.remove(); document.body.style.overflow=""; document.documentElement.classList.remove("story-on"); SERA_CUR=null;
-  if(X) location.href="season.html?view=sera-2026-advent&w="+encodeURIComponent(X.k); }
+  if(X) seraQtOpen(X.k,X.ch); }
+/* 12-01 목사님 "묵상으로 넘어가면 season.html(A4 인쇄 화면)이라 휴대폰에서 보기 어렵다": 휴대폰용 묵상지를 앱 안에 띄움.
+   원고는 season.json(묵상지와 같은 원고)을 그대로 읽고 고치지 않음. 쓴 답은 이 기기에만 저장. 아래에 A4 인쇄용 묵상지 링크 */
+var SERA_QT=null;
+async function seraQtOpen(k,ch){ let W=null; try{ const r=await fetch("season.json",{cache:"no-store"}); const J=await r.json(); const st=(J.sets||[]).find(x=>x.id==="sera-2026-advent"); W=st&&st.weeks.find(w=>w.key===k); }catch(e){}
+  const A4="season.html?view=sera-2026-advent&w="+encodeURIComponent(k); if(!W){ location.href=A4; return; }
+  if(!ch||!ch.length){ const C=(typeof STORY_SERA!=="undefined"&&STORY_SERA)?STORY_SERA["sera-"+k]:null; ch=(C&&(C.A||C).ch)||[]; } SERA_QT={k,ch};
+  const LK="cbsr-seraqt-"+k, get=()=>{ try{ return JSON.parse(localStorage.getItem(LK)||"{}"); }catch(e){ return {}; } }, put=o=>{ try{ localStorage.setItem(LK,JSON.stringify(o)); }catch(e){} };
+  const md=t=>esc(t||"").replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/\{([^}]+)\}/g,"<b>$1</b>");
+  const P=t=>String(t||"").split(/\n+/).filter(Boolean).map(x=>`<p>${md(x)}</p>`).join("");
+  const box=(id,ph,rows)=>`<textarea data-k="${id}" rows="${rows||3}" placeholder="${esc(ph||"")}"></textarea>`;
+  const row=t=>{ const m=String(t).match(/^(★|✓)?\s*([^|]+?)\s*\|\s*(.*)$/); return m?`<li><span class="qtool">${esc(m[2])}</span>${md(m[3])}</li>`:`<li>${md(t)}</li>`; };
+  const lines=t=>String(t||"").split(/\n+/).filter(Boolean);
+  const st=lines(W.struct).map(l=>{ const [a,b,c]=l.split("|").map(x=>x.trim()); return `<li><b>${esc(a)}</b> ${esc(b||"")} <span>${esc(c||"")}</span></li>`; }).join("");
+  const wh=lines(W.whole).map(l=>{ const [a,b,c]=l.split("|").map(x=>x.trim()); return `<div class="qwh"><span class="qtool">${esc(a)}</span> <b>${esc(b||"")}</b><p>${md(c||"")}</p></div>`; }).join("");
+  const god=String(W.god||"").replace(/^[\d:–,; ]+\s/,""), gref=(String(W.god||"").match(/^([\d:–,; ]+)\s/)||[])[1]||"";
+  const dt=new Date((W.ymd||"2026-12-01")+"T00:00:00");
+  let r=document.getElementById("seraQt"); if(!r){ r=document.createElement("div"); r.id="seraQt"; document.body.appendChild(r); ovOpen(seraQtClose); }
+  document.body.style.overflow="hidden"; r.style.setProperty("--qc",W.color||"#5B3E8A"); r.style.setProperty("--ql",W.light||"#EEE9F5");
+  r.innerHTML=`<style>#seraQt{position:fixed;inset:0;z-index:9800;background:#FBFAF7;color:#2a2622;overflow:auto;-webkit-overflow-scrolling:touch;font-size:16.5px;line-height:1.7}
+#seraQt .qin{max-width:640px;margin:0 auto;padding:12px 16px 60px}#seraQt .qtop{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;background:#FBFAF7;padding:10px 0;border-bottom:1px solid #e6e1d8}
+#seraQt .qtop b{flex:1;font-size:15px;color:var(--qc)}#seraQt .qx{border:0;background:none;font-size:22px;padding:4px 8px;color:#555}
+#seraQt h1{font-size:25px;margin:16px 0 2px}#seraQt .qsub{color:#6b6359;margin:0 0 4px}#seraQt .qdate{color:var(--qc);font-weight:700;font-size:14px;margin-top:14px}
+#seraQt h2{font-size:18px;margin:26px 0 8px;display:flex;align-items:center;gap:8px}#seraQt h2 i{font-style:normal;display:inline-grid;place-items:center;width:26px;height:26px;border-radius:7px;background:var(--ql);color:var(--qc);font-size:14px}
+#seraQt h3{font-size:15.5px;margin:18px 0 4px;color:var(--qc)}#seraQt p{margin:6px 0;word-break:keep-all}#seraQt ul{padding-left:0;list-style:none;margin:6px 0}#seraQt li{margin:6px 0;word-break:keep-all}
+#seraQt .qcard{background:#fff;border:1px solid #e6e1d8;border-radius:12px;padding:12px 14px;margin:10px 0}#seraQt .qword{background:var(--ql);border-radius:10px;padding:10px 12px;margin:12px 0}
+#seraQt .qtool{display:inline-block;font-size:12.5px;border:1px solid var(--qc);color:var(--qc);border-radius:6px;padding:0 6px;margin-right:6px;line-height:1.6}
+#seraQt .qst li span{color:#7a7166;font-size:14px}#seraQt textarea{width:100%;box-sizing:border-box;border:1px solid #d9d2c6;border-radius:10px;padding:10px;font:inherit;font-size:16px;background:#fff;margin:6px 0 2px;resize:vertical}
+#seraQt details{margin:10px 0;border:1px solid #e6e1d8;border-radius:12px;background:#fff;padding:8px 14px}#seraQt summary{font-weight:700;cursor:pointer;color:var(--qc);padding:4px 0}
+#seraQt .qwh{margin:10px 0}#seraQt .qfoot{margin-top:28px;display:grid;gap:10px}#seraQt .qfoot a,#seraQt .qfoot button{display:block;text-align:center;padding:12px;border-radius:12px;border:1px solid var(--qc);color:var(--qc);background:#fff;font:inherit;font-weight:700;text-decoration:none}
+#seraQt .qfoot .qmain{background:var(--qc);color:#fff}#seraQt .qsaved{font-size:12.5px;color:#8a8175;text-align:right;min-height:1em}#seraQt a.sv{color:var(--qc)}
+@media (prefers-color-scheme:dark){#seraQt{background:#1b1917;color:#ece6dc}#seraQt .qtop{background:#1b1917;border-color:#3a352f}#seraQt .qcard,#seraQt details,#seraQt textarea,#seraQt .qfoot a,#seraQt .qfoot button{background:#26231f;border-color:#3a352f;color:#ece6dc}#seraQt .qword{background:#2e2a35}#seraQt .qsub,#seraQt .qst li span{color:#a79e92}#seraQt .qfoot .qmain{background:var(--qc);color:#fff}}</style>
+<div class="qin"><div class="qtop"><b>${esc(W.label||"세라핌 청년 기도회")} · ${esc(W.season||"")}</b><button class="qx" id="qtX" aria-label="닫기">✕</button></div>
+<div class="qdate">${dt.getMonth()+1}월 ${dt.getDate()}일</div><h1>${esc(W.title||"")}</h1><p class="qsub">${esc(W.sub||"")}</p>
+<h2><i>1</i>오늘의 흐름</h2>${sLinkRefs(P(W.flow))}
+${st?`<details><summary>본문 구조</summary><ul class="qst">${st}</ul></details>`:""}
+${W.word?`<div class="qword"><b>말뜻</b> ${sLinkRefs("<p style='display:inline'>"+md(W.word)+"</p>")}</div>`:""}
+<h2><i>2</i>성경 읽기</h2><p>성경책을 펴서 읽으며 펜으로 표시합니다.</p><ul>${lines(W.marks).map(row).join("")}</ul>
+${W.looks?`<details><summary>눈여겨볼 것 (읽은 뒤에 열어 보세요)</summary><ul>${lines(W.looks).map(row).join("")}</ul></details>`:""}
+<h2><i>3</i>묵상</h2>
+<div class="qcard"><h3>본문 관찰</h3>${sLinkRefs(P(W.obs))}<p><b>찾기</b> ${sLinkRefs("<span>"+md(W.obs_find)+"</span>")}</p>${box("find","본문에서 찾은 답을 적어 보세요")}<p><b>잇기</b> ${md(W.obs_link)}</p>${box("link","생각한 것을 적어 보세요")}</div>
+<div class="qcard"><h3>하나님의 성품</h3><p>${esc(god)}${gref?` <small>(${esc(gref.trim())})</small>`:""}</p><p><b>${md(W.god_q)}</b></p>${box("god","")}</div>
+<div class="qcard"><h3>적용</h3><p>${md(W.ap_lead)}</p>${box("ap","")}<p>→ ${md(W.ap_fu)}</p>${box("fu","",2)}</div>
+${W.note?`<details><summary>해설</summary>${sLinkRefs(P(W.note))}</details>`:""}
+${wh?`<details><summary>성경 전체로</summary>${wh}</details>`:""}
+<h2><i>4</i>함께 드리는 기도</h2>${box("pray","기도제목을 적어 보세요",4)}<div class="qsaved" id="qtSaved"></div>
+<div class="qfoot"><button class="qmain" id="qtStory">스토리 다시 보기</button><a href="${A4}">인쇄용 묵상지(A4) 열기</a><a href="./">CBSR 앱으로</a></div></div>`;
+  r.scrollTop=0; const v=get(); r.querySelectorAll("textarea[data-k]").forEach(t=>{ t.value=v[t.dataset.k]||""; t.oninput=()=>{ const o=get(); o[t.dataset.k]=t.value; put(o); const s2=r.querySelector("#qtSaved"); if(s2) s2.textContent="이 기기에 저장됨"; }; });
+  r.querySelectorAll("a.sv[data-sv]").forEach(a=>a.onclick=e=>{ e.preventDefault(); sVerseSheet(a.dataset.sv,()=>{}); });
+  r.querySelector("#qtX").onclick=()=>seraQtClose(); r.querySelector("#qtStory").onclick=()=>{ seraQtClose(); seraStoryOpen(k); }; }
+function seraQtClose(pop){ if(pop!==true) ovDone(seraQtClose); const r=document.getElementById("seraQt"); if(r) r.remove(); document.body.style.overflow=""; SERA_QT=null; }
 /* 11-27 목사님: 체험판 부록 세라핌 묵상지 머리의 '스토리 보기' QR(?sera=회 키: 1201 1208 1215 1222 1225 1229).
    그 회 스토리(STORY_SERA["sera-키"])와 여는 함수(seraStoryOpen)가 있으면 스토리를, 아직 없으면 그 회 묵상지(season.html)를 엽니다. 스토리 세션이 채울 자리 */
 { const sk=(new URLSearchParams(location.search).get("sera")||"").replace(/[^0-9a-z-]/gi,""); if(sk){ const has=typeof STORY_SERA!=="undefined"&&STORY_SERA&&STORY_SERA["sera-"+sk]; if(has&&typeof seraStoryOpen==="function") setTimeout(()=>whenBible(()=>seraStoryOpen(sk)),300); else location.replace("season.html?view=sera-2026-advent&w="+encodeURIComponent(sk)); } }
