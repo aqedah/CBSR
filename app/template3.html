@@ -2280,6 +2280,8 @@ button.tool.aidchip{border:0;cursor:pointer;font:inherit}
 .nhlist button{border:0;background:none;padding:2px 0;font:500 12.5px var(--f-ui);color:var(--muted);cursor:pointer;text-align:left}
 .nhlist b{color:var(--accent);margin-right:2px}
 .nhmean{display:grid;gap:4px;margin:4px 0 14px}.nhmean b{font:700 20px var(--f-text);color:var(--ink)}.nhmean p{margin:0;font:500 16px/1.7 var(--f-ui)}
+.nhcmp{display:grid;gap:4px}.nhcmp .nhsrc{padding-bottom:10px;border-bottom:1px dashed var(--line)}@media (min-width:760px){.nhcmp{grid-template-columns:1fr 1fr;gap:20px}.nhcmp .nhsrc{border-bottom:0;padding-bottom:0;padding-right:20px;border-right:1px dashed var(--line)}}
+mark.nhhl{background:linear-gradient(transparent 38%,rgba(246,193,85,.55) 38%);color:inherit;padding:0 1px;border-radius:2px}.nhcap{font-size:12.5px;color:var(--muted);margin:6px 0 0}
 .nhq{display:grid;gap:4px;margin:4px 0 10px}.nhq b{font:700 13px var(--f-ui);color:var(--gold)}.nhq p{margin:0;font:500 16px/1.85 "Noto Serif KR",serif}.nhq sup{font-size:10px;color:var(--muted);margin-right:2px}.nhn{font-size:13px;color:var(--muted);line-height:1.6}
 
 .tldet{font-size:14.5px;line-height:1.75;color:var(--ink);word-break:keep-all}
@@ -4221,6 +4223,16 @@ function chapHTML(b,c,s2){ LNDAY=((mem.qt||{})[keyOf(view.w,view.d)]||{}).ln; co
   return h+(o.para?`</p>`:"")+(NHS.length?`<p class="nhlist">${NHS.map(([v,L,id,k])=>`<button data-nh="${id}" data-nhk="${k}" data-nhl="${L}"><b>${L}</b> ${c}:${v} ${k==="r"?NANHA[id].map(nhRef).join("; "):(m=>`${esc(m[0])}${m[1]?`: '${esc(m[1])}'`:""}`)(NANHA_M[id][+k.slice(1)])}</button>`).join("")}</p>`:""); }
 /* 난하주 누르기: 인용한 말씀을 창으로 */
 document.addEventListener("click",e=>{ const x=e.target.closest&&e.target.closest("[data-nh]"); if(!x) return; e.preventDefault(); e.stopPropagation(); const k=x.dataset.nhk||"r", M=k!=="r"&&typeof NANHA_M!=="undefined"&&(NANHA_M[x.dataset.nh]||[])[+k.slice(1)]; const N=M?(M[3]||[]):((typeof NANHA!=="undefined"&&NANHA[x.dataset.nh])||[]); if(!N.length&&!M) return; const [b,c,v]=x.dataset.nh.split("-").map(Number);
+  const Q=!M&&b>=40&&N.some(r=>r[0]<40); /* 12-02 목사님: 신약이 구약을 인용한 난외주는 두 구절을 나란히, 같은 말에 형광펜 */
+  if(Q){ const vt=(bb,cc,s,e2)=>{ const C=(BIBLE&&BIBLE[bb-1]&&BIBLE[bb-1][cc-1])||[]; const o=[]; for(let i=s;i<=e2&&i<=C.length;i++){ o.push("\u0001"+i); o.push(...String(C[i-1]||"").split(/\s+/).filter(Boolean)); } return o; };
+    const A=vt(b,c,v,v), parts=N.map(r=>({r,T:vt(r[0],r[1],r[2],r[3])})), Bt=[].concat(...parts.map(p=>p.T));
+    const st=w=>{ if(w[0]==="\u0001") return ""; const h=w.replace(/[^가-힣]/g,""); return h.length>=2?h.slice(0,2):""; };
+    const n=A.length,m=Bt.length,L=Array.from({length:n+1},()=>new Uint16Array(m+1));
+    for(let i=n-1;i>=0;i--) for(let j=m-1;j>=0;j--){ const s=st(A[i]); L[i][j]=s&&s===st(Bt[j])?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]); }
+    const sa=new Set(),sb=new Set(); for(let i=0,j=0;i<n&&j<m;){ const s=st(A[i]); if(s&&s===st(Bt[j])){ sa.add(i); sb.add(j); i++; j++; } else if(L[i+1][j]>=L[i][j+1]) i++; else j++; }
+    const html=(T,S,off)=>T.map((w,k)=>w[0]==="\u0001"?`<sup>${w.slice(1)}</sup>`:S.has(k+off)?`<mark class="nhhl">${esc(w)}</mark>`:esc(w)).join(" ").replace(/<\/mark> <mark class="nhhl">/g," ");
+    let off=0; const right=parts.map(p=>{ const h=`<div class="nhq"><b>${esc(nhRef(p.r))}</b><p>${html(p.T,sb,off)}</p>${p.r[4]?`<small class="nhn">${esc(p.r[4])}</small>`:""}</div>`; off+=p.T.length; return h; }).join("");
+    sheet(`난외주 ${x.dataset.nhl||""} · ${PLAN.abbr[b-1]} ${c}:${v}`,`<div class="nhcmp"><div class="nhq nhsrc"><b>${PLAN.abbr[b-1]} ${c}:${v} · 오늘 본문</b><p>${html(A,sa,0)}</p></div><div>${right}</div></div><p class="nhcap"><mark class="nhhl">형광펜</mark>은 두 구절에 같이 나오는 말입니다.</p>`); return; }
   sheet(`난외주 ${x.dataset.nhl||""} · ${PLAN.abbr[b-1]} ${c}:${v}`,(M?`<div class="nhmean"><b>${esc(M[0])}</b><p>${M[4]?esc(M[4]):`'${esc(M[1])}'${nhJosa(M[1])} 뜻입니다.`}</p>${M[2]?`<small class="nhn">${esc(M[2])}</small>`:""}</div>`:"")+N.map(r=>{ const C=(BIBLE&&BIBLE[r[0]-1]&&BIBLE[r[0]-1][r[1]-1])||[]; const T=[]; for(let i=r[2];i<=r[3]&&i<=C.length;i++) T.push(`<sup>${i}</sup>${esc(C[i-1]||"")}`); return `<div class="nhq"><b>${esc(nhRef(r))}</b><p>${T.join(" ")}</p>${r[4]?`<small class="nhn">${esc(r[4])}</small>`:""}</div>`; }).join("")); },true);
 
 /* ── 본문 들려주기: 기기에 들어 있는 음성 읽기(한국어)로 절마다 읽습니다 ── */
