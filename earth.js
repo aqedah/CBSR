@@ -37,7 +37,7 @@ const CSS=`
 #eov .etabs button{flex:1;border:0;background:none;color:#cfc3b1;border-radius:999px;padding:6px 0;font:600 13px "Noto Sans KR";cursor:pointer}
 #eov .etabs button.on{background:rgba(255,255,255,.18);color:#fff}
 #eov .eq{width:100%;box-sizing:border-box;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;border-radius:10px;padding:10px 12px;font:15px "Noto Sans KR";margin:2px 0 8px}
-#eov .edress .fig{animation:edress 1.5s ease-out}@keyframes edress{0%{filter:brightness(2.2) drop-shadow(0 0 10px #fff3b0)}100%{filter:none}}#eov .ebord[aria-pressed="true"]{background:#e8c48a;color:#2a1d0c}#eov .ebchip{position:absolute;z-index:4;top:calc(58px + env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));font:600 12px "Noto Sans KR";color:#f3ead9;background:rgba(20,14,8,.62);padding:4px 10px;border-radius:12px;pointer-events:none}
+#eov .edress .fig{animation:edress 1.5s ease-out}@keyframes edress{0%{filter:brightness(2.2) drop-shadow(0 0 10px #fff3b0)}100%{filter:none}}#eov .ebord[aria-pressed="true"]{background:#e8c48a;color:#2a1d0c}#eov .ebchip{position:absolute;z-index:4;top:calc(58px + env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));font:600 12px "Noto Sans KR";color:#f3ead9;background:rgba(20,14,8,.62);padding:4px 10px;border-radius:12px;pointer-events:auto;border:0;cursor:pointer}#eov .ebsel{position:absolute;z-index:5;top:calc(88px + env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));max-width:min(340px,calc(100vw - 20px));display:flex;flex-wrap:wrap;gap:6px;padding:10px;background:rgba(20,14,8,.86);border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.4)}#eov .ebsel[hidden]{display:none}#eov .ebn{font:600 13px "Noto Sans KR";color:#f3ead9;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:5px 10px 5px 8px;display:inline-flex;align-items:center;gap:6px;cursor:pointer}#eov .ebn i{width:11px;height:11px;border-radius:50%;display:inline-block}#eov .ebn[aria-pressed="false"]{opacity:.45;text-decoration:line-through}#eov .ebn.all{background:none;border-style:dashed}
 #eov .ebl{font:700 13px/1.2 "Noto Sans KR";color:#fff;padding:2px 8px;border-radius:9px;box-shadow:0 1px 4px rgba(0,0,0,.45);white-space:nowrap;opacity:.88;pointer-events:none}#eov .ebl.sm{font-size:11px;opacity:.8}
 #eov .efxm{pointer-events:none}.efx0{position:relative;width:0;height:0;pointer-events:none}.eparch{top:calc(env(safe-area-inset-top,0px) + 64px);z-index:30}@media (min-width:900px){.eparch{left:3%;right:auto;width:min(340px,calc(100% - 430px))}}#eov .mvpart.long i{width:28px;left:-14px;border-radius:14px}#eov .mvpart.long.on i:first-child{transform:translateX(-36px)}#eov .mvpart.long.on i:last-child{transform:translateX(36px)}#eov .etent{font-size:22px;text-align:center;transform:translate(-50%,-60%);filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}#eov .etent small{display:block;font:700 10.5px "Noto Sans KR";color:#fff;text-shadow:0 1px 3px #000}
 #eov .egrp{position:absolute;left:46px;top:-4px;white-space:nowrap;font:700 11px "Noto Sans KR";color:#fff;background:rgba(70,52,30,.85);padding:2px 7px;border-radius:9px}
@@ -243,6 +243,12 @@ function eraOf(b,c){ if(!b) return null; c=c||1;
   if(b===28||b===30) return "divided"; if(b===32||b===33||b===34||b===36) return "assyria"; if(b===31||b===35) return "babylon"; if(b>=37&&b<=39) return "persia";
   if(b>=40&&b<=43) return "jesus"; if(b>=44) return "rome"; return null; }
 let BON=false; try{ BON=localStorage.getItem("cbsr_bord")==="1"; }catch(e){} let BERA=null, BDRAWN=null, BDATA=null, BLAB=[];
+/* 12-02 목사님: 시대 자동 위에, 나라마다 이름 단추로 켜고 끄기(앗수르·암몬·모압·아람 …). 끈 나라는 이름으로 기억 → 다른 시대에서도 꺼져 있음 */
+let BHIDE=new Set(); try{ BHIDE=new Set(JSON.parse(localStorage.getItem("cbsr_bord_off")||"[]")); }catch(e){} let BITEMS=[];
+const bKey=()=>[...BHIDE].sort().join(","), bSave=()=>{ try{ localStorage.setItem("cbsr_bord_off",JSON.stringify([...BHIDE])); }catch(e){} };
+function bSel(show){ const box=root&&root.querySelector(".ebsel"); if(!box) return; if(show!==undefined) box.hidden=!show; if(box.hidden) return;
+  const seen=new Set(), L=BITEMS.filter(it=>!seen.has(it.n)&&seen.add(it.n)), any=L.some(it=>BHIDE.has(it.n));
+  box.innerHTML=L.map(it=>`<button class="ebn" data-bn="${esc(it.n)}" aria-pressed="${!BHIDE.has(it.n)}"><i style="background:${it.c}"></i>${esc(it.n)}</button>`).join("")+(L.length>1?`<button class="ebn all" data-ball="1">${any?"모두 켜기":"모두 끄기"}</button>`:""); }
 function bLoad(){ return BDATA||(BDATA=fetch("borders.json").then(r=>r.json()).catch(()=>({eras:[]}))); }
 let BCV=null, BPRO=false; const BTC=new Map();
 /* 11-27 GPT 감사 1번(엔진 코드로 확인함): MapLibre 5.6.0은 입체 지형을 켜면, 아직 안 온 조각 자리에 '더 자세한 조각 네 장이 만들어졌는지'만 보고
@@ -269,20 +275,21 @@ function bProto(){ if(BPRO||!window.maplibregl||!maplibregl.addProtocol) return;
     t.toBlob(b=>b.arrayBuffer().then(buf=>{ BTC.set(params.url,buf); if(BTC.size>160) BTC.delete(BTC.keys().next().value); res({data:buf.slice(0)}); }),"image/png"); })); }
 function setEra(id){ BERA=id||null; bDraw(); }
 function bClear(){ BLAB.forEach(m=>m.remove()); BLAB=[]; if(M&&M.getLayer("bord")) M.removeLayer("bord"); if(M&&M.getSource("bord")) M.removeSource("bord"); BDRAWN=null; }
-function bChip(t){ const c=root&&root.querySelector(".ebchip"); if(!c) return; c.textContent=t||""; c.hidden=!t; }
+function bChip(t){ const c=root&&root.querySelector(".ebchip"); if(!c) return; c.textContent=t||""; c.hidden=!t; if(!t) bSel(false); }
 function bDraw(){ const btn=root&&root.querySelector(".ebord"); if(btn) btn.setAttribute("aria-pressed",BON?"true":"false");
-  if(!BON){ bClear(); bChip(""); return; } if(!BERA){ bClear(); bChip("이 본문 시대의 나라 경계는 아직 없습니다"); return; } if(BDRAWN===BERA) return;
-  const want=BERA; bLoad().then(D=>{ if(!M||!BON||BERA!==want) return; const E=(D.eras||[]).find(e=>e.id===want); bClear(); if(!E){ bChip("이 본문 시대의 나라 경계는 아직 없습니다"); return; }
+  if(!BON){ bClear(); bChip(""); return; } if(!BERA){ bClear(); BITEMS=[]; bChip("이 본문 시대의 나라 경계는 아직 없습니다"); bSel(false); return; } const hk=bKey(), dk=BERA+"|"+hk; if(BDRAWN===dk) return;
+  const want=BERA; bLoad().then(D=>{ if(!M||!BON||BERA!==want||bKey()!==hk) return; const E=(D.eras||[]).find(e=>e.id===want); bClear(); if(!E){ BITEMS=[]; bChip("이 본문 시대의 나라 경계는 아직 없습니다"); bSel(false); return; }
+    BITEMS=E.items; const SH=E.items.filter(it=>!BHIDE.has(it.n));
     let w=180,e=-180,sN=-90,sS=90; E.items.forEach(it=>it.p.forEach(([lo,la])=>{ w=Math.min(w,lo); e=Math.max(e,lo); sS=Math.min(sS,la); sN=Math.max(sN,la); })); w-=1.2; e+=1.2; sS-=1.2; sN+=1.2;
     const my=l=>Math.log(Math.tan(Math.PI/4+l*Math.PI/360)), Y0=my(sN), Y1=my(sS), W=Math.min(2048,Math.max(900,Math.round((e-w)*90))), H=Math.max(64,Math.round(W*(Y0-Y1)/((e-w)*Math.PI/180)));
     const cv=document.createElement("canvas"); cv.width=W; cv.height=H; const g=cv.getContext("2d"), kmpx=(e-w)*111*Math.cos((sN+sS)/2*Math.PI/180)/W, X=lo=>(lo-w)/(e-w)*W, Y=la=>(Y0-my(la))/(Y0-Y1)*H;
-    E.items.forEach(it=>{ g.filter=`blur(${Math.max(2,Math.round((it.k?Math.min(6,E.blur):E.blur)/kmpx))}px)`; g.globalAlpha=.5; g.fillStyle=it.c; g.beginPath(); it.p.forEach(([lo,la],i)=>i?g.lineTo(X(lo),Y(la)):g.moveTo(X(lo),Y(la))); g.closePath(); g.fill(); });
+    SH.forEach(it=>{ g.filter=`blur(${Math.max(2,Math.round((it.k?Math.min(6,E.blur):E.blur)/kmpx))}px)`; g.globalAlpha=.5; g.fillStyle=it.c; g.beginPath(); it.p.forEach(([lo,la],i)=>i?g.lineTo(X(lo),Y(la)):g.moveTo(X(lo),Y(la))); g.closePath(); g.fill(); });
     /* 땅 높이(3D)를 켠 지구에서는 그림 한 장(image) 층이 그려지지 않음 → 지도 조각(타일)처럼 잘라 주는 길(bord://)로 넣음 */
     BCV={cv,w,e,Y0,Y1,my}; bProto(); const bz=Math.max(4,Math.min(10,Math.ceil(Math.log2(W*360/((e-w)*256)))+1)); /* 그림 한 장의 실제 자세함까지만 자르고 그 위는 늘려 씀(경계는 일부러 번진 그림) */
-    M.addSource("bord",{type:"raster",tiles:[`bord://${want}/{z}/{x}/{y}`],tileSize:256,minzoom:2,maxzoom:bz,bounds:[w,sS,e,sN]}); const before=["efull","eroute"].find(id=>M.getLayer(id)); M.addLayer({id:"bord",type:"raster",source:"bord",paint:{"raster-opacity":.95,"raster-fade-duration":0}},before);
-    E.items.forEach(it=>{ const ll=it.l||[it.p.reduce((a,q)=>a+q[0],0)/it.p.length,it.p.reduce((a,q)=>a+q[1],0)/it.p.length], el=document.createElement("div"); el.className="ebl"+(it.k?" sm":""); el.style.background=it.c; el.textContent=it.n+(it.k?` (${it.k})`:"");
+    M.addSource("bord",{type:"raster",tiles:[`bord://${want}~${encodeURIComponent(hk).replace(/%/g,"_")||"all"}/{z}/{x}/{y}`],tileSize:256,minzoom:2,maxzoom:bz,bounds:[w,sS,e,sN]}); const before=["efull","eroute"].find(id=>M.getLayer(id)); M.addLayer({id:"bord",type:"raster",source:"bord",paint:{"raster-opacity":.95,"raster-fade-duration":0}},before);
+    SH.forEach(it=>{ const ll=it.l||[it.p.reduce((a,q)=>a+q[0],0)/it.p.length,it.p.reduce((a,q)=>a+q[1],0)/it.p.length], el=document.createElement("div"); el.className="ebl"+(it.k?" sm":""); el.style.background=it.c; el.textContent=it.n+(it.k?` (${it.k})`:"");
       BLAB.push(new maplibregl.Marker({element:el}).setLngLat(ll).addTo(M)); });
-    BDRAWN=want; bChip(`나라 경계 · ${E.n} · 대략`); }); }
+    BDRAWN=dk; const off=new Set(E.items.filter(it=>BHIDE.has(it.n)).map(it=>it.n)).size; bChip(`나라 경계 · ${E.n} · 대략${off?` · ${off}곳 끔`:""} ▾`); bSel(); }); }
 function home(keepView){ stack=[]; cur=null; step=-1; fxClear(); tplSet(""); { const tc=(O.todayCh||[])[0]; setEra(tc?eraOf(tc[0],tc[1]):null); } setLine("eroute",null); setLine("efull",null); noWalker();
   const T=O.todayTours||[], pl=O.todayPlaces||[];
   let h=`<div class="etabs" role="tablist">${TABS.map(([k,n])=>`<button role="tab" data-etab="${k}" class="${TAB===k?"on":""}" aria-selected="${TAB===k}">${n}</button>`).join("")}</div>`;
@@ -453,7 +460,7 @@ const FXE={
     if(!(await fxWait(900,key))) return false; if(h) h.classList.add("dip"); if(!(await fxWait(1600,key))) return false; if(h) h.classList.remove("dip"); if(!(await fxWait(1800,key))) return false;
     if(h) h.classList.add("vanish","slow"); fxEmo(C,"😮"); if(!(await fxWait(1600,key))) return false; cartRun(C,true); fxEmo(C,"😊");
     return tween(3400,key,f=>{ C.setLngLat(at(-40-240*f,-4+50*f)); C._in.style.opacity=String(1-Math.max(0,(f-.6)/.4)); }); } };
-function follow(k){ const t=cur; if(!t) return; try{ M.setPaintProperty("eroute","line-dasharray",[1,0]); }catch(e){} if(k>=t.steps.length){ tour(t.id); return; } step=k; const s=t.steps[k]; if(s.r) setEra(eraOf(s.r[0],s.r[1]));
+function follow(k){ const t=cur; if(!t) return; try{ M.setPaintProperty("eroute","line-dasharray",[1,0]); }catch(e){} if(k>=t.steps.length){ tour(t.id); return; } step=k; const s=t.steps[k]; { let e=s.r?eraOf(s.r[0],s.r[1]):null; for(let d=1;!e&&d<t.steps.length;d++){ const x=t.steps[k-d]||t.steps[k+d]; if(x&&x.r) e=eraOf(x.r[0],x.r[1]); } setEra(e); } /* 12-02: 족보 장(대상 5:26 등)처럼 시대가 안 정해진 장면은 가까운 장면의 시대로 */
   /* 11-22 목사님("에스라가 예루살렘에서 페르시아로 이동하는 장면은 왜?"): 장면에 from(다른 곳에서 새 인물로 시작)이 있으면 앞 장면 끝에서 걸어가지 않고 그곳에서 시작 */
   /* 11-24 dash: 성경이 길을 말하지 않는 장면(민 33 광야 38년 등)의 길은 점선 토막(DS)으로 따로 */
   const base=[], DS=[]; let c0=t.start?[[t.start[2],t.start[1]]]:[]; t.steps.slice(0,k).forEach(x=>{ if(x.from){ if(c0.length) base.push(c0); c0=[[x.from[2],x.from[1]]]; } const P=(x.p||[]).map(p=>[p[2],p[1]]);
@@ -514,6 +521,9 @@ function onClick(e){ const t=e.target.closest("button"); if(!t||!root.contains(t
   if(t.dataset.place!=null){ place(+t.dataset.place); return; }
   if(t.dataset.pas){ const box=$(".epas"); if(!box) return; if(!box.hidden){ box.hidden=true; t.textContent="본문 앞뒤 더 보기 ›"; return; } const s=cur&&cur.steps[step]; const P=s&&O.passage(s.r); if(!P) return; box.innerHTML=P.L.map(([v,x])=>`<span class="${v===s.r[2]?"on":""}"><sup>${v}</sup>${esc(x)}</span> `).join("")+`<br><small style="color:#cfc3b1;font-family:'Noto Sans KR'">${esc(P.lab)}${P.tr?` · ${esc(P.tr)}`:""}</small>`; box.hidden=false; t.textContent="본문 접기"; return; }
   if(t.classList.contains("eearth")){ toEarth(); return; }
+  if(t.classList.contains("ebchip")){ const box=$(".ebsel"); if(box) bSel(box.hidden); return; }
+  if(t.dataset.bn!==undefined){ const n=t.dataset.bn; BHIDE.has(n)?BHIDE.delete(n):BHIDE.add(n); bSave(); bDraw(); bSel(); return; }
+  if(t.dataset.ball){ const names=[...new Set(BITEMS.map(it=>it.n))]; if(names.some(n=>BHIDE.has(n))) names.forEach(n=>BHIDE.delete(n)); else names.forEach(n=>BHIDE.add(n)); bSave(); bDraw(); bSel(); return; }
   if(t.classList.contains("ebord")){ BON=!BON; try{ localStorage.setItem("cbsr_bord",BON?"1":"0"); }catch(e){} BDRAWN=null; bDraw(); return; }
   if(t.classList.contains("ex")){ close(); return; }
   if(t.classList.contains("ego")){ enter(); return; } }
@@ -528,7 +538,7 @@ function open(opts){ if(root) close(true); GEN++; O=opts||{}; stack=[]; cur=null
   if(!document.getElementById("eovcss")){ const s=document.createElement("style"); s.id="eovcss"; s.textContent=CSS; document.head.appendChild(s); }
   root=document.createElement("div"); root.id="eov"; root.setAttribute("role","dialog"); root.setAttribute("aria-label","성경 지구 지도");
   root.innerHTML=`<div class="estars"></div><div class="emap"></div>
-   <div class="etop"><button class="eg ex" aria-label="닫기">✕</button><span class="ettl">${esc(O.kicker||"")}</span><button class="eg eunfold" aria-label="목록 펼치기">☰ 목록</button><button class="eg ebord" aria-pressed="false" aria-label="나라 경계 켜고 끄기">나라</button><button class="eg eearth" aria-label="지구로">◐ 지구</button></div><div class="ebchip" hidden></div>
+   <div class="etop"><button class="eg ex" aria-label="닫기">✕</button><span class="ettl">${esc(O.kicker||"")}</span><button class="eg eunfold" aria-label="목록 펼치기">☰ 목록</button><button class="eg ebord" aria-pressed="false" aria-label="나라 경계 켜고 끄기">나라</button><button class="eg eearth" aria-label="지구로">◐ 지구</button></div><button class="ebchip" hidden aria-label="나라 고르기"></button><div class="ebsel" hidden></div>
    <div class="eintro${O.skipIntro?" off":""}"><small>이야기통독 · 성경의 땅</small><h1>${esc(O.heading||"성경의 땅으로")}</h1><p>${esc(O.sub||"")}</p><button class="ego">들어가기</button></div>
    <aside class="epan eg"><div class="ephd"><button class="epback" aria-label="뒤로" hidden>‹</button><b></b><button class="efold" aria-label="칸 접기">⌄</button></div><div class="epb"></div></aside>`;
   document.body.appendChild(root); root.addEventListener("click",onClick); addEventListener("keydown",key);
