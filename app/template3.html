@@ -3536,7 +3536,7 @@ const yvYear=()=>{ const n=NOW(); return n.getMonth()===11?n.getFullYear()+1:n.g
 function yvBanner(drawOnly){ const cy=NOW().getFullYear(), ty=yvYear(), vc=yvGet(cy), vt=yvGet(ty);
   const done=(y,v)=>{ const r=vdbRef(v.r); return `<button class="sbnr yv done" data-yv="${y}"><span class="sbk">${y}년 나의 말씀 · ${esc(v.c)}</span><b>“${esc(vRange(r).slice(0,46))}${vRange(r).length>46?"…":""}”</b><small>${esc(thLab(r))} · 다시 보기</small></button>`; };
   const draw=`<button class="sbnr yv" data-yv="${ty}"><span class="sbk">새해 말씀 뽑기</span><b>${ty}년, 나에게 주시는 말씀 한 구절</b><small>카드를 하나 골라 뒤집어 보세요 ›</small></button>`;
-  if(drawOnly) return (yvOpenNow()&&!vt)?draw:"";
+  if(drawOnly) return yvOpenNow()?(vt?done(ty,vt):draw):""; /* 12-02 목사님: 뽑은 뒤에도 받는 기간에는 오늘 탭에 '다시 보기'로 남김 */
   let h=""; if(vc) h+=done(cy,vc); if(ty!==cy&&vt) h+=done(ty,vt); if(yvOpenNow()&&!vt) h+=draw; return h; }
 /* 11-24 목사님: 말씀 카드는 서고의 사서가 패처럼 쥐고 내밉니다. 오늘·기록 탭의 배너와 서고의 '말씀 카드를 받는다'가 같은 곳으로 갑니다.
    올해 뽑은 말씀이 있으면 그 말씀을 먼저 보여 줍니다. ret: 서고에서 왔으면 닫을 때 서고로 돌아갑니다 */
