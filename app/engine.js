@@ -17,9 +17,10 @@ const PLACE_SCOPE={
   "마라":{only:[[2,15],[4,33]]},                                                                       /* 룻 1:20 '마라라 부르라'(이름) */
   "가나":{only:[[6,16],[6,17],[6,19],[43,2],[43,4],[43,21]]},                                         /* 가나이다·들어 가나니 */
   "라마":{not:[[40,27],[41,15]]},                                                                      /* 엘리 엘리 라마 사박다니 */
-  "에서":{only:[[31,1]]}                                                                               /* 오바댜 '에서의 산' 밖에서는 사람(야곱의 형) */
+  "에서":{only:[[31,1]]},                                                                              /* 오바댜 '에서의 산' 밖에서는 사람(야곱의 형) */
+  "게바":{books:[1,39]}   /* 12-02: 신약의 게바는 베드로(요 1:42, 고전 1:12·9:5, 갈 1:18) — 구약에서만 베냐민 성읍 */
 };
-const inPlaceScope=(n,b,c)=>{ const S=PLACE_SCOPE[n]; if(!S) return true; if(S.only) return S.only.some(x=>x[0]===b&&x[1]===c); return !S.not.some(x=>x[0]===b&&x[1]===c); };
+const inPlaceScope=(n,b,c)=>{ const S=PLACE_SCOPE[n]; if(!S) return true; if(S.books) return b>=S.books[0]&&b<=S.books[1]; if(S.only) return S.only.some(x=>x[0]===b&&x[1]===c); return !S.not.some(x=>x[0]===b&&x[1]===c); };
 function buildEntityIndex(PLACES, PEOPLE){
   const map=new Map();
   for(const p of PLACES) map.set(p[0],{name:p[0],type:"place",lat:p[1],lon:p[2],kind:p[3]});
