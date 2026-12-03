@@ -217,7 +217,7 @@ def _tool_detail():
     md=open(fp,encoding='utf-8').read()
     def inl(t):
         t=_h.escape(t,quote=False)
-        t=_re9.sub(r'\*\*(.+?)\*\*',r'<b>\1</b>',t); t=_re9.sub(r'`([^`]+)`',r'<code>\1</code>',t); return t
+        t=_re9.sub(r'\*\*(.+?)\*\*',r'<b>\1</b>',t); t=_re9.sub(r'`\{(동그라미|형광펜|물결 밑줄|빗금 형광펜|네모|괄호)\}`',r'<b class="sunmk">\1</b>',t); t=_re9.sub(r'`([^`]+)`',r'<code>\1</code>',t); return t  # 12-04 목사님: {표시}는 중괄호 없이 칩으로
     def conv(lines):
         out=[]; stack=[]
         def close(to=0):
