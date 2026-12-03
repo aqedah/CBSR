@@ -212,7 +212,7 @@ data+='const GBTOOLS='+J(_tools_json())+';\n'  # 11-29: 앱 읽기 도구 화면
 # 11-29 목사님: 도구 단추를 누르면 뜨는 창에 '자세한 풀이'(GPT 추출용으로 넓힌 문서)를 다 넣음 — docs/CBSR_도구23_자세한풀이_GPT추출용_2026-11-29.md
 def _tool_detail():
     import html as _h
-    fp=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','docs','CBSR_도구23_자세한풀이_GPT추출용_2026-11-29.md')
+    fp=os.path.join(os.path.dirname(os.path.abspath(__file__)),'site_src','tool_detail.md')  # 12-04 목사님: 읽는 사람용 원문(작성자용은 docs의 GPT추출용)
     if not os.path.exists(fp): return {},''
     md=open(fp,encoding='utf-8').read()
     def inl(t):
@@ -231,7 +231,7 @@ def _tool_detail():
                 while len(stack)<lev: stack.append(tag); out.append('<%s>'%tag)
                 out.append('<li>'+inl(m.group(3))+'</li>'); continue
             close()
-            if ln.startswith('|'): continue
+            if ln.startswith('|') or ln.startswith('---'): continue
             lab=_re9.match(r'^\*\*(.+?)\*\*\s*:?\s*(.*)$',ln)
             if lab and not lab.group(2): out.append('<p class="tdk">'+inl(lab.group(1))+'</p>')
             elif lab: out.append('<p><b class="tdk2">'+inl(lab.group(1))+'</b> '+inl(lab.group(2))+'</p>')
@@ -249,7 +249,7 @@ def _tool_detail():
             if sec.startswith(('1.','2.')) and mm: cur=mm.group(2).strip()
             else:
                 cur=None
-                if sec.startswith('0.') and t in ('이야기 도구와 대화 도구의 차이','표시 동작(지면에서 쓰는 여섯 가지)'): intro.append('<p class="tdk">'+inl(t)+'</p>'); intro.append('@@')
+                if sec.startswith('0.') and t in ('이야기 도구와 대화 도구의 차이','표시 동작'): intro.append('<p class="tdk">'+inl(t)+'</p>'); intro.append('@@')
             continue
         if cur: buf.append(ln)
         elif intro and intro[-1]=='@@': intro[-1]=[ln]
