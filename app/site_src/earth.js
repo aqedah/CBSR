@@ -228,6 +228,8 @@ function animLine(base,seg,done,onPt,minMs,o){ o=o||{}; const key=FXK, M0=M; /* 
 function fold(on){ const p=$(".epan"); p.classList.toggle("fold",on); root.classList.toggle("pfold",on&&wide()); }
 /* 11-22: 화면을 돌리면(세로↔가로) 접힌 정보판의 '☰ 목록' 단추 표시를 다시 맞춤 — 세로에서 접고 가로로 돌리면 정보판이 옆으로 숨는데 단추가 없어 다시 열 수 없었음 */
 addEventListener("resize",()=>{ if(!root) return; const p=root.querySelector(".epan"); root.classList.toggle("pfold",!!(p&&p.classList.contains("fold"))&&wide()); });
+/* 12-05: 장면·경로의 장과 맞는 '땅 모양' 그림 단추 */
+const landBtn=(b,c0,c1)=>(O.land||[]).filter(L=>L.refs.some(r=>r[0]===b&&r[1]>=c0&&r[1]<=(c1||c0))).map(L=>`<button class="elink" data-land="${L.id}">⛰ 땅 모양 · ${esc(L.t)} ›</button>`).join("");
 function panel(title,html,opt){ opt=opt||{}; const p=$(".epan"); p.classList.add("on"); fold(false); $(".ephd b").textContent=title; $(".epb").innerHTML=html; $(".epb").scrollTop=0; $(".epback").hidden=!stack.length; p.classList.toggle("ecard",!!opt.card); }
 function push(fn){ stack.push(fn); }
 let TAB="today", LASTLIST=null;
@@ -321,7 +323,7 @@ function route(i){ const r=O.routes[i]; if(!r) return; cur=null; step=-1; fxClea
     showSeg(c,bb,9,()=>{ if(rk!==FXK) return; setLine("eroute",c); P.forEach((p,k)=>setTimeout(()=>{ if(rk!==FXK||!M) return; const el=document.createElement("div"); el.className="ewalk co"; el.innerHTML=O.figure("letter")+(r.order?`<span class="enm">${k+1}</span>`:""); FXL.push(new maplibregl.Marker({element:el,anchor:"bottom"}).setLngLat([p[2],p[1]]).addTo(M)); },RM()?0:300+k*350)); }); }
   else { let cf=figAt(1); walker(cf,c[0],cf==="boat"?"":nm);
     showSeg(c,bb,11,()=>{ if(rk===FXK) animLine([],c,null,(pt,j)=>{ const f2=figAt(j); if(f2!==cf){ cf=f2; walker(cf,pt,cf==="boat"?"":nm); } walker(cf,pt,cf==="boat"?"":nm); const h=chmOf(W); if(h) h.style.opacity=L[j-1]==="jump"?"0":""; }); }); } /* jump: 걸어간 길이 아니라 사라졌다 나타남(행 8:39–40) */
-  panel(r.n,`<p class="ed">${esc(r.ref||"")}${nm?` · ${esc(nm)}`:""}</p><p class="ed">${esc(r.p.map(p=>p[0]).filter(Boolean).join(" → "))}</p><button class="ebig" data-route="${i}">↻ 다시 걸어 보기</button>`,{card:true});
+  panel(r.n,`<p class="ed">${esc(r.ref||"")}${nm?` · ${esc(nm)}`:""}</p><p class="ed">${esc(r.p.map(p=>p[0]).filter(Boolean).join(" → "))}</p><button class="ebig" data-route="${i}">↻ 다시 걸어 보기</button>${r.b&&r.c?landBtn(r.b,r.c[0],r.c[1]):""}`,{card:true});
 }
 /* 높낮이 그래프(길을 따라 잰 땅 높이). 바다 아래(사해 등)도 그대로 */
 function elevSVG(E){ const e=E.e, W=320, H=96, top=14, bot=20, mn=Math.min(0,...e), mx=Math.max(...e), sp=Math.max(50,mx-mn);
@@ -505,7 +507,7 @@ function follow(k){ const t=cur; if(!t) return; try{ M.setPaintProperty("eroute"
   if(t._b==null) t._b=jbear(tourAll(t)); const z=s.z||8, mz=Math.min(11.5,z+1.5);
   showSeg(s.focus?[[s.focus[2],s.focus[1]]]:seg,t._b,mz,go); /* 11-27 GPT 감사 26번: focus — 무리는 그 자리에 두고 이야기의 눈만 그곳으로(왕하 19:14 성전의 히스기야) */
   const nx=t.steps[k+1]; if(nx&&nx.p&&nx.p.length){ const e=nx.p[nx.p.length-1]; setTimeout(()=>prefetch([e[2],e[1]],nx.z||8),1500); }
-  panel(t.n,`<div class="dots">${t.steps.map((_,i)=>`<i class="${i<=k?"on":""}"></i>`).join("")}</div><div class="k">${k+1} / ${t.steps.length}${s.mood?` · ${esc(s.mood)}`:""}</div><h2>${esc(s.t)}</h2>${s.s?`<p class="es">${esc(s.s)}</p>`:""}<p class="n">${esc(s.n||"")}</p>${s.verse?`<p class="v">${esc(s.verse)}</p><p class="r">${esc(s.ref||"")}</p>`:s.ref?`<p class="r">${esc(s.ref)}</p>`:""}${s.r&&O.passage?`<button class="elink" data-pas="1">본문 앞뒤 더 보기 ›</button><div class="epas" hidden></div>`:""}<div class="row"><button data-follow="${Math.max(0,k-1)}"${k?"":" disabled"}>‹ 앞</button><button class="p" data-follow="${k+1}">${k===t.steps.length-1?"여정 처음으로":"다음 ›"}</button></div>`,{card:true}); }
+  panel(t.n,`<div class="dots">${t.steps.map((_,i)=>`<i class="${i<=k?"on":""}"></i>`).join("")}</div><div class="k">${k+1} / ${t.steps.length}${s.mood?` · ${esc(s.mood)}`:""}</div><h2>${esc(s.t)}</h2>${s.s?`<p class="es">${esc(s.s)}</p>`:""}<p class="n">${esc(s.n||"")}</p>${s.verse?`<p class="v">${esc(s.verse)}</p><p class="r">${esc(s.ref||"")}</p>`:s.ref?`<p class="r">${esc(s.ref)}</p>`:""}${s.r&&O.passage?`<button class="elink" data-pas="1">본문 앞뒤 더 보기 ›</button><div class="epas" hidden></div>`:""}${s.r?landBtn(s.r[0],s.r[1]):""}<div class="row"><button data-follow="${Math.max(0,k-1)}"${k?"":" disabled"}>‹ 앞</button><button class="p" data-follow="${k+1}">${k===t.steps.length-1?"여정 처음으로":"다음 ›"}</button></div>`,{card:true}); }
 
 function onClick(e){ const t=e.target.closest("button"); if(!t||!root.contains(t)) return;
   if(t.dataset.grp!=null){ push(()=>home(true)); group(+t.dataset.grp); return; }
@@ -521,6 +523,7 @@ function onClick(e){ const t=e.target.closest("button"); if(!t||!root.contains(t
   if(t.dataset.place!=null){ place(+t.dataset.place); return; }
   if(t.dataset.pas){ const box=$(".epas"); if(!box) return; if(!box.hidden){ box.hidden=true; t.textContent="본문 앞뒤 더 보기 ›"; return; } const s=cur&&cur.steps[step]; const P=s&&O.passage(s.r); if(!P) return; box.innerHTML=P.L.map(([v,x])=>`<span class="${v===s.r[2]?"on":""}"><sup>${v}</sup>${esc(x)}</span> `).join("")+`<br><small style="color:#cfc3b1;font-family:'Noto Sans KR'">${esc(P.lab)}${P.tr?` · ${esc(P.tr)}`:""}</small>`; box.hidden=false; t.textContent="본문 접기"; return; }
   if(t.classList.contains("eearth")){ toEarth(); return; }
+  if(t.dataset.land){ O.landShow&&O.landShow(t.dataset.land); return; }
   if(t.classList.contains("ebchip")){ const box=$(".ebsel"); if(box) bSel(box.hidden); return; }
   if(t.dataset.bn!==undefined){ const n=t.dataset.bn; BHIDE.has(n)?BHIDE.delete(n):BHIDE.add(n); bSave(); bDraw(); bSel(); return; }
   if(t.dataset.ball){ const names=[...new Set(BITEMS.map(it=>it.n))]; if(names.some(n=>BHIDE.has(n))) names.forEach(n=>BHIDE.delete(n)); else names.forEach(n=>BHIDE.add(n)); bSave(); bDraw(); bSel(); return; }

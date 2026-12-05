@@ -1,0 +1,152 @@
+# 땅 모양(블록 단면) 그림 만들기 — 12-05 목사님: 밝은 땅 색, 높이 5배. 앱의 '땅 모양' 단추가 띄우는 그림.
+# 쓰는 법: python3 tools/landblock.py [장면id …]  → site_src/img/landblock/<id>.webp
+# 높이 자료: AWS Terrain Tiles(terrarium) — 받아서 /tmp/landblock_cache 에 둠. 그림은 CBSR이 직접 그림.
+import math, io, os, sys, json, gzip, base64, urllib.request
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+HERE=os.path.dirname(os.path.abspath(__file__)); APP=os.path.join(HERE,'..'); OUT=os.path.join(APP,'site_src','img','landblock'); CACHE='/tmp/landblock_cache'
+os.makedirs(OUT,exist_ok=True); os.makedirs(CACHE,exist_ok=True)
+BIBLE=json.loads(gzip.decompress(base64.b64decode(open(os.path.join(APP,'bible.b64')).read())))
+BK=json.load(open(os.path.join(APP,'plan.json'),encoding='utf-8'))['abbr'] if 'abbr' in json.load(open(os.path.join(APP,'plan.json'),encoding='utf-8')) else None
+def verse(b,c,v,part=None):
+    t=BIBLE[b-1][c-1][v-1]
+    if part: assert part in t,(b,c,v,part); t=part
+    return t
+# ── 장면 ──  view: 보는 쪽(south=남쪽에서 북쪽을 봄, 앞면이 남쪽 끝) / west / east / north
+#   pins: (이름, 경도, 위도, 작은 글, 추정?)   regions: (글, 경도, 위도)   road: [(경도, 위도) …] 점선(본문이 길을 밝히지 않음)
+#   water: dead(염해) / sea(지중해, sea_west 경도보다 서쪽의 0m 이하)
+SC=[
+ dict(id="jer_jericho",t="예루살렘에서 여리고로 내려가는 길",ref=(42,10,30),part="어떤 사람이 예루살렘에서 여리고로 내려가다가 강도를 만나매",
+      bb=(35.02,35.80,31.72,31.97),view="south",cut="앞면은 북위 31.72° (베들레헴 북쪽 – 염해 – 메드바)",
+      pins=[("예루살렘",35.234,31.778,"약 750m"),("베다니",35.262,31.771,""),("여리고",35.452,31.853,"약 −250m"),("아둠밈 비탈",35.345,31.805,"수 15:7"),("느보 산",35.725,31.768,"신 34:1")],
+      regions=[("요단 강",35.552,31.87),("염해(사해) 약 −430m",35.50,31.7215)],
+      road=[(35.234,31.778),(35.262,31.771),(35.30,31.79),(35.345,31.805),(35.39,31.825),(35.42,31.84),(35.452,31.853)],
+      note=(35.33,31.80,"약 27km 동안 1,000m 넘게 내려감"),water="dead",refs=[[42,10]],z=12),
+ dict(id="elah",t="엘라 골짜기 — 다윗과 골리앗",ref=(9,17,3),bb=(34.82,34.99,31.62,31.78),view="east",cut="동쪽에서 서쪽(블레셋 평야 쪽)을 봄 · 앞면은 골짜기를 남북으로 자름(동경 34.99°)",sm=1.4,
+      pins=[("소고",34.976,31.677,"",0,-60),("아세가",34.935,31.700,"",0,-80),("이스라엘 진",34.975,31.712,"",1,-80),("블레셋 진",34.952,31.678,"",1,-150)],
+      regions=[("엘라 골짜기",34.955,31.692)],road=[],note=None,water=None,refs=[[9,17]],z=13),
+ dict(id="carmel",t="갈멜 산에서 이스르엘까지",ref=(11,18,46),bb=(34.92,35.40,32.55,32.86),view="south",cut="앞면은 북위 32.55° (갈멜 산줄기 남쪽 – 이스르엘)",
+      pins=[("갈멜 산",35.095,32.665,"엘리야 제단 전승지",1),("이스르엘",35.330,32.557,""),("하이파 만",35.03,32.82,"")],
+      regions=[("지중해",34.96,32.70),("기손 시내",35.17,32.69),("이스르엘 골짜기",35.27,32.62)],
+      road=[(35.095,32.665),(35.16,32.64),(35.24,32.60),(35.330,32.557)],note=None,water="sea",sea_west=35.05,refs=[[11,18]],z=12),
+ dict(id="nebo",t="느보 산에서 바라본 땅",ref=(5,34,1),bb=(35.15,35.85,31.70,32.10),view="south",cut="앞면은 북위 31.70° (유대 산지 – 염해 – 모압 고원)",
+      pins=[("느보 산(비스가)",35.725,31.768,"약 800m"),("여리고",35.444,31.871,""),("예루살렘",35.234,31.778,""),("모압 평지",35.62,31.84,"민 22:1")],
+      regions=[("요단 강",35.555,31.95),("염해",35.52,31.725),("길르앗 쪽",35.72,32.06)],road=[(35.725,31.768),(35.60,31.81),(35.444,31.871)],
+      note=None,water="dead",refs=[[5,34],[5,32]],z=12,roadlab="바라본 쪽"),
+ dict(id="arnon",t="아르논 골짜기 — 모압의 경계",ref=(4,21,13),part="아르논은 모압과 아모리 사이에서 모압의 경계가 된 곳이라",bb=(35.70,36.10,31.33,31.60),view="west",cut="서쪽에서 동쪽을 봄 · 앞면은 동경 35.70° (모압 고원을 남북으로 자름)",
+      pins=[("디본",35.776,31.500,""),("아로엘",35.807,31.471,"아르논 골짜기 가",1)],
+      regions=[("아르논 골짜기(와디 무집)",35.72,31.46),("아모리(시혼) 땅",35.80,31.58),("모압 땅",35.80,31.36)],road=[],note=None,water="dead",refs=[[4,21],[4,22],[5,2],[5,3]],z=12),
+]
+def t2(lon,lat,Z): n=2**Z; return (lon+180)/360*n,(1-math.log(math.tan(math.radians(lat))+1/math.cos(math.radians(lat)))/math.pi)/2*n
+def dem(W,E,S,N,Z):
+    x0,y0=t2(W,N,Z); x1,y1=t2(E,S,Z); tx0,ty0,tx1,ty1=int(x0),int(y0),int(x1),int(y1)
+    big=np.zeros(((ty1-ty0+1)*256,(tx1-tx0+1)*256),np.float32)
+    for tx in range(tx0,tx1+1):
+        for ty in range(ty0,ty1+1):
+            f=f"{CACHE}/{Z}_{tx}_{ty}.png"
+            if not os.path.exists(f): open(f,'wb').write(urllib.request.urlopen(f"https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{Z}/{tx}/{ty}.png").read())
+            a=np.asarray(Image.open(f).convert('RGB')).astype(np.float32)
+            big[(ty-ty0)*256:(ty-ty0+1)*256,(tx-tx0)*256:(tx-tx0+1)*256]=a[...,0]*256+a[...,1]+a[...,2]/256-32768
+    return big[int((y0-ty0)*256):int((y1-ty0)*256),int((x0-tx0)*256):int((x1-tx0)*256)]
+FONT='/usr/share/fonts/opentype/noto/NotoSansCJK-%s.ttc'
+F=lambda s,b=False: ImageFont.truetype(FONT%('Bold' if b else 'Regular'),s,index=1)
+EX=5.0
+def render(sc):
+    W,E,S,N=sc['bb']; D=dem(W,E,S,N,sc['z']); H0,W0=D.shape
+    my=lambda la: math.log(math.tan(math.pi/4+math.radians(la)/2))
+    geo=lambda lon,lat: ((my(N)-my(lat))/(my(N)-my(S))*(H0-1),(lon-W)/(E-W)*(W0-1))
+    kmx=(E-W)*111.32*math.cos(math.radians((N+S)/2)); kmy=(N-S)*110.9
+    v=sc['view']; k={"south":0,"west":1,"north":2,"east":-1}[v]
+    G0=np.rot90(D,k); front_km= kmx if v in("south","north") else kmy; depth_km= kmy if v in("south","north") else kmx
+    def rot(r,c):   # 원래 (행,열) → 돌린 (행,열)
+        for _ in range(k%4): r,c=(W0_ if False else 0),0
+        return r,c
+    def tr(r,c):
+        h,w=H0,W0
+        if k==0: return r,c
+        if k==2: return h-1-r,w-1-c
+        if k==1: return w-1-c,r       # 반시계: new[i,j]=old[j,w-1-i]
+        return c,h-1-r                # 시계: new[i,j]=old[h-1-j,i]
+    NC=1700; NR=300; Hh,Ww=G0.shape
+    from scipy.ndimage import zoom as _zoom, gaussian_filter as _gf
+    G=_zoom(_gf(G0,sc.get('sm',0.8)),(NR/Hh,NC/Ww),order=1)[:NR,:NC]   # 부드럽게 줄임(뾰족한 줄무늬 막기)
+    if G.shape!=(NR,NC): G=np.pad(G,((0,NR-G.shape[0]),(0,NC-G.shape[1])),mode='edge')
+    IMW=2000; X0=150; KMX=NC/front_km; HPX=KMX*EX/1000
+    BASE=float(max(G.min(),-430)) if sc.get('water')=='dead' else float(min(max(G.min(),0),np.percentile(G,2)))   # 가장 낮은 땅을 0으로(높이 차이만 키움)
+    rel=float(np.percentile(G,99.5)-BASE); top_room=rel*HPX
+    DEPTH=360; SHEAR=0.30; BOT=-max(250,rel*0.35)
+    YF=int(250+DEPTH+top_room*0.9); IMH=int(YF-BOT*HPX+ (G.max()*0))  # 아래 여백은 뒤에서 더함
+    yb=lambda r: YF-(NR-1-r)/(NR-1)*DEPTH
+    xs=lambda c,r: X0+c+(NR-1-r)/(NR-1)*DEPTH*SHEAR
+    yB0=lambda r: yb(r)-BOT*HPX
+    IMH=int(yB0(NR-1))+140
+    # 물
+    wat=np.zeros_like(G,bool); lvl=np.zeros_like(G)
+    if sc.get('water') in ('dead',): m=G<-395; wat|=m; lvl[m]=-415
+    if sc.get('water')=='sea':
+        cols=np.linspace(0,Ww-1,NC); # 경도 판단은 돌리기 전 기준이 필요 → south/north 보기만 지원
+        lonc=W+(E-W)*np.arange(NC)/(NC-1) if v=="south" else E-(E-W)*np.arange(NC)/(NC-1)
+        m=(G<=1)&(lonc[None,:]<sc.get('sea_west',99)); wat|=m; lvl[m]=0
+    Gs=np.where(wat,lvl,G); Gc=Gs.copy(); Gs=Gs-BASE   # Gc: 색 고르는 데 쓰는 실제 높이
+    # 음영·색
+    gy,gx=np.gradient(Gs); sx=gx/(front_km/NC*1000); sy=gy/(depth_km/NR*1000)
+    az,alt=math.radians(315),math.radians(40); L=np.sqrt(sx**2+sy**2+1)
+    sh=(math.sin(alt)+math.cos(alt)*(-sx*-math.sin(az)+sy*math.cos(az)))/L
+    sh=np.clip(0.80+0.55*(sh-0.6),0.55,1.15)
+    stops=[(-430,(214,204,168)),(-300,(232,218,178)),(0,(240,226,190)),(300,(234,214,172)),(600,(220,196,150)),(900,(204,178,132)),(1300,(190,164,122))]
+    hs=np.array([s[0] for s in stops],float); cs=np.array([s[1] for s in stops],float)
+    Cc=np.stack([np.interp(Gc,hs,cs[:,i]) for i in range(3)],-1)*sh[...,None]
+    Cc[wat]=np.array([96,152,192])*(0.92+0.08*sh[wat,None]); Cc=np.clip(Cc,0,255).astype(np.uint8)
+    img=np.zeros((IMH,IMW,3),np.uint8); img[:]=(244,238,226); top=np.full(IMW+10,10**9)
+    for r in range(NR-1,-1,-1):
+        y0=yb(r); yB=int(y0-BOT*HPX)
+        for c in range(NC):
+            x=int(xs(c,r)); y=int(y0-Gs[r,c]*HPX); t=top[x]
+            if y<t:
+                img[max(y,0):min(t,yB),x]=(178,138,98) if c>=NC-2 else Cc[r,c]; top[x]=y
+    prof=Gs[-1]
+    for c in range(NC):
+        x=int(xs(c,NR-1)); y=int(yb(NR-1)-prof[c]*HPX); yB=int(yB0(NR-1))
+        dd=np.arange(y,yB); d=(dd-y)/max(1,yB-y); band=((dd-y)//14)%2
+        base=np.array([196,156,112])[None]*(1-d[:,None]*0.4)+np.array([150,114,82])[None]*d[:,None]*0.4
+        img[y:yB,x]=np.clip(base*np.where(band,0.96,1.0)[:,None],0,255)
+        if wat[-1,c]: yb2=int(yb(NR-1)-(G[-1,c]-BASE)*HPX) if sc.get('water')=='sea' else y+3; img[y:min(yB,max(y+3,yb2)),x]=(84,140,182)
+    im=Image.fromarray(img); dr=ImageDraw.Draw(im)
+    dr.line([(xs(c,NR-1),yb(NR-1)-prof[c]*HPX) for c in range(NC)],fill=(255,250,240),width=3)
+    def P(lon,lat):
+        r,c=geo(lon,lat); r,c=tr(r,c); Hn,Wn=G0.shape; rr=min(max(r,0),Hn-1)/(Hn-1)*(NR-1); cc=min(max(c,0),Wn-1)/(Wn-1)*(NC-1)
+        h=Gs[int(rr),int(cc)]; return xs(cc,rr), yb(rr)-h*HPX
+    if sc['road']:
+        RP=[P(*p) for p in sc['road']]
+        for a,b in zip(RP,RP[1:]):
+            n=max(1,int(math.hypot(b[0]-a[0],b[1]-a[1])/10))
+            for i in range(0,n,2): dr.line([(a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n),(a[0]+(b[0]-a[0])*(i+1)/n,a[1]+(b[1]-a[1])*(i+1)/n)],fill=(140,30,30),width=5)
+    for pn in sc['pins']:
+        n,lon,lat,sub=pn[:4]; est=len(pn)>4 and pn[4]
+        x,y=P(lon,lat); dy=pn[5] if len(pn)>5 else -90; dr.line([(x,y),(x,y+dy+18)],fill=(60,45,30),width=2); dr.ellipse([x-6,y-6,x+6,y+6],fill=(180,40,40),outline='white',width=2)
+        t=n+(" (추정)" if est else ""); f=F(28,True); w=dr.textlength(t,font=f); bx=x-w/2-12; by=y+dy-24
+        dr.rounded_rectangle([bx,by,bx+w+24,by+(64 if sub else 40)],8,fill=(255,252,245),outline=(120,95,60),width=2); dr.text((x-w/2,by+2),t,font=f,fill=(50,35,20))
+        if sub: fs=F(20); ws=dr.textlength(sub,font=fs); dr.text((x-ws/2,by+38),sub,font=fs,fill=(110,85,55))
+    for t,lon,lat in sc['regions']:
+        x,y=P(lon,lat); f=F(26,True); w=dr.textlength(t,font=f)
+        dr.text((x-w/2,y-14),t,font=f,fill=(255,255,255),stroke_width=3,stroke_fill=(70,90,110) if ('강' in t or '해' in t or '시내' in t or '만' in t) else (120,92,60))
+    if sc.get('note'):
+        lon,lat,tt=sc['note']; x1,y1=P(lon,lat); ff=F(24,True); tw=dr.textlength(tt,font=ff)
+        dr.rounded_rectangle([x1-162,y1+14,x1-138+tw,y1+52],8,fill=(255,250,240)); dr.text((x1-150,y1+16),tt,font=ff,fill=(140,30,30))
+    b,c,vv=sc['ref']; q=verse(b,c,vv,sc.get('part')); AB=["창","출","레","민","신","수","삿","룻","삼상","삼하","왕상","왕하","대상","대하","스","느","에","욥","시","잠","전","아","사","렘","애","겔","단","호","욜","암","옵","욘","미","나","합","습","학","슥","말","마","막","눅","요","행","롬","고전","고후","갈","엡","빌","골","살전","살후","딤전","딤후","딛","몬","히","약","벧전","벧후","요일","요이","요삼","유","계"]
+    dr.text((60,40),sc['t'],font=F(54,True),fill=(55,38,22))
+    qt=f"\"{q}\" ({AB[b-1]} {c}:{vv})"; fq=F(28)
+    while dr.textlength(qt,font=fq)>IMW-120 and fq.size>20: fq=F(fq.size-1)
+    dr.text((62,112),qt,font=fq,fill=(95,70,45)); dr.text((62,156),"땅을 자른 모습 · "+sc['cut'],font=F(24),fill=(120,95,65))
+    sy0=IMH-80; km10=KMX*(10 if front_km>30 else 2); lab="10km" if front_km>30 else "2km"
+    dr.line([(150,sy0),(150+km10,sy0)],fill=(60,45,30),width=5); dr.text((150,sy0+10),lab,font=F(22),fill=(60,45,30))
+    lg="높이는 5배로 키움"+("  ·  붉은 점선: "+(sc.get('roadlab') or "길(대략, 본문은 길을 밝히지 않음)") if sc['road'] else "")+("  ·  (추정): 위치가 확실하지 않은 곳" if any(len(p)>4 and p[4] for p in sc['pins']) else "")
+    dr.text((150+km10+40,sy0-14),lg,font=F(22),fill=(60,45,30))
+    dr.text((IMW-620,IMH-34),"높이 자료: AWS Terrain Tiles(SRTM 등) · CBSR 직접 그림",font=F(18),fill=(130,110,85))
+    im.save(f"{OUT}/{sc['id']}.webp",quality=82); return f"{OUT}/{sc['id']}.webp"
+if __name__=="__main__":
+    want=sys.argv[1:]
+    for sc in SC:
+        if want and sc['id'] not in want: continue
+        p=render(sc); print(sc['id'],os.path.getsize(p)//1024,'KB')
+    json.dump([{"id":s["id"],"t":s["t"],"refs":s["refs"]} for s in SC],open(f"{OUT}/index.json","w",encoding="utf-8"),ensure_ascii=False)
