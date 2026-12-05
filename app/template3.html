@@ -2064,7 +2064,7 @@ html.v2 body:has(.ryprof){background:var(--rybg)}html.v2 main:has(.ryprof){gap:1
 .rytile:active,.ryrow:active,.rykc:active{transform:scale(.98)}
 .ryico{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;flex:none}
 .ryico svg{width:19px;height:19px}
-.ryico.read{background:#F1E4D6;color:#7A4528}.ryico.qt{background:#EFE6DB;color:#6E5640}.ryico.cards{background:#F6EEDD;color:#9A6A1A}.ryico.album{background:#F6EEDD;color:#9A6A1A}.ryico.stones{background:#EEEAE4;color:#6E6152}.ryico.church{background:#F1E4D6;color:#7A4528}.ryico.hist{background:var(--rytile);color:var(--rysub)}
+.ryico.read{background:#F1E4D6;color:#7A4528}.ryico.qt{background:#EFE6DB;color:#6E5640}.ryico.cards{background:#F6EEDD;color:#9A6A1A}.ryico.album{background:#F6EEDD;color:#9A6A1A}.ryico.stones{background:#EEEAE4;color:#6E6152}.ryico.church{background:#F1E4D6;color:#7A4528}.ryico.hist{background:var(--rytile);color:var(--rysub)}.ryico.ryst{background:#F1E4D6;color:#7A4528}
 html.v2[data-theme="dark"] .ryico:not(.hist){background:var(--rytile);filter:brightness(1.4)}
 @media (prefers-color-scheme: dark){html.v2:not([data-theme="light"]) .ryico:not(.hist){background:var(--rytile);filter:brightness(1.4)}}
 .ryroad .rrt{display:none}
@@ -8114,7 +8114,7 @@ function renderRecordV2(){ const tmp=document.createElement("div"); const ba=vie
   const hd=(t,go,lab,seg)=>`<div class="ryhd"><h3>${t}</h3>${go?more(go,lab,seg):""}</div>`;
   /* 1) 프로필 한 줄 */
   let h=topBanners("record")+`<section class="ryprof rprof">${av?av.outerHTML:""}<div class="rpname"><b>${esc(PROF.nick||"내 통독 기록")}</b><small>${st} · ${esc(PI.name)}</small></div><button class="rygear" data-recgo="more" aria-label="설정 · 더 보기">${ic("gear")}</button></section>`;
-  const row=(go,k,t)=>`<button class="ryrow" data-recgo="${go}"><span class="ryico ${k}">${ic(k)}</span><b>${t}</b><svg class="ych" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+  const row=(go,k,t)=>`<button class="ryrow" data-recgo="${go}"><span class="ryico ${k==="story"?"ryst":k}">${ic(k)}</span><b>${t}</b><svg class="ych" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
   /* 첫 방문(기록 없음, 2026-11-02): 0이 늘어선 숫자판 대신 할 일 하나 */
   if(!Object.keys(mem.done).length&&!CD.length&&!lnAll().length&&!recMine().n&&!Object.values(mem.qt||{}).some(x=>x&&(x.done||x.amen||x.kv||x.obs||x.god||x.med||x.pray||x.ink))){ const tp=dayPlan(here.w,here.d);
     h+=`<section class="rybox"><p class="ryfirst">오늘 본문을 읽고 묵상 노트를 마치면, 읽은 날과 붙잡은 말씀, 아멘이 여기에 모입니다.</p>${tp?`<button class="ryfirstb" data-tab-go="read" data-today="1"><b>오늘 본문 열기</b><small>${esc(fmt(dateOf(here.w,here.d),{month:"long",day:"numeric"}))} · ${esc(tp.label)}</small></button>`:""}</section>`;
@@ -8128,7 +8128,7 @@ function renderRecordV2(){ const tmp=document.createElement("div"); const ba=vie
   h+=`<section class="rybox">${hd("나의 통독","shelf","성경 책장")}<p class="rybig"><b>${n.toLocaleString()}</b>장 <small>/ ${TOTAL_CH.toLocaleString()}장</small><em>${pc}%</em></p>${recSecBar()}</section>`;
   if(wk) h+=`<section class="rybox rycal">${wk}</section>`;
   /* 3) 숫자 넷: 2×2 칸 */
-  const tile=(k,v,u,t)=>`<button class="rytile" data-rinfo="${k}"><span class="ryico ${k}">${ic(k)}</span><small>${t}</small><b>${v}<em>${u}</em></b></button>`;
+  const tile=(k,v,u,t)=>`<button class="rytile" data-rinfo="${k}"><span class="ryico ${k==="story"?"ryst":k}">${ic(k)}</span><small>${t}</small><b>${v}<em>${u}</em></b></button>`;
   h+=`<section class="rygrid">${tile("read",doneN,"일","읽은 날")}${tile("qt",qtDays,"일","QT 한 날")}${tile("cards",CD.length+recMine().n,"장","말씀 카드")}${tile("stones",stOn,"개","에벤에셀 돌")}</section>`;
   /* 11/3 UI v3: 내 노트 — 최근에 붙잡은 말씀과 내가 쓴 한 줄(이 탭의 주인공) */
   { const it=noteAll().slice(0,3).map(x=>noteCard(x)).join("");
