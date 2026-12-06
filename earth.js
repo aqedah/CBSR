@@ -4,7 +4,7 @@
 (function(){
 "use strict";
 const CSS=`
-#eov{position:fixed;inset:0;z-index:9990;background:radial-gradient(ellipse at 50% 60%,#0c1430 0%,#050814 45%,#010204 100%);color:#f7f1e6;font-family:"Noto Sans KR",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
+html.eovopen,html.eovopen body{overflow:hidden!important;overscroll-behavior:none}#eov{touch-action:none;overscroll-behavior:none;position:fixed;inset:0;z-index:9990;background:radial-gradient(ellipse at 50% 60%,#0c1430 0%,#050814 45%,#010204 100%);color:#f7f1e6;font-family:"Noto Sans KR",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
 #eov .estars{position:absolute;inset:0;background-image:radial-gradient(1px 1px at 20px 30px,#fff,transparent),radial-gradient(1px 1px at 120px 80px,#cfe0ff,transparent),radial-gradient(1.5px 1.5px at 200px 150px,#fff,transparent),radial-gradient(1px 1px at 300px 40px,#fff,transparent),radial-gradient(1px 1px at 380px 210px,#ffeacc,transparent),radial-gradient(1px 1px at 60px 260px,#fff,transparent);background-size:420px 340px;opacity:.7}
 #eov .emap{position:absolute;inset:0}
 #eov .maplibregl-ctrl-attrib{background:rgba(0,0,0,.35)!important;color:#ddd;font-size:10px}#eov .maplibregl-ctrl-attrib a{color:#eee}
@@ -537,6 +537,7 @@ function toEarth(){ clearPins(); noWalker(); fxClear(); tplSet(""); setLine("ero
 function key(e){ if(!root) return; const tg=e.target; if(tg&&/^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName)) return;
   /* Esc는 앱이 처리(뒤로 가기와 같은 길) */ if(cur&&step>=0&&e.key==="ArrowRight") follow(step+1); else if(cur&&step>0&&e.key==="ArrowLeft") follow(step-1); }
 
+let EOVY=0;
 function open(opts){ if(root) close(true); GEN++; O=opts||{}; stack=[]; cur=null; step=-1;
   if(!document.getElementById("eovcss")){ const s=document.createElement("style"); s.id="eovcss"; s.textContent=CSS; document.head.appendChild(s); }
   root=document.createElement("div"); root.id="eov"; root.setAttribute("role","dialog"); root.setAttribute("aria-label","성경 지구 지도");
@@ -544,7 +545,7 @@ function open(opts){ if(root) close(true); GEN++; O=opts||{}; stack=[]; cur=null
    <div class="etop"><button class="eg ex" aria-label="닫기">✕</button><span class="ettl">${esc(O.kicker||"")}</span><button class="eg eunfold" aria-label="목록 펼치기">☰ 목록</button><button class="eg ebord" aria-pressed="false" aria-label="나라 경계 켜고 끄기">나라</button><button class="eg eearth" aria-label="지구로">◐ 지구</button></div><button class="ebchip" hidden aria-label="나라 고르기"></button><div class="ebsel" hidden></div>
    <div class="eintro${O.skipIntro?" off":""}"><small>이야기통독 · 성경의 땅</small><h1>${esc(O.heading||"성경의 땅으로")}</h1><p>${esc(O.sub||"")}</p><button class="ego">들어가기</button></div>
    <aside class="epan eg"><div class="ephd"><button class="epback" aria-label="뒤로" hidden>‹</button><b></b><button class="efold" aria-label="칸 접기">⌄</button></div><div class="epb"></div></aside>`;
-  document.body.appendChild(root); root.addEventListener("click",onClick); addEventListener("keydown",key);
+  document.body.appendChild(root); EOVY=scrollY; document.documentElement.classList.add("eovopen"); /* 12-06 목사님 영상: 지구 화면에서 밀면 뒤 페이지가 움직여 주소창이 들락거리며 화면이 위아래로 튐 → 뒤 페이지 고정 */ root.addEventListener("click",onClick); addEventListener("keydown",key);
   try{
     M=new maplibregl.Map({container:root.querySelector(".emap"),center:O.center||[38,24],zoom:O.skipIntro?4:1.3,pitch:0,maxPitch:75,attributionControl:{compact:true},pixelRatio:PR0(),maxTileCacheSize:800,fadeDuration:280,cancelPendingTileRequestsWhileZooming:false,style:style(O.esriKey)});
   }catch(e){ const fail=O&&O.onFail; close(true); if(fail) fail(e); return false; } /* 11-27 GPT 감사 17번: close가 O를 비운 뒤 읽던 것 */
@@ -560,6 +561,6 @@ function open(opts){ if(root) close(true); GEN++; O=opts||{}; stack=[]; cur=null
   ["mousedown","touchstart","wheel"].forEach(ev=>M.on(ev,()=>{ if(spinOn&&$(".eintro").classList.contains("off")) spinOn=false; }));
   M.on("error",e=>{ if(O.onTileError) O.onTileError(e); });
   return true; }
-function close(silent){ removeEventListener("keydown",key); removeEventListener("resize",reFit); GEN++; CAMK++; PQ.length=0; try{ fxClear(); TPLM=null; clearPins(); noWalker(); bClear(); M&&M.remove(); }catch(e){} M=null; BCV=null; BERA=null; BDRAWN=null; BLAB=[]; /* 11-27 GPT 감사 15번: 경계를 켠 채 닫고 같은 시대를 다시 열면 경계가 빠지던 것 */ if(root){ root.remove(); root=null; } spinOn=false; TER=false; const f=O&&O.onClose; O=null; if(!silent&&f) f(); }
+function close(silent){ if(document.documentElement.classList.contains("eovopen")){ document.documentElement.classList.remove("eovopen"); scrollTo(0,EOVY||0); } removeEventListener("keydown",key); removeEventListener("resize",reFit); GEN++; CAMK++; PQ.length=0; try{ fxClear(); TPLM=null; clearPins(); noWalker(); bClear(); M&&M.remove(); }catch(e){} M=null; BCV=null; BERA=null; BDRAWN=null; BLAB=[]; /* 11-27 GPT 감사 15번: 경계를 켠 채 닫고 같은 시대를 다시 열면 경계가 빠지던 것 */ if(root){ root.remove(); root=null; } spinOn=false; TER=false; const f=O&&O.onClose; O=null; if(!silent&&f) f(); }
 window.CBSR_EARTH={open,close,isOpen:()=>!!root,_map:()=>M};
 })();
