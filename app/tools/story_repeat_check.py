@@ -21,7 +21,8 @@ def check(A):
     body=' '.join(x for x in c.get('b',[]) if isinstance(x,str))
     for q in qs:
       nq,L=n(q),lcs(n(q),n(body)); title=len(n(c.get('h','')))>=4 and n(c.get('h','')) in nq
-      if L>=20 or (L>=12 and L>=0.7*len(nq)) or (L>=8 and L>=0.7*len(nq)): out.append((i,c.get('lab',''),L,len(nq),title))
+      if L>=20 or (L>=8 and L>=0.7*len(nq)): out.append((i,c.get('lab',''),L,len(nq),title))
+      elif title: out.append((i,c.get('lab',''),0,len(nq),True))  # 제목만 구절과 같음
   return out
 if __name__=='__main__':
   S=json.load(open(F)); a=sys.argv[1:]
@@ -33,5 +34,5 @@ if __name__=='__main__':
     A=(S[k] or {}).get('A') if isinstance(S[k],dict) else None
     if not A: continue
     r=check(A)
-    for i,lab,L,ln,t in r: print(f'{k}일 카드{i} {lab} — 설명이 말씀 상자 {L}/{ln}자를 다시 옮김'+(' · 제목도 같은 구절' if t else '')); tot+=1
+    for i,lab,L,ln,t in r: print(f'{k}일 카드{i} {lab} — '+(f'설명이 말씀 상자 {L}/{ln}자를 다시 옮김' if L else '제목이 말씀 상자 구절과 같음')+(' · 제목도 같은 구절' if t and L else '')); tot+=1
   print('고칠 카드',tot)
