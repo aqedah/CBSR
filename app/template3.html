@@ -1858,6 +1858,7 @@ body.wcmon{overflow:hidden}
 .pcg{touch-action:pan-y}.pcg.pcin-r{animation:pcinr .28s ease-out}.pcg.pcin-l{animation:pcinl .28s ease-out}@keyframes pcinr{from{opacity:.2;transform:translateX(36px)}}@keyframes pcinl{from{opacity:.2;transform:translateX(-36px)}}@media (prefers-reduced-motion:reduce){.pcg.pcin-r,.pcg.pcin-l{animation:none}}
 .wcpaint{display:flex;align-items:center;gap:10px;text-align:left;border:1px solid rgba(255,255,255,.16);background:transparent;color:#f3ece0;border-radius:10px;padding:8px 12px;font-weight:600;font-size:14px}.wcpaint span{flex:1}.wcpaint em{font-style:normal;font-size:12.5px;color:#E2B874}
 .wccutw{flex:1;min-height:0;overflow-y:auto;display:flex;flex-wrap:wrap;gap:6px 4px;align-items:baseline;padding:2px 0 10px}.wccutw sup{font:600 11px var(--f-ui);color:rgba(243,236,224,.55);margin:0 2px 0 6px}.wccutw button{border:0;border-radius:6px;padding:6px 7px;background:rgba(255,255,255,.04);color:rgba(243,236,224,.38);font:700 16px/1.3 "Noto Serif KR","Gowun Batang",serif}.wccutw button.in{color:#f3ece0;background:rgba(226,184,116,.18)}.wccutw button.edge{box-shadow:inset 0 0 0 2px #E2B874}.wccutref{font:600 13px var(--f-ui);color:#E2B874}.wccutp .wcphd b{color:#f3ece0}
+.wcgd{position:absolute;z-index:4;pointer-events:none;background:#E2B874;box-shadow:0 0 0 1px rgba(0,0,0,.25)}.wcgd.v{width:1.5px;margin-left:-.75px}.wcgd.h{height:1.5px;margin-top:-.75px}
 .wcpanel{position:absolute;left:0;right:0;bottom:0;max-height:52%;display:flex;flex-direction:column;background:#26201a;border-radius:18px 18px 0 0;box-shadow:0 -12px 30px rgba(0,0,0,.4);padding:14px max(16px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));z-index:3}
 .wcphd{display:flex;align-items:center;gap:10px;margin-bottom:10px}.wcphd b{flex:1;font-size:14.5px}.wcsw{display:flex;gap:8px}.wcsw button{width:30px;height:30px;border-radius:50%;border:2px solid transparent;background:var(--c)}.wcsw button.on{border-color:#fff;box-shadow:0 0 0 2px #26201a inset}
 .wcwords{flex:1;min-height:0;overflow-y:auto;display:flex;flex-wrap:wrap;gap:6px 4px;padding:2px 0 10px}.wcwords button{border:0;border-radius:6px;padding:6px 7px;background:rgba(255,255,255,.06);color:#f3ece0;font:700 16px/1.3 "Noto Serif KR","Gowun Batang",serif}.wcwords button.on{color:var(--c);background:rgba(255,255,255,.1);box-shadow:inset 0 -2px 0 var(--c)}
@@ -8938,8 +8939,14 @@ function wcOpen(a){ /* a: {b,c,v1,v2,w,d,ph,mine} */
       const mb2=box.querySelector(".wcmine"); if(mb2){ mb2.classList.toggle("on",o.mineOn); mb2.querySelector("em").textContent=o.mineOn?"넣음":"뺌"; } pnum(); brNum(); keep(); draw(); } setEdit(false); };
   box.querySelector(".wced").onclick=()=>setEdit(!EDIT);
   let raf=0; const redraw=()=>{ if(!raf) raf=requestAnimationFrame(()=>{ raf=0; wcDraw(cv,o,o.look==="paper"?null:lastIm); boxShow(); }); };
-  const moveText=(D,dx,dy)=>{ const {k}=sc(); o.dx=Math.round(D.ox+dx*k); o.dy=Math.round(D.oy+dy*k); cv.classList.add("wcdrag"); redraw(); };
-  const endText=()=>{ cv.classList.remove("wcdrag"); requestAnimationFrame(()=>{ wcDraw(cv,o,o.look==="paper"?null:lastIm); if(o.tb){ o.dx=o.tb.ox; o.dy=o.tb.oy; if(o.bw) o.bw=Math.round(o.tb.lw); } rstShow(); boxShow(); keep(); markDirty(); }); };
+  /* 12-07 목사님: 끌 때 한가운데에 가까우면 유도선이 뜨고 착 붙음(인스타 스토리처럼) */
+  const GD=box.querySelector(".wcstage"), gV=document.createElement("i"), gH=document.createElement("i"); gV.className="wcgd v"; gH.className="wcgd h"; gV.hidden=gH.hidden=true; GD.append(gV,gH); let snapV=false, snapH=false;
+  const gdShow=()=>{ const st=GD.getBoundingClientRect(), r=cv.getBoundingClientRect(); gV.style.left=(r.left-st.left+r.width/2)+"px"; gV.style.top=(r.top-st.top)+"px"; gV.style.height=r.height+"px"; gH.style.top=(r.top-st.top+r.height/2)+"px"; gH.style.left=(r.left-st.left)+"px"; gH.style.width=r.width+"px"; gV.hidden=!snapV; gH.hidden=!snapH; };
+  const moveText=(D,dx,dy)=>{ const {k}=sc(); o.dx=Math.round(D.ox+dx*k); o.dy=Math.round(D.oy+dy*k);
+    if(o.tb){ const T=o.tb, th=14*k, tx=Math.round(cv.width/2-(T.x-T.ox+T.w/2)), ty=Math.round(cv.height/2-(T.y-T.oy+T.h/2)); const sv=Math.abs(o.dx-tx)<th, sh=Math.abs(o.dy-ty)<th;
+      if(sv) o.dx=tx; if(sh) o.dy=ty; if((sv&&!snapV)||(sh&&!snapH)){ try{ navigator.vibrate&&navigator.vibrate(8); }catch(e){} } snapV=sv; snapH=sh; gdShow(); }
+    cv.classList.add("wcdrag"); redraw(); };
+  const endText=()=>{ snapV=snapH=false; gV.hidden=gH.hidden=true; cv.classList.remove("wcdrag"); requestAnimationFrame(()=>{ wcDraw(cv,o,o.look==="paper"?null:lastIm); if(o.tb){ o.dx=o.tb.ox; o.dy=o.tb.oy; if(o.bw) o.bw=Math.round(o.tb.lw); } rstShow(); boxShow(); keep(); markDirty(); }); };
   box.querySelector(".wcrst").onclick=()=>{ o.dx=0; o.dy=0; o.fs=1; o.iz=1; o.ix=null; o.iy=null; o.bw=0; o.br={}; brNum(); keep(); draw(); };
   /* 그림 맞추기(그림 위에 꼴): 글 바깥을 끌면 그림이 움직이고, 벌리면 그림이 커짐 */
   const picOK=()=>o.look==="over"&&!!lastIm;
