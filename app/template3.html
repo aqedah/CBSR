@@ -1857,6 +1857,7 @@ body.wcmon{overflow:hidden}
 @media (prefers-reduced-motion:reduce){.coach,.coach.sw i{transition:none;animation:none}}
 .pcg{touch-action:pan-y}.pcg.pcin-r{animation:pcinr .28s ease-out}.pcg.pcin-l{animation:pcinl .28s ease-out}@keyframes pcinr{from{opacity:.2;transform:translateX(36px)}}@keyframes pcinl{from{opacity:.2;transform:translateX(-36px)}}@media (prefers-reduced-motion:reduce){.pcg.pcin-r,.pcg.pcin-l{animation:none}}
 .wcpaint{display:flex;align-items:center;gap:10px;text-align:left;border:1px solid rgba(255,255,255,.16);background:transparent;color:#f3ece0;border-radius:10px;padding:8px 12px;font-weight:600;font-size:14px}.wcpaint span{flex:1}.wcpaint em{font-style:normal;font-size:12.5px;color:#E2B874}
+.wccutw{flex:1;min-height:0;overflow-y:auto;display:flex;flex-wrap:wrap;gap:6px 4px;align-items:baseline;padding:2px 0 10px}.wccutw sup{font:600 11px var(--f-ui);color:rgba(243,236,224,.55);margin:0 2px 0 6px}.wccutw button{border:0;border-radius:6px;padding:6px 7px;background:rgba(255,255,255,.04);color:rgba(243,236,224,.38);font:700 16px/1.3 "Noto Serif KR","Gowun Batang",serif}.wccutw button.in{color:#f3ece0;background:rgba(226,184,116,.18)}.wccutw button.edge{box-shadow:inset 0 0 0 2px #E2B874}.wccutref{font:600 13px var(--f-ui);color:#E2B874}.wccutp .wcphd b{color:#f3ece0}
 .wcpanel{position:absolute;left:0;right:0;bottom:0;max-height:52%;display:flex;flex-direction:column;background:#26201a;border-radius:18px 18px 0 0;box-shadow:0 -12px 30px rgba(0,0,0,.4);padding:14px max(16px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));z-index:3}
 .wcphd{display:flex;align-items:center;gap:10px;margin-bottom:10px}.wcphd b{flex:1;font-size:14.5px}.wcsw{display:flex;gap:8px}.wcsw button{width:30px;height:30px;border-radius:50%;border:2px solid transparent;background:var(--c)}.wcsw button.on{border-color:#fff;box-shadow:0 0 0 2px #26201a inset}
 .wcwords{flex:1;min-height:0;overflow-y:auto;display:flex;flex-wrap:wrap;gap:6px 4px;padding:2px 0 10px}.wcwords button{border:0;border-radius:6px;padding:6px 7px;background:rgba(255,255,255,.06);color:#f3ece0;font:700 16px/1.3 "Noto Serif KR","Gowun Batang",serif}.wcwords button.on{color:var(--c);background:rgba(255,255,255,.1);box-shadow:inset 0 -2px 0 var(--c)}
@@ -6646,7 +6647,7 @@ function recAlbum(){ const L=Object.entries(mem.qt).filter(([k,q])=>q&&q.done&&q
     return `<button class="ralc" data-wck="${esc(x.k)}">${phImg(ph,"ralbg")}<em>${esc(fmt(x.dt,{month:"long",day:"numeric"}))}</em><span><q>${esc(t)}</q><small>${esc(PLAN.abbr[x.v[0]-1])} ${x.v[1]}:${x.v[2]}</small></span></button>`; }).join("");
   return {n:L.length,html:tabs+`<div class="ralb">${cards}</div>`}; }
 /* 11/9 목사님: 말씀 카드 두 갈래 — 묵상을 마치면 저절로 생기는 카드 / 본문을 읽다 내가 만든 카드 */
-function recMine(){ const L=Object.entries(WCS).filter(([id,r])=>r&&!r.del&&r.b).map(([id,r])=>({id,r,t:wcText(r.b,r.c,r.v1,r.v2)||""})).filter(x=>x.t).sort((a,b)=>(b.r.at||0)-(a.r.at||0));
+function recMine(){ const L=Object.entries(WCS).filter(([id,r])=>r&&!r.del&&r.b).map(([id,r])=>({id,r,t:wcCutText(r.b,r.c,r.v1,r.v2,r.s&&r.s.cut)||""})).filter(x=>x.t).sort((a,b)=>(b.r.at||0)-(a.r.at||0));
   if(!L.length) return {n:0,html:`<p class="lead">말씀 카드를 만들고 위쪽의 '보관'을 누르면 여기에 모입니다.</p>`};
   return {n:L.length,html:`<div class="ralb">${L.map(({id,r,t})=>{ const tt=t.length>54?t.slice(0,52)+"…":t; return `<button class="ralc" data-wcid="${esc(id)}">${String(r.u||"").startsWith("idb:")?`<img class="ralbg" alt="" data-idb="${esc(r.u.slice(4))}" style="object-position:${esc(r.fx||"50% 50%")}">`:phImg(r.u?{u:r.u,fx:r.fx}:null,"ralbg")}<em>${esc(fmt(new Date(r.at),{month:"long",day:"numeric"}))}</em><span><q>${esc(tt)}</q><small>${esc(wcRefLabel(r.b,r.c,r.v1,r.v2))}</small></span></button>`; }).join("")}</div>`}; }
 /* 기록 탭 v4(GPT 간소화 지시 2026-10-30): 첫 화면은 '얼마나 읽었나 · 무슨 말씀을 붙잡았나'만.
@@ -8744,6 +8745,12 @@ const WC_HLC={y:"#F5C451",r:"#FF8A7A",g:"#8EDB9C",b:"#86BFEA"}, WC_TN={y:"금색
 const WC_SIZE=[["sq","1:1",1080,1080],["pt","3:4",1080,1440],["st","9:16",1080,1920],["xl","9:20",1080,2400]]; /* 11/9 목사님: 쓸 곳 → 비율 */
 const WC_LOOK=[["over","그림 위에"]]; /* 11/9 목사님: 종이 뺌, 사진 배경만 */ /* 11/6 목사님: 책갈피 꼴 뺌 */
 function wcRefLabel(b,c,v1,v2){ return `${PLAN.full[b-1]} ${c}:${v1}${v2&&v2>v1?"–"+v2:""}`; }
+/* 12-07 목사님: 말씀 카드에 구절의 일부만(상반절·하반절) — cut=[시작 낱말, 끝 낱말] */
+function wcWords(b,c,v1,v2){ const W=[]; for(let v=v1;v<=(v2||v1);v++){ const t2=vtxt([b,c,v]); if(t2) String(t2).replace(/\s+/g," ").trim().split(" ").forEach(w=>W.push({w,v})); } return W; }
+function wcCutText(b,c,v1,v2,cut){ if(!cut) return wcText(b,c,v1,v2); return wcWords(b,c,v1,v2).slice(cut[0],cut[1]+1).map(x=>x.w).join(" "); }
+function wcRef(b,c,v1,v2,cut){ if(!cut) return wcRefLabel(b,c,v1,v2); const W=wcWords(b,c,v1,v2); if(!W.length) return wcRefLabel(b,c,v1,v2); const s=W[cut[0]], e=W[cut[1]]; if(!s||!e) return wcRefLabel(b,c,v1,v2);
+  const sP=cut[0]>W.findIndex(x=>x.v===s.v), eP=cut[1]<W.map(x=>x.v).lastIndexOf(e.v);
+  return `${PLAN.full[b-1]} ${c}:${s.v}`+(e.v>s.v?`${sP?"하":""}–${e.v}${eP?"상":""}`:(sP&&!eP?"하":!sP&&eP?"상":"")); }
 function wcText(b,c,v1,v2){ const L=[]; for(let v=v1;v<=(v2||v1);v++){ const t=vtxt([b,c,v]); if(t) L.push(t); } return L.join(" ").replace(/\s+/g," ").trim(); }
 function wcCands(b,c,v1,w,d,first){ const out=[], seen=new Set(), add=p=>{ if(p&&p.u&&!seen.has(p.id)){ seen.add(p.id); out.push(p); } };
   add(first);
@@ -8771,7 +8778,7 @@ function wcCover(x,im,ph,X,Y,W,H,z){ const [fx,fy]=String(ph&&ph.fx||"50% 50%").
   const px=z.ix!=null?z.ix:(isNaN(fx)?.5:fx), py=z.iy!=null?z.iy:(isNaN(fy)?.5:fy); x.drawImage(im,X+(W-w)*Math.max(0,Math.min(1,px)),Y+(H-h)*Math.max(0,Math.min(1,py)),w,h); }
 function wcLum(x,X,Y,W,H){ try{ const d=x.getImageData(X|0,Y|0,Math.max(1,W|0),Math.max(1,H|0)).data; let s=0,n=0; for(let i=0;i<d.length;i+=4*37){ s+=(.2126*d[i]+.7152*d[i+1]+.0722*d[i+2])/255; n++; } return n?s/n:.5; }catch(e){ return .5; } }
 function wcDraw(cv,o,im){ const [,,W,H]=WC_SIZE.find(z=>z[0]===o.size), x=cv.getContext("2d"); cv.width=W; cv.height=H;
-  const M=96, ref=wcRefLabel(o.b,o.c,o.v1,o.v2), mine=o.mineOn&&o.mine?o.mine:"", foot=""; /* 11/6 목사님: 꼬리말 뺌 */
+  const M=96, ref=wcRef(o.b,o.c,o.v1,o.v2,o.cut), mine=o.mineOn&&o.mine?o.mine:"", foot=""; /* 11/6 목사님: 꼬리말 뺌 */
   const PAPER="#F4EFE4", INK="#2A231C", GOLD="#9A6417", tall=H/W>1.5;
   const words=(y0,y1,col,refCol,mineCol,bar,dry)=>{ /* 아래에서 위로 쌓음: 각주 → 내 한 줄 → 구절 위치 → 말씀. 11/9 목사님: 글 덩이를 끌어 옮김(o.dx,o.dy) */
     let y=y1; x.textBaseline="alphabetic"; x.textAlign="left";
@@ -8846,13 +8853,14 @@ function wcOpen(a){ /* a: {b,c,v1,v2,w,d,ph,mine} */
   const seg=(k,L,cur,c,at)=>`<div class="wcseg ${c||""}" data-k="${k}" ${at||""}>${L.map(z=>`<button class="${z[0]===cur?"on":""}" data-v="${z[0]}">${z[1]}</button>`).join("")}</div>`;
   box.innerHTML=`<div class="wcmtop"><button class="wcmx" aria-label="닫기">✕</button><b>말씀 카드</b><button class="wckp${a.wcid?" kept":""}">${a.wcid?"보관됨 ✓":"보관"}</button><button class="wced" aria-pressed="false">꾸미기</button><button class="wccx" hidden>취소</button></div>
    <div class="wcstage"><canvas class="wccv"></canvas><div class="wcbox" hidden><i class="wchd l" aria-hidden="true"></i><i class="wchd r" aria-hidden="true"></i></div><div class="wcedh" hidden>글이나 그림을 끌어 옮기고, 두 손가락으로 크기를 바꿉니다</div><button class="wcnav l" aria-label="앞 그림">‹</button><button class="wcnav r" aria-label="다음 그림">›</button></div><div class="wcthumbs" role="listbox" aria-label="그림 고르기"></div>
-   <div class="wctabs" role="tablist" hidden>${[["size","비율"],["font","글꼴"],["line","줄"],["hl","칠하기"],["sh","어둡기"]].concat(a.mine?[["mine","내 한 줄"]]:[]).map(([k,t],i)=>`<button role="tab" data-tab="${k}" class="${i?"":"on"}">${t}</button>`).join("")}</div>
-   <div class="wcopts"><label data-t="size">비율</label>${seg("size",WC_SIZE.map(z=>[z[0],`<i class="wcrat" style="width:${Math.round(18*z[2]/z[3])}px;height:18px"></i>${z[1]}`]),o.size,"wcratio",'data-t="size"')}<div class="wcpair" data-t="font">${seg("ff",[["serif","명조"],["sans","고딕"]],o.ff)}${seg("fw",[["l","가늘게"],["m","보통"],["b","굵게"]],o.fw)}</div><div class="wcpair" data-t="line">${seg("al",[["left","왼쪽"],["center","가운데"]],o.al)}<button class="wcpaint wcbrk"><span>줄 나누기</span><em></em></button></div><div class="wchlrow" data-t="hl"><span class="wcsw">${Object.keys(WC_HLC).map((k,i)=>`<button data-c="${k}" class="${i?"":"on"}" style="--c:${WC_HLC[k]}" aria-label="${WC_TN[k]}"></button>`).join("")}</span><small>카드의 낱말을 누르세요</small><button class="wchlclr">지우기</button></div>${seg("sh",[["lo","약하게"],["mid","보통"],["hi","진하게"]],o.sh,"",'data-t="sh"')}${a.mine?`<button class="wcmine${o.mineOn?" on":""}" data-t="mine" aria-pressed="${o.mineOn}"><span>${esc(a.mine)}</span><em>${o.mineOn?"넣음":"뺌"}</em></button>`:""}</div>
+   <div class="wctabs" role="tablist" hidden>${[["cut","구절"],["size","비율"],["font","글꼴"],["line","줄"],["hl","칠하기"],["sh","어둡기"]].concat(a.mine?[["mine","내 한 줄"]]:[]).map(([k,t],i)=>`<button role="tab" data-tab="${k}" class="${i?"":"on"}">${t}</button>`).join("")}</div>
+   <div class="wcopts"><div class="wcpair" data-t="cut"><button class="wcpaint wccut"><span>구절 고르기</span><em></em></button></div><label data-t="size">비율</label>${seg("size",WC_SIZE.map(z=>[z[0],`<i class="wcrat" style="width:${Math.round(18*z[2]/z[3])}px;height:18px"></i>${z[1]}`]),o.size,"wcratio",'data-t="size"')}<div class="wcpair" data-t="font">${seg("ff",[["serif","명조"],["sans","고딕"]],o.ff)}${seg("fw",[["l","가늘게"],["m","보통"],["b","굵게"]],o.fw)}</div><div class="wcpair" data-t="line">${seg("al",[["left","왼쪽"],["center","가운데"]],o.al)}<button class="wcpaint wcbrk"><span>줄 나누기</span><em></em></button></div><div class="wchlrow" data-t="hl"><span class="wcsw">${Object.keys(WC_HLC).map((k,i)=>`<button data-c="${k}" class="${i?"":"on"}" style="--c:${WC_HLC[k]}" aria-label="${WC_TN[k]}"></button>`).join("")}</span><small>카드의 낱말을 누르세요</small><button class="wchlclr">지우기</button></div>${seg("sh",[["lo","약하게"],["mid","보통"],["hi","진하게"]],o.sh,"",'data-t="sh"')}${a.mine?`<button class="wcmine${o.mineOn?" on":""}" data-t="mine" aria-pressed="${o.mineOn}"><span>${esc(a.mine)}</span><em>${o.mineOn?"넣음":"뺌"}</em></button>`:""}</div>
    <div class="wcact"><button class="wcsave">사진으로 저장</button><button class="wcsend">보내기</button></div><div class="wcact wcact2" hidden><button class="wcrst" disabled>초기화</button><button class="wcdone">완료</button></div>`;
   document.body.appendChild(box); document.body.classList.add("wcmon");
   const cv=box.querySelector(".wccv"), dots=box.querySelector(".wcthumbs"); let tok=0, lastIm=null; o.fs=o.fs||1; o.dx=0; o.dy=0; o.iz=1; o.ix=null; o.iy=null; o.bw=0; o.br={};
   if(a.pre&&String(a.pre.u||"").startsWith("idb:")){ const c={u:"",fx:a.pre.fx||"50% 50%",own:1,idb:a.pre.u.slice(4)}; o.cands.unshift(c); WCIDB.get(c.idb).then(v=>{ if(v){ c.u=v; dots.innerHTML=""; draw(); } }); a.pre=Object.assign({},a.pre,{u:""}); o.i=0; o.ph=c; Object.assign(o,JSON.parse(JSON.stringify(a.pre.s||{}))); }
   else if(a.pre){ Object.assign(o,JSON.parse(JSON.stringify(a.pre.s||{}))); if(a.pre.u){ let j=o.cands.findIndex(c=>c.u===a.pre.u); if(j<0){ o.cands.unshift({u:a.pre.u,fx:a.pre.fx}); j=0; } o.i=j; o.ph=o.cands[j]; } }
+  if(o.cut){ const tx=wcCutText(o.b,o.c,o.v1,o.v2,o.cut); if(tx) o.text=tx; else o.cut=null; }
   const keep=()=>{ try{ localStorage.setItem("cbsr-wc",JSON.stringify({look:o.look,size:o.size,mineOn:o.mineOn,fs:o.fs,ff:o.ff,al:o.al,sh:o.sh,fw:o.fw})); }catch(e){} };
   const draw=async()=>{ const my=++tok; const im=await wcLoad(o.ph); await wcFonts(o.text+(o.mine||"")); if(my!==tok) return; lastIm=im; wcDraw(cv,o,o.look==="paper"?null:im); rstShow(); boxShow(); if(KSIG==null&&a.wcid) KSIG=sig(); markDirty();
     box.querySelector(".wcstage").classList.toggle("nopic",o.look==="paper"||o.cands.length<2);
@@ -8878,6 +8886,17 @@ function wcOpen(a){ /* a: {b,c,v1,v2,w,d,ph,mine} */
   hr.querySelector(".wchlclr").onclick=()=>{ o.hl={}; rstShow(); draw(); };
   const paintAt=(cx,cy)=>{ const {r,k}=sc(), px=(cx-r.left)*k, py=(cy-r.top)*k; const w=(o._wr||[]).find(q=>px>=q.x-6&&px<=q.x+q.w+6&&py>=q.y&&py<=q.y+q.h); if(!w) return false; if(o.hl[w.k]===hc) delete o.hl[w.k]; else o.hl[w.k]=hc; wcDraw(cv,o,o.look==="paper"?null:lastIm); boxShow(); markDirty(); return true; };
   /* 11/9 목사님: 줄바꿈을 사용자가 — 낱말을 누르면 그 뒤에서 줄이 나뉨 */
+  /* 12-07 목사님: 구절 고르기 — 시작 낱말과 끝 낱말을 차례로 누름 */
+  const CW=wcWords(o.b,o.c,o.v1,o.v2), cb=box.querySelector(".wccut");
+  const cutNum=()=>{ cb.querySelector("em").textContent=o.cut?wcRef(o.b,o.c,o.v1,o.v2,o.cut).replace(/^\S+\s/,""):""; }; cutNum();
+  const cutSet=(s,e)=>{ if(s>e) [s,e]=[e,s]; o.cut=(s<=0&&e>=CW.length-1)?null:[s,e]; o.text=wcCutText(o.b,o.c,o.v1,o.v2,o.cut); o.hl={}; o.br={}; o.bw=0; if(typeof brNum==="function") brNum(); cutNum(); rstShow(); draw(); };
+  cb.onclick=()=>{ const pn=document.createElement("div"); pn.className="wcpanel wccutp"; let s=o.cut?o.cut[0]:0, e=o.cut?o.cut[1]:CW.length-1, pend=false;
+    const paint=()=>{ pn.querySelectorAll("[data-w]").forEach(x=>{ const i=+x.dataset.w; x.classList.toggle("in",i>=Math.min(s,e)&&i<=Math.max(s,e)); x.classList.toggle("edge",pend&&i===s); }); pn.querySelector(".wccutref").textContent=wcRef(o.b,o.c,o.v1,o.v2,(Math.min(s,e)<=0&&Math.max(s,e)>=CW.length-1)?null:[Math.min(s,e),Math.max(s,e)]); pn.querySelector(".wccuth").textContent=pend?"끝낼 낱말을 누르세요":"시작할 낱말을 누르세요"; };
+    pn.innerHTML=`<div class="wcphd"><b class="wccuth"></b><span class="wccutref"></span></div><div class="wccutw">${CW.map((x,i)=>`${i&&CW[i-1].v!==x.v?`<sup>${x.v}</sup>`:i?"":`<sup>${x.v}</sup>`}<button data-w="${i}">${esc(x.w)}</button>`).join("")}</div><div class="wcpft"><button class="wcclr">전체</button><button class="wcok">다 됐어요</button></div>`;
+    box.appendChild(pn); paint();
+    pn.querySelector(".wccutw").onclick=ev=>{ const x=ev.target.closest("[data-w]"); if(!x) return; const i=+x.dataset.w; if(!pend){ s=e=i; pend=true; } else { e=i; pend=false; cutSet(s,e); } paint(); };
+    pn.querySelector(".wcclr").onclick=()=>{ s=0; e=CW.length-1; pend=false; cutSet(s,e); paint(); };
+    pn.querySelector(".wcok").onclick=()=>{ if(pend){ pend=false; cutSet(s,s); } pn.remove(); }; };
   const bb=box.querySelector(".wcbrk"); const brNum=()=>{ const n=Object.keys(o.br).length; bb.querySelector("em").textContent=n?`${n}곳`:""; };
   /* 11/9 목사님: 줄 나누기는 글 상자에서 Enter로 — 글자는 못 바꾸고 줄만 나눔 */
   const brText=()=>o.text.split(" ").map((w,i,a)=>w+(i<a.length-1?(o.br[i]?"\n":" "):"")).join("");
@@ -8906,10 +8925,10 @@ function wcOpen(a){ /* a: {b,c,v1,v2,w,d,ph,mine} */
   function rstShow(){ const rb=box.querySelector(".wcrst"); if(rb) rb.disabled=!(o.dx||o.dy||Math.abs((o.fs||1)-1)>.02||(o.iz||1)>1.01||o.ix!=null||o.iy!=null||o.bw||Object.keys(o.br||{}).length); }
   function boxShow(){ const bx=box.querySelector(".wcbox"); if(!bx) return; if(!EDIT||!o.tb||busy){ bx.hidden=true; return; } const st=box.querySelector(".wcstage").getBoundingClientRect(), {r,k}=sc(), b=o.tb;
     bx.hidden=false; bx.style.left=(r.left-st.left+b.x/k)+"px"; bx.style.top=(r.top-st.top+b.y/k)+"px"; bx.style.width=(b.w/k)+"px"; bx.style.height=(b.h/k)+"px"; }
-  const SNK=["dx","dy","fs","iz","ix","iy","bw","br","ff","fw","al","sh","size","hl","mineOn"]; let SNAP=null;
+  const SNK=["dx","dy","fs","iz","ix","iy","bw","br","ff","fw","al","sh","size","hl","mineOn","cut"]; let SNAP=null;
   const setEdit=on=>{ { const d2=box.querySelector(".wcdel"); if(d2) d2.hidden=on; box.querySelector(".wckp").hidden=on; } if(on) SNAP=JSON.parse(JSON.stringify(SNK.reduce((m,k)=>(m[k]=o[k],m),{}))); EDIT=on; box.querySelector(".wccx").hidden=!on; const b=box.querySelector(".wced"); b.hidden=on; b.setAttribute("aria-pressed",on); const hh=box.querySelector(".wcedh"); clearTimeout(hh._t); hh.hidden=!on; hh.classList.remove("out"); if(on) hh._t=setTimeout(()=>{ hh.classList.add("out"); hh._t=setTimeout(()=>{ hh.hidden=true; },400); },3200);
     box.querySelector(".wcopts").classList.toggle("ed",on); box.querySelector(".wctabs").hidden=!on; box.querySelector(".wcact:not(.wcact2)").hidden=on; box.querySelector(".wcact2").hidden=!on; box.querySelector(".wcstage").classList.toggle("edit",on); setTab(TAB); rstShow(); boxShow(); };
-  let TAB="size"; const setTab=t=>{ TAB=t; box.querySelector(".wcstage").classList.toggle("paint",t==="hl"); box.querySelectorAll(".wctabs [data-tab]").forEach(x=>x.classList.toggle("on",x.dataset.tab===t)); box.querySelectorAll(".wcopts [data-t]").forEach(x=>x.classList.toggle("cur",x.dataset.t===t)); };
+  let TAB="cut"; const setTab=t=>{ TAB=t; box.querySelector(".wcstage").classList.toggle("paint",t==="hl"); box.querySelectorAll(".wctabs [data-tab]").forEach(x=>x.classList.toggle("on",x.dataset.tab===t)); box.querySelectorAll(".wcopts [data-t]").forEach(x=>x.classList.toggle("cur",x.dataset.t===t)); };
   box.querySelector(".wctabs").onclick=e=>{ const b=e.target.closest("[data-tab]"); if(!b) return; setTab(b.dataset.tab); b.scrollIntoView({inline:"nearest",block:"nearest"}); };
   box.querySelector(".wcdone").onclick=()=>{ keep(); setEdit(false); };
   /* 11/9 태블릿 영상: 글 상자(키보드)가 올라와 카드 크기가 바뀌면 점선 상자가 어긋남 → 크기가 바뀔 때마다 다시 맞춤 */
@@ -8969,14 +8988,14 @@ function wcOpen(a){ /* a: {b,c,v1,v2,w,d,ph,mine} */
   const blob=()=>new Promise(res=>cv.toBlob(res,"image/png"));
   /* 내가 만든 카드 보관: 본문에서 고른 절로 만든 카드(또는 보관한 카드를 다시 연 것)를 저장·보내기 하면 '나 > 말씀 카드'에 남김 */
   /* 11/9 목사님: 보관한 카드를 다시 열었을 때 '수정'이 '적용'처럼 읽힘 → 들어가기 단추는 '꾸미기', 바꾼 것을 남기는 단추는 '저장'(바뀌면 금색) */
-  const sig=()=>JSON.stringify([o.ph&&o.ph.u,o.size,o.ff,o.fw,o.al,o.sh,o.fs,o.dx,o.dy,o.iz,o.ix,o.iy,o.bw,o.br,o.hl]); let KSIG=null;
+  const sig=()=>JSON.stringify([o.ph&&o.ph.u,o.size,o.ff,o.fw,o.al,o.sh,o.fs,o.dx,o.dy,o.iz,o.ix,o.iy,o.bw,o.br,o.hl,o.cut]); let KSIG=null;
   /* 11/9 목사님: 보관 단추 하나로 상태를 보임 — 보관(아직 안 함) → 보관됨 ✓(그대로) → 저장(바뀜, 금색) */
   const markDirty=()=>{ if(!a.wcid||KSIG==null) return; const kb=box.querySelector(".wckp"); if(!kb) return; const d=sig()!==KSIG; kb.classList.toggle("dirty",d); kb.classList.toggle("kept",!d); kb.textContent=d?"저장":"보관됨 ✓"; };
   /* 11-20 GPT 2차: 직접 고른 사진은 기기 저장(IndexedDB)이 끝난 뒤에 '보관했습니다'. 실패하면 알리고 보관하지 않음 */
   const keepCard=async()=>{ const id=a.wcid||("c"+Date.now().toString(36)); let U=o.ph?o.ph.u:"";
     if(o.ph&&o.ph.own){ const key=o.ph.idb||id; U="idb:"+key; if(!o.ph.idb&&lastIm){ let ok=0; try{ const k=Math.min(1,1600/Math.max(lastIm.width,lastIm.height)), c2=document.createElement("canvas"); c2.width=Math.round(lastIm.width*k); c2.height=Math.round(lastIm.height*k); c2.getContext("2d").drawImage(lastIm,0,0,c2.width,c2.height); ok=await WCIDB.put(key,c2.toDataURL("image/jpeg",.85)); }catch(e){ ok=0; } if(!ok) return false; o.ph.idb=key; } }
     a.wcid=id;
-    WCS[id]={at:Date.now(),b:o.b,c:o.c,v1:o.v1,v2:o.v2,u:U,fx:o.ph?o.ph.fx||"":"",s:JSON.parse(JSON.stringify({size:o.size,ff:o.ff,fw:o.fw,al:o.al,sh:o.sh,fs:o.fs,dx:o.dx,dy:o.dy,iz:o.iz,ix:o.ix,iy:o.iy,bw:o.bw,br:o.br,hl:o.hl}))}; return wcsSave(); };
+    WCS[id]={at:Date.now(),b:o.b,c:o.c,v1:o.v1,v2:o.v2,u:U,fx:o.ph?o.ph.fx||"":"",s:JSON.parse(JSON.stringify({size:o.size,ff:o.ff,fw:o.fw,al:o.al,sh:o.sh,fs:o.fs,dx:o.dx,dy:o.dy,iz:o.iz,ix:o.ix,iy:o.iy,bw:o.bw,br:o.br,hl:o.hl,cut:o.cut||null}))}; return wcsSave(); };
   /* 11/9 목사님: 사진 저장·보내기는 보관으로 치지 않음 — 머리줄 '보관'을 눌러야 '나 > 말씀 카드 > 내가 만든 카드'에 남음 */
   box.querySelector(".wckp").onclick=async()=>{ const had=!!a.wcid; if(had&&KSIG!=null&&sig()===KSIG){ toast("이미 보관한 카드입니다 · 나 › 말씀 카드"); return; } if(!(await keepCard())){ toast("보관하지 못했습니다. 기기의 저장 공간을 확인한 뒤 다시 눌러 주세요."); return; } KSIG=sig(); markDirty(); toast(had?"바뀐 대로 저장했습니다":"보관했습니다 · 나 › 말씀 카드"); }; /* 11/9 목사님: 지우기는 '나'의 카드 창에서만 */
   const save=async()=>{ const b=await blob(); if(!b) return; const u=URL.createObjectURL(b), l=document.createElement("a"); l.href=u; l.download=name(); document.body.appendChild(l); l.click(); l.remove(); setTimeout(()=>URL.revokeObjectURL(u),4000); toast("사진으로 저장했습니다"); };
@@ -9031,7 +9050,7 @@ function wcFromSel(){ const ids=[...HSEL].map(id=>id.split("-").map(Number)).sor
   wcOpen({b,c,v1,v2,w:view.w,d:view.d,src:"read"}); }
 /* 11/9 목사님: 내가 만든 카드도 묵상 카드처럼 누르면 떠오르는 창 — 카드 모습 + 고치기·보내기 / 지우기 */
 document.addEventListener("click",async e=>{ const b=e.target.closest&&e.target.closest("[data-wcid]"); if(!b) return; e.preventDefault(); e.stopPropagation(); const id=b.dataset.wcid, r=WCS[id]; if(!r||r.del) return;
-  sheet(wcRefLabel(r.b,r.c,r.v1,r.v2),`<div class="wcsh"><div class="wcshim"><img alt="말씀 카드"></div><button class="wcmk" data-wcgo="1">카드 열기 · 보내기</button><button class="wcshdel" data-wcrm="1">이 카드 지우기</button></div>`);
+  sheet(wcRef(r.b,r.c,r.v1,r.v2,r.s&&r.s.cut),`<div class="wcsh"><div class="wcshim"><img alt="말씀 카드"></div><button class="wcmk" data-wcgo="1">카드 열기 · 보내기</button><button class="wcshdel" data-wcrm="1">이 카드 지우기</button></div>`);
   const sh=document.getElementById("sheetRoot"), close=()=>sh&&sh.querySelector("#sheetX")?.click();
   sh.querySelector("[data-wcgo]").onclick=()=>{ close(); wcOpen({b:r.b,c:r.c,v1:r.v1,v2:r.v2,src:"read",wcid:id,pre:r}); };
   const rm=sh.querySelector("[data-wcrm]"); rm.onclick=()=>{ if(rm.dataset.ok!=="1"){ rm.dataset.ok="1"; rm.textContent="한 번 더 누르면 지웁니다"; setTimeout(()=>{ rm.dataset.ok=""; rm.textContent="이 카드 지우기"; },3000); return; }
