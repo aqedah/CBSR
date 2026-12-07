@@ -20,7 +20,7 @@ def check(A):
     if c.get('big'): qs.append(c['big'])
     body=' '.join(x for x in c.get('b',[]) if isinstance(x,str))
     for q in qs:
-      nq,L=n(q),lcs(n(q),n(body)); title=len(n(c.get('h','')))>=4 and n(c.get('h','')) in nq
+      nq,L=n(q),lcs(n(q),n(body)); title=len(n(c.get('h','')))>=6 and n(c.get('h','')) in nq  # 짧은 낱말(갈대 상자 등)은 제목으로 써도 됨
       if L>=20 or (L>=8 and L>=0.7*len(nq)): out.append((i,c.get('lab',''),L,len(nq),title))
       elif title: out.append((i,c.get('lab',''),0,len(nq),True))  # 제목만 구절과 같음
   return out
