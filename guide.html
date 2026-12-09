@@ -206,6 +206,7 @@ dialog .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
 .pg .st4{margin:0 0 2.6mm;line-height:1.5}
 .pg .stn{display:inline-block;background:var(--main);color:#fff;border-radius:50%;width:4.6mm;height:4.6mm;line-height:4.6mm;text-align:center;font-size:8pt;margin-right:1.6mm;font-family:"Noto Sans KR",sans-serif}
 .pg ol.rules{margin:0;padding-left:5mm}
+.pg .sunln{margin-top:2mm;padding:1.6mm 2.4mm;background:#eef5ef;border-radius:1.2mm;line-height:1.55} /* 12-09 주일에 쓰는 법 */
 .pg ol.rules li{margin:0 0 1.8mm;line-height:1.5}
 .pg.tpg .tlead{margin-bottom:1.2mm}
 .pg .tstrip{display:flex;flex-wrap:wrap;gap:.9mm;margin:0 0 1.6mm;padding:1.2mm 1.6mm;background:var(--mainL);border-radius:1.2mm}
@@ -252,6 +253,9 @@ dialog .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
 .pg table.toc td.pgn{text-align:right;color:#666}
 .pg table.ctoc{width:100%;border-collapse:collapse;font-size:9.4pt;margin-top:2mm}
 .pg table.ctoc td{padding:1.15mm 0;vertical-align:bottom}
+.pg.fm.toc27 table.ctoc td{padding:.5mm 0}
+.pg.fm.toc27 table.bkt2.dense2 td{padding:.45mm 0}
+.pg.fm.toc27 .fh2{margin-top:3mm!important}.pg.fm.toc27 .bkcols table.bkt2 td{padding:.3mm 0} /* 12-09: 주일 안내 자리 */
 .pg table.ctoc td.ct{overflow:hidden;white-space:nowrap}
 .pg table.ctoc td.ct span{background:#fff;padding-right:1.5mm;position:relative;z-index:1}
 .pg table.ctoc td.ct{background:linear-gradient(to right,#bbb 34%,transparent 0) repeat-x left 78%/1.6mm 0.25mm}
@@ -1008,6 +1012,7 @@ const FDEF=q=>Object.assign({
  hcalR:"q|본문 관찰|대표 관찰을 끝까지 따라갑니다\nlab1|하나님의 성품|본문에서 본 하나님 한 가지와 지금의 믿음\napply|적용|이번 주의 일이나 사람 하나를 골라 할 일을 적습니다\nlab3|오늘의 기도|내 말로 드리는 기도\nafter|해설과 기도|다 쓴 뒤에 읽습니다",
  hw:"성읍과 탑을 쌓자, 우리 이름을 내자(11:4).\n땅에 충만하라 하셨는데(9:1) 흩어지지 않으려 했다.\n탑을 보려고 내려오셨다(11:5). 칭찬받으려 쌓는 내 마음도 다 보고 계신다.\n칭찬이 고플 때 '주님 이름이 드러나게 하소서' 한 번.\n내 이름을 쌓던 마음을 내려놓게 하소서.", /* 11-29: 넷째 날 새 틀(찾기·잇기·성품·적용·기도) 다섯 칸에 맞춤 */
  skipln:"하루를 건너뛰어도 그날은 비워 두고 다음 날부터 이어 갑니다.",
+ sunln:"**주일에는 소그룹에서 함께 읽습니다.** 미리 읽어 오지 않아도 됩니다. 함께 읽은 뒤 각자 ④ 나의 묵상을 적고, 본문에서 본 것과 그 일을 하신 하나님, 이번 주에 할 일을 나눈 다음 서로를 위해 기도합니다.", /* 12-09 목사님: 주일에 쓰는 법 */
  hwk:"11:5 여호와께서 … 보려고 내려오셨더라\n하늘까지 쌓아도 하나님은 내려오셔야 보신다.",
  rulead:'이 책을 쓰는 동안 지켜 주십시오.',
  howcap:'성품 칸에 ‘함께하시는 하나님’이라고만 쓰면 오늘 본문이 없어도 쓸 수 있는 말이 됩니다. 본문의 어느 자리에서 그렇게 보았는지까지 적으십시오.',
@@ -1144,7 +1149,7 @@ function pBooks(q){ const f=F(q); const bl=bookList(q); const ds=qDays(q); const
     ['통독 — '+bookOf(ds[0].t)[0]+'부터 '+bookOf(last.t).slice(-1)[0]+'까지 · '+ds[0].m+'월 '+ds[0].d+'일 – '+last.m+'월 '+last.d+'일',FRONT+1],
     ...(q===1?[['부록 · 성막',n]]:[]),[(F(q).rvhead||'이 권을 마치며'),n+1],['부록 · '+((typeof MEM100!=='undefined'&&MEM100.title)||'꼭 외울 말씀 100'),n+2]];
   rows.sort((a,b)=>a[1]-b[1]);
-  return `<div class="pg fm q${q}"><p class="fh">차례</p>
+  return `<div class="pg fm q${q}${!ED.trial&&f.sunln?' toc27':''}"><p class="fh">차례</p>
 <table class="ctoc">${rows.map(([t,pn])=>`<tr${/^\s/.test(t)?' class="sub"':''}><td class="ct"><span>${esc(t.trim())}</span></td><td class="cp">${pn}</td></tr>`).join('')}</table>
 <p class="fh2" style="margin-top:5mm">${esc(f.bkshead)}</p>
 <p class="fp sm">${ds.length}일 · ${ds[0].m}월 ${ds[0].d}일부터 ${last.m}월 ${last.d}일까지</p>
@@ -1152,7 +1157,7 @@ ${(()=>{ const row=o=>`<tr><td>${esc(o.b)}</td><td>${o.from.m}월 ${o.from.d}일
   const hd='<tr><th>책</th><th>읽는 날짜</th><th>기간</th></tr>';
   if(bl.length<=12) return `<table class="bkt2 dense">${hd}${bl.map(row).join('')}</table>`;
   const h=Math.ceil(bl.length/2); return `<div class="bkcols"><table class="bkt2 dense dense2">${hd}${bl.slice(0,h).map(row).join('')}</table><table class="bkt2 dense dense2">${hd}${bl.slice(h).map(row).join('')}</table></div>` })()}
-${f.skipln?`<p class="fp sm" style="margin-top:3mm">${bold(f.skipln)}</p>`:''}<div class="pn">4</div></div>`; } /* 11-29: 건너뛴 날 한 줄(체험판 약속에만 있던 문장) */
+${f.skipln?`<p class="fp sm" style="margin-top:3mm">${bold(f.skipln)}</p>`:''}${!ED.trial&&f.sunln?`<p class="fp sm sunln">${bold(f.sunln)}</p>`:''}<div class="pn">4</div></div>`; } /* 11-29: 건너뛴 날 한 줄(체험판 약속에만 있던 문장) */
 /* 11-26 목사님: 차례 시안 A — 책머리·통독·부록 세 마디로 묶고, 가운뎃점·줄표 없이 본문(장)은 작은 회색 글자로 */
 function tocA(q,f,bl,ds,last,n){
   const it=(t,p,sm,cls)=>`<div class="ta-it${cls?' '+cls:''}"><span class="ta-t">${esc(t)}${sm?`<small>${esc(sm)}</small>`:''}</span><span class="ta-n">${p}</span></div>`;
@@ -1559,7 +1564,7 @@ const FSPEC=[
  ['--','이 책 쓰는 법 (8–9쪽)'],
  ['howhead','제목',1],['howlead','머리글',3],['howcap','아래 덧말',3],
  ['demo','읽은 손 시범 — 한 줄에 「한 일|예」',4],
- ['hmlead','4쪽 머리글',2],['hmlead2','5쪽 머리글',2],['hcalL','4쪽 설명 — 「자리|이름|설명」',6],['hcalR','5쪽 설명 — 「자리|이름|설명」',5],['hw','보기 손글씨 — 찾기/잇기/성품/적용/기도 한 줄씩',5],['hwk','보기 손글씨 — 마음에 남은 말씀/이유 한 줄씩',2],['skipln','차례 쪽 — 건너뛴 날 한 줄',1],
+ ['hmlead','4쪽 머리글',2],['hmlead2','5쪽 머리글',2],['hcalL','4쪽 설명 — 「자리|이름|설명」',6],['hcalR','5쪽 설명 — 「자리|이름|설명」',5],['hw','보기 손글씨 — 찾기/잇기/성품/적용/기도 한 줄씩',5],['hwk','보기 손글씨 — 마음에 남은 말씀/이유 한 줄씩',2],['skipln','차례 쪽 — 건너뛴 날 한 줄',1],['sunln','차례 쪽 — 주일에 쓰는 법',3],
  ['sample','작성 예시 — 한 줄에 「번호|이름|질문|기록」',8],
  ['steps27','다섯 걸음(새 틀) — 한 줄에 「이름|설명」, 8쪽에 ①–③, 9쪽에 ④⑤',5],
  ['steps','(옛 틀) 네 걸음 — 한 줄에 「이름|설명」',6],
