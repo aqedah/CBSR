@@ -67,7 +67,64 @@ textarea{min-height:64px;resize:vertical}
 "use strict";
 /* 물음 목록. 종류: yn(예·조금·아니요 + 메모), ch(고르기 + 메모), tx(글), sc(1–5). id는 결과를 모을 때 씁니다(바꾸지 않습니다). */
 const YN=["예","조금","아니요"];
+/* 12-09 목사님: 12월 체험판(새 틀)에 맞춘 둘째 점검표. 답은 v:2로 보냅니다. 첫 점검표(S1, v:1)는 결과 보기에서만 씁니다. */
 const S=[
+ {h:"하루를 쓰는 흐름",n:"",q:[
+  {id:"time",t:"하루치(성경 읽기와 쓰기)에 몇 분쯤 걸렸습니까?",k:"ch",o:["20분 안쪽","20–40분","40–60분","1시간 넘게"]},
+  {id:"order",t:"가이드북의 다섯 단계(① 오늘의 흐름 → ② 성경 읽기 → ③ 눈여겨볼 것 → ④ 나의 묵상 → ⑤ 쓴 뒤에 읽기)를 차례대로 따라가기가 자연스러웠습니까?",k:"yn",m:"어디에서 멈칫했습니까?"},
+  {id:"desk",t:"성경책과 가이드북을 함께 펴 놓고 쓰기에 불편한 점이 있었습니까?",k:"ch",o:["있었다","없었다"],m:"어떤 점이었습니까?"}]},
+ {h:"오늘의 흐름",n:"1",s:"읽기 전",q:[
+  {id:"flow",t:"오늘의 흐름을 먼저 읽으니 본문의 배경과 장면 차례가 잡혔습니까?",k:"yn"},
+  {id:"flowq",t:"오늘의 흐름 끝의 '따라가 보세요' 물음이 읽을 때 무엇을 볼지 알려 주었습니까?",k:"yn",m:"답을 미리 알려 주는 것처럼 느껴진 날이 있으면 적어 주세요."},
+  {id:"word",t:"말뜻 풀이가 도움이 되었습니까?",k:"yn",m:"더 풀어 주면 좋겠던 낱말이 있었습니까?"}]},
+ {h:"성경 읽기",n:"2",s:"장면 단추 · 표시 · 마음에 남은 말씀",q:[
+  {id:"scene",t:"장면 단추를 보고 오늘 본문이 몇 장면으로 나뉘는지 알 수 있었습니까?",k:"yn"},
+  {id:"mark",t:"표시하라는 곳(동그라미, 물결 밑줄, 형광펜 같은 것)을 성경에서 찾아 표시할 수 있었습니까?",k:"yn",m:"찾기 어려웠던 날이 있으면 적어 주세요."},
+  {id:"rep",t:"색을 채운 기호(대표 표시)에서 오늘 묵상이 시작된다는 것을 알았습니까?",k:"yn"},
+  {id:"verse",t:"마음에 남은 말씀과 그 이유를 읽은 바로 뒤에 적을 수 있었습니까?",k:"yn"}]},
+ {h:"눈여겨볼 것",n:"3",s:"읽은 뒤 · 성경 전체로",q:[
+  {id:"check",t:"✓가 붙은 풀이로 내가 표시한 곳을 확인할 수 있었습니까?",k:"yn"},
+  {id:"look",t:"눈여겨볼 것을 읽고 본문에서 새로 보인 것이 있었습니까?",k:"yn"},
+  {id:"map",t:"지도나 그림이 본문을 이해하는 데 도움이 되었습니까?",k:"yn"},
+  {id:"christ",t:"성경 전체로(인용, 약속, 주제, 모형, 성취)를 읽고 오늘 본문이 성경의 다른 곳과 어떻게 이어지는지 알 수 있었습니까?",k:"yn"}]},
+ {h:"나의 묵상",n:"4",s:"손으로 쓰는 자리",q:[
+  {sub:"1",sh:"본문 관찰 (찾기와 잇기)"},
+  {id:"find",t:"찾기: 답을 그 절에서 바로 찾을 수 있었습니까?",k:"yn"},
+  {id:"link",t:"잇기: 앞뒤 장면을 이어 생각하는 물음이 무엇을 묻는지 알 수 있었습니까?",k:"yn"},
+  {id:"link2",t:"잇기에서 오래 걸리거나 막힌 날이 있었습니까?",k:"ch",o:["있었다","없었다"],m:"어느 날이었습니까?"},
+  {sub:"2",sh:"하나님의 성품"},
+  {id:"god1",t:"무엇을 써야 할지 알 수 있었습니까?",k:"yn"},
+  {id:"god2",t:"써 보면서 하나님에 대해 새로 알게 된 것이 있었습니까?",k:"yn"},
+  {sub:"3",sh:"적용"},
+  {id:"app1",t:"굵은 물음이 이번 주의 내 일이나 곁의 사람 하나를 고르게 해 주었습니까?",k:"yn",m:"너무 크거나 막연했던 날은 언제였습니까?"},
+  {id:"app3",t:"→ 뒤의 이어 묻기가 할 일을 구체적으로 정하는 데 도움이 되었습니까?",k:"yn"},
+  {id:"app2",t:"적용한 것을 실제로 해 본 일이 있습니까?",k:"yn"},
+  {sub:"4",sh:"오늘의 기도"},
+  {id:"pray",t:"기도를 직접 써 보셨습니까?",k:"yn",m:"쓰기 어려웠다면 무엇 때문이었습니까?"}]},
+ {h:"쓴 뒤에 읽기",n:"5",s:"해설과 기도",q:[
+  {id:"when",t:"해설을 언제 읽으셨습니까?",k:"ch",o:["다 쓴 뒤에","쓰는 중간에","쓰기 전에","읽지 않을 때가 많았다"]},
+  {id:"cmp",t:"내가 쓴 묵상과 해설을 비교하며 새로 알게 된 것이 있었습니까?",k:"yn"},
+  {id:"hard",t:"해설이 어렵거나 길게 느껴진 날이 있었습니까?",k:"ch",o:["있었다","없었다"],m:"어느 날이었습니까?"}]},
+ {h:"주일 소그룹",n:"",s:"모임을 해 본 분만",q:[
+  {id:"grp",t:"주일 소그룹에서 이 가이드북으로 모임을 해 보셨습니까?",k:"ch",o:["인도자로","목원으로","해 보지 않았다"]},
+  {id:"grp2",t:"함께 읽고, 각자 쓰고, 나누는 흐름이 나눔에도 도움이 되었습니까?",k:"yn",m:"나눔이 어려웠다면 어느 칸에서였습니까?"},
+  {id:"grp3",t:"(인도자) 주일 지면의 QR로 여는 인도자 화면이 모임을 이끄는 데 도움이 되었습니까?",k:"yn",m:"화면에서 불편했던 점을 적어 주세요."}]},
+ {h:"부록",n:"",s:"대림절과 송구영신 묵상",q:[
+  {id:"sera",t:"부록의 대림절과 송구영신 묵상이 절기를 보내는 데 도움이 되었습니까?",k:"yn",m:"좋았던 회차나 어려웠던 회차가 있으면 적어 주세요."}]},
+ {h:"종이책",n:"",q:[
+  {id:"font",t:"글자 크기와 줄 간격은 읽기 편했습니까?",k:"yn"},
+  {id:"lines",t:"쓰는 줄은 넉넉했습니까?",k:"yn",m:"모자라거나 남았던 칸은 어디였습니까?"},
+  {id:"paper",t:"종이에 펜으로 쓰기 좋았습니까? (번짐, 뒷면 비침)",k:"yn"}]},
+ {h:"전체",n:"",q:[
+  {id:"mix",t:"통독(하루 여러 장)과 묵상을 한 책에서 함께 하는 것이 어떻게 느껴졌습니까?",k:"ch",o:["알맞았다","분량이 많아 묵상에 집중하기 어려웠다","묵상을 더 깊게 하고 싶었다"],m:"덧붙일 말이 있으면 적어 주세요."},
+  {id:"best",t:"가장 좋았던 하루와 그 까닭은 무엇입니까?",k:"tx"},
+  {id:"worst",t:"가장 힘들었던 하루와 그 까닭은 무엇입니까?",k:"tx"},
+  {id:"one",t:"한 가지만 바꾼다면 무엇을 바꾸겠습니까?",k:"tx"},
+  {id:"rec",t:"다른 성도에게 권하고 싶은 마음은 어느 정도입니까?",k:"sc"},
+  {id:"etc",t:"그 밖에 나누고 싶은 이야기가 있으면 적어 주세요.",k:"tx"}]}
+];
+/* 11-23 첫 점검표(v:1) — 결과 보기에서만 씀 */
+const S1=[
  {h:"하루를 쓰는 흐름",n:"",q:[
   {id:"time",t:"하루치(성경 읽기와 쓰기)에 몇 분쯤 걸렸습니까?",k:"ch",o:["20분 안쪽","20–40분","40–60분","1시간 넘게"]},
   {id:"order",t:"가이드북의 다섯 단계(① 읽기 전 → ② 성경 읽기 → ③ 읽은 뒤 → ④ 나의 묵상 → ⑤ 쓴 뒤에 읽기)를 차례대로 따라가기가 자연스러웠습니까?",k:"yn",m:"어디에서 멈칫했습니까?"},
@@ -110,7 +167,7 @@ const S=[
 const QS=S.flatMap(s=>s.q.filter(q=>q.id));
 const $=s=>document.querySelector(s), app=$("#app");
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const DK="cbsr-check26-draft", SK="cbsr-check26-sent";
+const DK="cbsr-check26b-draft", SK="cbsr-check26b-sent";
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 let A=ls.get(DK)||{name:"",a:{}};
 let fbReady=null;
@@ -128,8 +185,8 @@ function qHtml(q){ const v=A.a[q.id]||{}; let h=`<div class="q" data-id="${q.id}
   else h+=`<textarea data-m placeholder="날짜와 함께 적어 주시면 더 좋습니다">${esc(v.m||"")}</textarea>`;
   return h+`</div>`; }
 function form(){
-  app.innerHTML=`<div class="top"><div class="k">2026 이야기통독 가이드북 체험판</div><h1>체험 점검표</h1><p>가이드북으로 하루하루 묵상하며 느낀 점을 나눠 주세요. 나눠 주신 이야기는 2027 가이드북을 만드는 데 그대로 쓰입니다.</p></div>
-  <div class="how"><ul><li>덧붙일 말에는 <b>날짜</b>를 함께 적어 주세요. 예) 11/18 질문이 무엇을 묻는지 바로 알기 어려웠습니다.</li><li><b>좋았던 점</b>도 꼭 적어 주세요. 다음 판에서 지킬 것이 됩니다.</li><li>해당되는 항목만 골라 답하시면 됩니다. 적던 내용은 이 휴대폰에 남아 있어서 나중에 이어 쓸 수 있습니다.</li></ul></div>
+  app.innerHTML=`<div class="top"><div class="k">2026 이야기통독 가이드북 12월 체험판</div><h1>체험 점검표</h1><p>가이드북으로 하루하루 묵상하며 느낀 점을 나눠 주세요. 나눠 주신 이야기는 2027 가이드북을 만드는 데 그대로 쓰입니다.</p></div>
+  <div class="how"><ul><li>덧붙일 말에는 <b>날짜</b>를 함께 적어 주세요. 예) 12/8 잇기 물음이 무엇을 묻는지 바로 알기 어려웠습니다.</li><li><b>좋았던 점</b>도 꼭 적어 주세요. 다음 판에서 지킬 것이 됩니다.</li><li>해당되는 항목만 골라 답하시면 됩니다. 적던 내용은 이 휴대폰에 남아 있어서 나중에 이어 쓸 수 있습니다.</li></ul></div>
   <div class="field"><label for="nm">이름</label><input type="text" id="nm" maxlength="30" placeholder="이름 또는 별명" value="${esc(A.name)}"></div>
   ${S.map(s=>`<div class="sec"><h2>${s.n?`<span class="n">${s.n}</span>`:`<span class="n d"></span>`}${esc(s.h)}${s.s?`<small>${esc(s.s)}</small>`:""}</h2>${s.q.map(q=>q.sub?`<div class="sub"><i>${q.sub}</i>${esc(q.sh)}</div>`:qHtml(q)).join("")}</div>`).join("")}
   <div class="err" id="err"></div>
@@ -150,7 +207,7 @@ async function send(){ const err=$("#err"), b=$("#send"); err.textContent="";
   if(!filled()){ err.textContent="한 가지 이상 답해 주세요."; return; }
   b.disabled=true; b.textContent="보내는 중…";
   try{ const db=await fb(); const clean={}; for(const q of QS){ const v=A.a[q.id]; if(!v) continue; const o={}; if(v.c) o.c=String(v.c).slice(0,40); if(v.m&&v.m.trim()) o.m=v.m.trim().slice(0,2000); if(o.c||o.m) clean[q.id]=o; }
-    await Promise.race([db.collection("trialcheck").add({name:String(A.name||"").trim().slice(0,30),a:JSON.stringify(clean),v:1,at:firebase.firestore.FieldValue.serverTimestamp()}),
+    await Promise.race([db.collection("trialcheck").add({name:String(A.name||"").trim().slice(0,30),a:JSON.stringify(clean),v:2,at:firebase.firestore.FieldValue.serverTimestamp()}),
       new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),20000))]);
     ls.set(SK,Date.now()); ls.del(DK); A={name:A.name,a:{}};
     app.innerHTML=`<div class="done"><span class="ic">✓</span><h2>보내 주셔서 감사합니다</h2><p>나눠 주신 이야기는 2027 가이드북을 만드는 데 그대로 쓰겠습니다.<br>체험하며 더 생각나는 것이 있으면 다시 보내 주세요.</p><div class="chips" style="justify-content:center;margin-top:22px"><button type="button" onclick="form()">다시 쓰기</button></div></div>`;
@@ -166,14 +223,17 @@ function admin(){
     try{ const cfg=window.CBSR_FIREBASE_CONFIG; if(!firebase.apps.length) firebase.initializeApp(cfg);
       await firebase.auth().signInWithEmailAndPassword(window.CBSR_ADMIN_EMAIL,$("#pw").value);
       const snap=await firebase.firestore().collection("trialcheck").orderBy("at","desc").get();
-      const R=snap.docs.map(d=>{const x=d.data(); let a={}; try{a=JSON.parse(x.a||"{}")}catch(e){} return {id:d.id,name:x.name||"(이름 없음)",at:x.at&&x.at.toDate?x.at.toDate():null,a};});
+      const R=snap.docs.map(d=>{const x=d.data(); let a={}; try{a=JSON.parse(x.a||"{}")}catch(e){} return {id:d.id,v:x.v||1,name:x.name||"(이름 없음)",at:x.at&&x.at.toDate?x.at.toDate():null,a};});
       show(R);
     }catch(e){ console.warn(e); err.textContent=/permission/i.test(e.code||"")?"읽을 권한이 없습니다. 서버 규칙(firestore.rules)이 올라갔는지 확인해 주세요.":/password|credential|user/i.test(e.code||"")?"비밀번호가 맞지 않습니다.":"불러오지 못했습니다: "+(e.code||e.message); } };
 }
 function fmt(d){ return d?`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`:""; }
-function show(R){ const out=$("#out");
+function show(RA){ const out=$("#out"); out.innerHTML=`<div class="tools"><button id="vb2" class="on">12월 체험판 점검표</button><button id="vb1">11월 첫 점검표</button></div><div id="out2"></div>`;
+  const pick=v=>{ $("#vb2").classList.toggle("on",v===2); $("#vb1").classList.toggle("on",v===1); show1(RA.filter(r=>(r.v||1)===v),v===2?S:S1,v===2?"체험판_점검표_12월_답.csv":"체험판_점검표_답.csv"); };
+  $("#vb2").onclick=()=>pick(2); $("#vb1").onclick=()=>pick(1); pick(2); }
+function show1(R,SS,fname){ const out=$("#out2"), QS=SS.flatMap(s=>s.q.filter(q=>q.id));
   let h=`<div class="tools"><button id="csv">표 파일로 받기(CSV)</button><span style="align-self:center;font-size:14px;color:var(--sub)">받은 답 ${R.length}개 · 보낸 사람: ${esc([...new Set(R.map(r=>r.name))].join(", "))}</span></div>`;
-  for(const s of S){ h+=`<div class="sec"><h2>${s.n?`<span class="n">${s.n}</span>`:`<span class="n d"></span>`}${esc(s.h)}</h2></div>`;
+  for(const s of SS){ h+=`<div class="sec"><h2>${s.n?`<span class="n">${s.n}</span>`:`<span class="n d"></span>`}${esc(s.h)}</h2></div>`;
     for(const q of s.q){ if(!q.id) continue; const cnt={}; const mm=[];
       R.forEach(r=>{const v=r.a[q.id]; if(!v) return; if(v.c) cnt[v.c]=(cnt[v.c]||0)+1; if(v.m) mm.push({n:r.name,m:v.m});});
       const opts=q.k==="yn"?YN:q.k==="ch"?q.o:q.k==="sc"?["1","2","3","4","5"]:[];
@@ -182,7 +242,7 @@ function show(R){ const out=$("#out");
   $("#csv").onclick=()=>{ const head=["보낸 때","이름",...QS.flatMap(q=>q.k==="tx"?[q.t]:[q.t,q.t+" (덧붙임)"])];
     const rows=R.map(r=>[fmt(r.at),r.name,...QS.flatMap(q=>{const v=r.a[q.id]||{}; return q.k==="tx"?[v.m||""]:[v.c||"",v.m||""];})]);
     const c=s=>`"${String(s).replace(/"/g,'""')}"`; const csv="﻿"+[head,...rows].map(r=>r.map(c).join(",")).join("\r\n");
-    const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"})); a.download="체험판_점검표_답.csv"; a.click(); };
+    const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"})); a.download=fname; a.click(); };
 }
 if(new URLSearchParams(location.search).has("admin")) admin(); else form();
 </script>
