@@ -1534,7 +1534,9 @@ function drawRaw(html){
 }
 function flip(dir){
   if(ANIM) return; const k=VI+dir; if(k<0||k>=VIEWS.length) return;
-  const s=curScale(); const from=viewHTML(VIEWS[VI]), to=viewHTML(VIEWS[k]);
+  /* 12-09: 넘기는 동안에도 맞춤(그림 칸 줄이기, 넘치는 칸 빼기)을 마친 쪽을 보여 줌 — 맞추기 전 모습이 비쳤다가 바뀌던 것 */
+  const fitted=h=>{ const pr=document.createElement('div'); pr.style.cssText='position:absolute;left:-9999px;top:0'; document.body.appendChild(pr); pr.innerHTML=h; try{ tighten(pr); matchMedia(pr,1); post27(pr,1); }catch(e){} const o=pr.innerHTML; pr.remove(); return o; };
+  const s=curScale(); const from=fitted(viewHTML(VIEWS[VI])), to=fitted(viewHTML(VIEWS[k]));
   const fL=halfOf(from,0), fR=halfOf(from,1), tL=halfOf(to,0), tR=halfOf(to,1);
   const face=dir>0?fR:fL, back=dir>0?tL:tR;
   if(!face||!back){ showView(k); return }
