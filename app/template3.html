@@ -10060,6 +10060,8 @@ function pcDays(){ const t0=today0(), M=new Map();
   for(let nn=1;nn<=TOTAL_DAYS;nn++){ const w=Math.floor((nn-1)/7)+1, d=(nn-1)%7; if(!PLAN.plan[w-1]) break; const p=dayPlan(w,d); if((!p)) continue; 
     const dt=dateOf(w,d), dd=dayDiff(t0,dt), done=(!!mem.done[keyOf(w,d)]);
     M.set(`${dt.getFullYear()}-${dt.getMonth()}-${dt.getDate()}`,{w,d,p,dt,st:done?"on":dd===0?"me":dd<0?"miss":"fut",me:dd===0}); }
+  /* 12-10 목사님: 2026년에도 2027 통독표로 넘어가 볼 수 있게 — 날을 누르면 그날을 미리 보기로 엶(기록은 따로) */
+  if(ED===2026&&typeof P27!=="undefined") for(const x of P27){ const dt=new Date(2027,0,1+x.gi); const k=`${dt.getFullYear()}-${dt.getMonth()}-${dt.getDate()}`; if(!M.has(k)) M.set(k,{w:0,d:0,p:x,dt,st:"fut",me:false,y27:`2027-${String(dt.getMonth()+1).padStart(2,"0")}-${String(dt.getDate()).padStart(2,"0")}`}); }
   return M; }
 function pcShort(p){ const C=(p&&p.ch)||[]; if(!C.length) return ""; const a=C[0], z=C[C.length-1], A=PLAN.abbr[a[0]-1]; return a[0]===z[0]?(a[1]===z[1]?`${A}${a[1]}`:`${A}${a[1]}–${z[1]}`):`${A}${a[1]}…`; }
 /* 11-24 목사님: 사서에게 받는 통독표와 날짜를 눌러 나오는 통독표가 같도록, 달력 자료를 여기 한곳에서 만듭니다 */
@@ -10068,15 +10070,15 @@ function pcData(M){ const D=pcDays(), keys=[...D.values()]; if(!keys.length) ret
   if(!M||!months.includes(M)) M=months.includes(nowK)?nowK:(view&&view.w?(()=>{ const dt=dateOf(view.w,view.d||0); return `${dt.getFullYear()}-${dt.getMonth()}`; })():months[0]); if(!months.includes(M)) M=months[0];
   const [Y,Mo]=M.split("-").map(Number), mi=months.indexOf(M), first=new Date(Y,Mo,1), nd=new Date(Y,Mo+1,0).getDate(), days=[]; let n=0, r=0;
   for(let dd=1;dd<=nd;dd++){ const x=D.get(`${Y}-${Mo}-${dd}`); if(!x){ days.push(null); continue; } { n++; if(x.st==="on") r++; }
-    days.push({w:x.w,d:x.d,st:x.st,me:x.me,lab:pcShort(x.p),full:(x.p.label+(x.p.topic?` · ${x.p.topic}`:""))}); }
+    days.push({w:x.w,d:x.d,y27:x.y27,st:x.st,me:x.me,lab:pcShort(x.p),full:(x.p.label+(x.p.topic?` · ${x.p.topic}`:""))}); }
   return {M,Y,Mo,mi,months,lead:first.getDay(),nd,days,n,r,nowK,hasNow:months.includes(nowK)}; }
 function pcHTML(){ const P=pcData(PCM); if(!P) return `<p class="lead">통독표가 없습니다.</p>`; PCM=P.M;
   const {Y,Mo,mi,months,nd,n,r,nowK}=P; let cells="";
   for(let i=0;i<P.lead;i++) cells+=`<span class="pcc pce"></span>`;
   for(let dd=1;dd<=nd;dd++){ const x=P.days[dd-1]; if(!x){ cells+=`<span class="pcc pcn"><b>${dd}</b></span>`; continue; }
-    cells+=`<button class="pcc ${x.st}${""}${x.me?" today":""}" data-pcgo="${x.w}-${x.d}" aria-label="${Mo+1}월 ${dd}일 ${esc(x.full)}${x.st==="on"?", 읽음":x.st==="miss"?", 안 읽음":x.me?", 오늘":""}"><b>${dd}</b><small>${esc(x.lab)}</small></button>`; }
+    cells+=`<button class="pcc ${x.st}${""}${x.me?" today":""}" ${x.y27?`data-pc27="${x.y27}"`:`data-pcgo="${x.w}-${x.d}"`} aria-label="${Mo+1}월 ${dd}일 ${esc(x.full)}${x.st==="on"?", 읽음":x.st==="miss"?", 안 읽음":x.me?", 오늘":""}"><b>${dd}</b><small>${esc(x.lab)}</small></button>`; }
   { const used=P.lead+nd; for(let i=used;i<42;i++) cells+=`<span class="pcc pce"></span>`; } /* 11/3: 어느 달이든 6줄 — 달을 넘겨도 높이가 같게 */
-  return `<div class="pchd"><button class="pcnav" data-pcm="${mi-1}"${mi>0?"":" disabled"} aria-label="이전 달">‹</button><b>${Y}년 ${Mo+1}월</b><span>${r}/${n}일 읽음</span><button class="pcnav" data-pcm="${mi+1}"${mi<months.length-1?"":" disabled"} aria-label="다음 달">›</button></div>
+  return `<div class="pchd">${mi===0&&ED===2027&&NOWOFF&&new Date()<new Date(2027,0,1)?`<button class="pcnav" data-pcback="1" aria-label="2026년으로">‹</button>`:`<button class="pcnav" data-pcm="${mi-1}"${mi>0?"":" disabled"} aria-label="이전 달">‹</button>`}<b>${Y}년 ${Mo+1}월</b><span>${r}/${n}일 읽음</span><button class="pcnav" data-pcm="${mi+1}"${mi<months.length-1?"":" disabled"} aria-label="다음 달">›</button></div>
     <div class="pcw">${["주일","월","화","수","목","금","토"].map(t=>`<span>${t}</span>`).join("")}</div><div class="pcg">${cells}</div>
     <p class="pclg"><i class="on"></i>읽음 <i class="me"></i>오늘 <i class="miss"></i>안 읽은 지난 날${PCM!==nowK&&months.includes(nowK)?` <button class="pcnow" data-pcnow="1">이번 달 ›</button>`:""}</p>`; }
 function pcSearchHTML(){ return `<div class="chfind"><input id="chFind" type="search" placeholder="${"장이나 제목으로 찾기 (예: 창 12, 바벨탑)"}" enterkeyhint="search" autocomplete="off"><button class="btn small" id="chGo">찾기</button></div><p class="lead" id="chMsg" role="status"></p>`; }
@@ -10089,6 +10091,8 @@ function pcBind(root,onGo){ const box=root.querySelector("#pcBox"); if(!box) ret
     g.addEventListener("touchend",e=>{ if(sx==null) return; const t=e.changedTouches[0], dx=t.clientX-sx, dy=t.clientY-sy; sx=null; if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.3) return;
       const nb=box.querySelectorAll(".pchd .pcnav")[dx<0?1:0]; if(nb&&!nb.disabled){ window.__pcDir=dx<0?1:-1; nb.click(); } },{passive:true}); } }
   box.querySelectorAll("[data-pcgo]").forEach(b=>b.onclick=()=>{ const [w,d]=b.dataset.pcgo.split("-").map(Number); onGo(w,d); });
+  box.querySelectorAll("[data-pcback]").forEach(b=>b.onclick=()=>{ location.href=location.pathname+"?now=0"; });
+  box.querySelectorAll("[data-pc27]").forEach(b=>b.onclick=()=>{ location.href=location.pathname+"?now="+b.dataset.pc27; });
   const fi=root.querySelector("#chFind"), cg=root.querySelector("#chGo"); if(fi&&cg&&!fi._b){ fi._b=1; const go2=()=>{ const r=findChapter(fi.value), msg=root.querySelector("#chMsg");
       if(!r){ msg.textContent="찾지 못했습니다. 책 이름과 장 번호(예: 마 5)나 제목의 한 낱말(예: 바벨탑)을 적어 주세요."; return; }
       if(!r.day){ msg.textContent=`${r.label}은(는) 이 통독표에 없습니다.`; return; } onGo(r.day[0],r.day[1]); };
