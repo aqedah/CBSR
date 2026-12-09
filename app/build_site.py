@@ -276,7 +276,7 @@ data+='const GQT26='+J(_GQT26)+';\n'
 data+='const SUNQ='+J(json.load(open('site_src/sunday_qt.json')))+';\n'
 
 # 11-20 소그룹 인도자(목사님 시안 승인): 날마다 인도자 화면이 쓰는 가이드북 칸 + 주일 인도자 전용 칸(qt.ldr)
-def _ldrd(Q):
+def _ldrd(Q,y27=False):
     import re as _r
     def pl(x): return _r.sub(r'\{번호 ([^}]*)\}',lambda m:m.group(1),_r.sub(r'\{(동그라미|형광펜|물결 밑줄|빗금 형광펜|네모|괄호)\}',r'\1',str(x or ''))).replace('**','')
     out={}
@@ -292,7 +292,10 @@ def _ldrd(Q):
         ctr=v.get('god','') or ''
         if not ctr:
             ss=[t for t in _r.split(r'(?<=[.])\s+',str(v.get('note',''))) if t.startswith('하나님은')]; ctr=ss[-1] if ss else ''
-        d={'f':g.get('today',''),'r':rep,'q':o.get('q',''),'a':v.get('apply',''),'p':v.get('pray',''),'c':ctr}
+        oq=o.get('q','')
+        if y27 and v27.get('find'):  # 12-09: 2027 새 틀은 찾기·잇기가 본문 관찰 질문(obs.q는 질문 앞 사실 설명일 뿐)
+            oq=' '.join(x for x in [str(v27.get('find','')).strip(), str(v27.get('link','')).strip()] if x)
+        d={'f':g.get('today',''),'r':rep,'q':oq,'a':v.get('apply',''),'p':v.get('pray',''),'c':ctr}
         if (v27.get('god') or ['',''])[1]: d['g']=v27['god']
         if v27.get('scenes'): d['s']=v27['scenes']  # 11-20 인도자 화면 '읽을 차례'의 단락 이름
         if isinstance(v.get('ldr'),dict): d['l']=v['ldr']
@@ -300,7 +303,7 @@ def _ldrd(Q):
         if isinstance(v.get('hymn'),dict) and v['hymn'].get('no'): d['h']=v['hymn']  # 11-21 인도자 화면 찬송 = 가이드북 그날 찬송  # 11-21 인도자 '이번 주 읽은 곳'은 가이드북 소제목 먼저
         out[int(n)]=d
     return out
-data+='const LDRD27='+J(_ldrd(_GQ))+';\nconst LDRD26='+J(_ldrd(_TQ))+';\n'
+data+='const LDRD27='+J(_ldrd(_GQ,True))+';\nconst LDRD26='+J(_ldrd(_TQ))+';\n'
 # 11-12: 원고 성구 약칭이 빠진 곳이 있으면 알림(다른 저장으로 덮였을 때)
 try:
     import subprocess as _sp
