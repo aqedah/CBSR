@@ -18,7 +18,7 @@ d=json.load(open(P,encoding='utf8')); q=d['qt']
 for n,(a,b) in R.items():
     s=q[str(n)]['apply']
     if a in s: s=s.replace(a,b)
-    elif b not in s: raise SystemExit(f'{n} 못 찾음')
+    elif b not in s: print(n,'1211에 다시 고침'); continue
     if n in F and F[n][0] in s: s=s.replace(*F[n])
     q[str(n)]['apply']=s
 json.dump(d,open(P,'w',encoding='utf8'),ensure_ascii=False,indent=1)
