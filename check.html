@@ -162,7 +162,9 @@ function fb(){ if(fbReady) return fbReady;
   fbReady=(async()=>{ const cfg=window.CBSR_FIREBASE_CONFIG; if(!cfg||!window.firebase) throw new Error("서버에 닿지 않습니다.");
     if(!firebase.apps.length) firebase.initializeApp(cfg);
     const auth=firebase.auth(); if(!auth.currentUser) await new Promise((res,rej)=>{const off=auth.onAuthStateChanged(u=>{if(u){off();res();}}); auth.signInAnonymously().catch(rej);});
-    return firebase.firestore(); })(); return fbReady; }
+    return firebase.firestore(); })();
+  /* 12-11: 처음 보낼 때 망이 잠깐 끊겨 실패하면 그 실패를 붙들고 있어서, 다시 눌러도 새로 고치기 전까지 계속 실패했음. 실패하면 비워서 다시 누를 때 새로 시도 */
+  fbReady.catch(()=>{ fbReady=null; }); return fbReady; }
 
 /* ── 답하기 ── */
 function qHtml(q){ const v=A.a[q.id]||{}; let h=`<div class="q" data-id="${q.id}"><div class="t">${esc(q.t)}</div>`;
@@ -215,7 +217,9 @@ function admin(){
     }catch(e){ console.warn(e); err.textContent=/permission/i.test(e.code||"")?"읽을 권한이 없습니다. 서버 규칙(firestore.rules)이 올라갔는지 확인해 주세요.":/password|credential|user/i.test(e.code||"")?"비밀번호가 맞지 않습니다.":"불러오지 못했습니다: "+(e.code||e.message); } };
 }
 function fmt(d){ return d?`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`:""; }
-function show(RA){ const out=$("#out"); out.innerHTML=`<div class="tools"><button id="vb2" class="on">12월 체험판 점검표</button><button id="vb1">11월 첫 점검표</button></div><div id="out2"></div>`;
+function show(RA){ const out=$("#out"); const nv=v=>RA.filter(r=>(r.v||1)===v).length;
+  /* 12-11: 다른 점검표 쪽에 들어온 답을 놓치지 않게 단추에 받은 수를 적음 */
+  out.innerHTML=`<div class="tools"><button id="vb2" class="on">12월 체험판 점검표 (${nv(2)})</button><button id="vb1">11월 첫 점검표 (${nv(1)})</button></div><div id="out2"></div>`;
   const pick=v=>{ $("#vb2").classList.toggle("on",v===2); $("#vb1").classList.toggle("on",v===1); show1(RA.filter(r=>(r.v||1)===v),v===2?S:S1,v===2?"체험판_점검표_12월_답.csv":"체험판_점검표_답.csv"); };
   $("#vb2").onclick=()=>pick(2); $("#vb1").onclick=()=>pick(1); pick(2); }
 function show1(R,SS,fname){ const out=$("#out2"), QS=SS.flatMap(s=>s.q.filter(q=>q.id));
