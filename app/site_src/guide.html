@@ -292,6 +292,7 @@ dialog .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
 .pg .after .h .stuck{float:right;font-weight:400;font-size:7.6pt;color:#8a8a8a;margin-top:.6mm}
 .pg .after p{font-size:9.2pt;line-height:1.36;margin:0 0 0.5mm;text-align:justify;color:#111} .pg .after p .k{font-family:"Noto Sans KR","Noto Sans CJK KR",sans-serif;font-weight:700;color:var(--main);margin-right:0.8mm}
 .pg .after p b{font-family:"Noto Sans KR","Noto Sans CJK KR",sans-serif}
+.pg .after p .pi{display:inline-block;width:1em} /* 12-11 목사님: 해설이 사실상 두 문단인 날은 원고에 줄바꿈을 넣고, 둘째 문단은 새 줄에서 한 글자 들여 시작 */
 .pg .q{font-size:9.8pt;line-height:1.4;margin:0 0 0.6mm;color:#222;text-align:justify}
 .pg .rd{font-size:9.2pt;line-height:1.36;margin:0 0 0.6mm;color:#222;text-align:justify}
 .pg .q.stp{margin:0}
@@ -937,7 +938,7 @@ ${v.obs2?`<p class="lab sans"><span class="st">1</span>본문 관찰<span class=
 <p class="lab sans"><span class="st">3</span>적용</p><p class="q" data-f="apply">${t27(qt.apply)}</p>${ln(3)}
 <p class="lab sans"><span class="st">4</span>오늘의 기도</p>${ln(2)}
 <div class="after"><p class="h sans"><span class="n">5</span>쓴 뒤에 읽기 — 해설과 기도<span class="stuck">해설은 정답이 아닙니다. 내 묵상과 비교해 보세요</span></p>
-<p data-f="note"><span class="k">해설</span>${t27(qt.note)}</p>
+<p data-f="note"><span class="k">해설</span>${t27(qt.note).replace(/\s*\n+\s*/g,'<br><i class="pi"></i>')}</p>
 <p data-f="pray"><span class="k">기도</span>${t27(qt.pray)}</p></div>
 <div class="pn">${pageNo(p)+1}</div>
 </div>` }
