@@ -586,7 +586,8 @@ A′|26장|언덕에서. &quot;여호와의 기름 부음 받은 자&quot;(26:9)
       <div class="row3"><span class="small">설명</span><input type="text" id="m_cap" placeholder="엔게디(24장) · 갈멜(25장) · 하길라 산(26장)"></div>
       <label class="f"><span class="k"><b>그림 (지도 없는 날만)</b> 그림 번호</span><input type="text" id="p_id" placeholder="예: g12_01 — 앱 그림 라이브러리 번호"></label>
       <label class="f"><span class="k">그림 설명 한 줄</span><input type="text" id="p_cap" placeholder="예: 빛이 드는 동산과 강"></label>
-      <div class="hint">지도가 있으면 지도가 우선이고 그림은 쓰이지 않습니다. 지도 자리에 단색으로 들어갑니다.</div>
+      <label class="f"><span class="k">그림에서 보일 자리 (가로)</span><input type="text" id="p_x" placeholder="비우면 가운데. 0 왼쪽 끝 · 50 가운데 · 100 오른쪽 끝"></label>
+      <div class="hint">지도가 있으면 지도가 우선이고 그림은 쓰이지 않습니다. 지도 자리에 단색으로 들어갑니다. 그림 칸이 좁아 사람이 잘리면 ‘보일 자리’에 숫자를 적어 옮깁니다.</div>
       <label class="f"><span class="k"><b>성경 전체로</b> — 구약↔신약 반향 <span class="cnt" data-for="christ"></span></span><textarea id="christ" rows="2" data-max="200" placeholder="종류(인용·약속·주제·모형·흐름) 절 — &quot;인용문&quot;. 왜 가져오는지 한두 문장."></textarea></label>
       <div class="hint">앱의 ‘성경 전체로’와 같은 자리. 본문이 실제로 인용되거나 되풀이되는 곳만, 왜 가져오는지(의미)를 씁니다. 상자·지도 아래에 인쇄.</div>
     </fieldset>
@@ -702,7 +703,7 @@ function readForm(){
   qt.obs.pair=$('pair').value.split('\n').map(s=>s.trim()).filter(Boolean).map(s=>{const m=s.match(/^(\S+\s(?:수사적 질문|말씀 공식|언약 공식|\S+))\s+(.*)$/);return m?[m[1],m[2]]:['',s]});
   qt.apply=$('apply').value.trim(); qt.note=$('note').value.trim(); qt.pray=$('pray').value.trim(); qt.obs.christ=$('christ').value.trim(); const at=$('attr').value.trim(); if(at) qt.attr=at;
   const g=$('god').value.trim(); if(g) qt.god=g;
-  const pi=$('p_id').value.trim(); if(pi) qt.img={id:pi,cap:$('p_cap').value.trim()};
+  const pi=$('p_id').value.trim(); if(pi){ qt.img={id:pi,cap:$('p_cap').value.trim()}; const px=$('p_x').value.trim(); if(px!==''&&!isNaN(+px)&&+px!==50) qt.img.x=Math.max(0,Math.min(100,+px)); }
   const sk=$('stxk').value.trim(); const sb=$('stx').value.trim();
   qt.stx=(sk||sb)?{kind:sk,rows:sb.split('\n').map(x=>x.trim()).filter(Boolean).map(x=>x.split(/(?<!\|)\|(?!\|)/).map(y=>y.trim()))}:null;
   if(document.body.classList.contains('m27')){ qt.v27=rd27(); qt.guide.find=[...new Set(qt.v27.marks.map(m=>m.tool))].join(' '); qt.obs.pair=qt.v27.looks.map(x=>[x.tool,x.text]); const gs=String(qt.note).split(/(?<=[.])\s+/).filter(x=>/^하나님은/.test(x)); if(gs.length) qt.god=gs[gs.length-1]; else delete qt.god; }
@@ -719,7 +720,7 @@ function fillForm(qt){
   $('sub').value=qt.sub||''; $('today').value=qt.guide.today||''; $('find').value=qt.guide.find||''; $('word').value=qt.guide.word||'';
   $('q').value=qt.obs.q||''; [1,2,3].forEach(i=>{const l=(qt.obs.look||[])[i-1]||['',''];$('r'+i).value=l[0]||'';$('t'+i).value=l[1]||''});
   $('pair').value=(qt.obs.pair||[]).map(x=>(x[0]+' '+x[1]).trim()).join('\n');
-  $('apply').value=qt.apply||''; $('note').value=qt.note||''; $('pray').value=qt.pray||''; $('christ').value=(qt.obs&&qt.obs.christ)||''; $('attr').value=qt.attr||''; $('god').value=qt.god||''; $('p_id').value=(qt.img&&qt.img.id)||''; $('p_cap').value=(qt.img&&qt.img.cap)||'';
+  $('apply').value=qt.apply||''; $('note').value=qt.note||''; $('pray').value=qt.pray||''; $('christ').value=(qt.obs&&qt.obs.christ)||''; $('attr').value=qt.attr||''; $('god').value=qt.god||''; $('p_id').value=(qt.img&&qt.img.id)||''; $('p_cap').value=(qt.img&&qt.img.cap)||''; $('p_x').value=(qt.img&&qt.img.x!=null)?qt.img.x:'';
   const sx=qt.stx||{}; $('stxk').value=sx.kind||''; $('stx').value=(sx.rows||[]).map(r=>r.join('|')).join('\n');
   const m=qt.map||{}; $('m_emph').value=m.emph||''; $('m_show').value=m.show||''; $('m_route').value=m.route||''; $('m_route2').value=m.route2||''; $('m_cap').value=m.cap||'';
   fill27(qt.v27||null);
@@ -856,7 +857,7 @@ function pageL0(p,qt){
   const hasMap=qt.map&&qt.map.emph; const hasPic=!hasMap&&qt.img&&qt.img.id;
   const refs=look.map(([r,t])=>`<p class="ref"><b>${esc(r)}</b>&nbsp; ${esc(t)}</p>`).join('');
   const box=pair.length?`<div class="box"><div class="h">눈여겨볼 것</div>${pair.map(([s,t],i)=>`<div class="i">${i?chipSym(s):chipSym(s).replace('class="chip"','class="chip rep"')}${vs(t)}</div>`).join('')}</div>`:'';
-  const pic=hasPic?`<div class="pic"><div class="im"><img src="img/g/${esc(qt.img.id)}.jpg" alt=""></div><div class="cap">${vs(qt.img.cap||'')}</div></div>`:'';
+  const pic=hasPic?`<div class="pic"><div class="im"><img src="img/g/${esc(qt.img.id)}.jpg" alt=""${picPos(qt)}></div><div class="cap">${vs(qt.img.cap||'')}</div></div>`:'';
   const stx=qt.stx&&qt.stx.rows&&qt.stx.rows.length?`<div class="stx" data-f="stx"><p class="sh">${esc(qt.stx.kind||'짜임')}</p>${(()=>{const rs=qt.stx.rows; const L=c=>{const u=(c||'').replace(/[^A-Za-z]/g,'').toUpperCase(); return u==='X'?99:(u?u.charCodeAt(0)-64:1)}; const mx=Math.max(1,...rs.map(r=>L(r[0])).filter(v=>v<99)); return rs.map(r=>{const [m,w,t]=r; const d=L(m); const flat=/반복평행/.test(qt.stx.kind||''); const lv=flat?1:(d===99?mx+1:d); return `<div class="sr" style="padding-left:${((lv-1)*4.5).toFixed(1)}mm"><span class="sm2">${esc(m||'')}</span><span class="sw">${esc(w||'')}</span><span class="st2">${vs(t||'')}</span></div>`}).join('')})()}</div>`:'';
   const sec2=qt.stx&&qt.stx.rows&&qt.stx.rows.length?box+stx:hasMap?`<div class="two"><div class="c1" data-f="pair">${box}</div><div class="c2" data-f="m_emph" data-m="${esc(JSON.stringify(qt.map)).replace(/"/g,'&quot;')}">${svgMap(qt.map,45)}</div></div>`:hasPic?`<div class="two"><div class="c1">${box}</div><div class="c2">${pic}</div></div>`:box;
   const whole=(qt.obs.christ?`<p class="lab sans" style="margin-top:1.6mm">성경 전체로</p><p class="rd" data-f="christ">${chip(qt.obs.christ)}</p>`:'');
@@ -909,12 +910,14 @@ function apv27(t,f){ const [a,...r]=String(t||'').split(/\s*\n+\s*/); f=f||t27; 
 function t27(t){ let h=mark(md(t)); h=h.replace(/\{번호 ([^}]*)\}/g,(m,a)=>a.trim().split(/\s+/).map(x=>`<span class="bn">${x}</span>`).join('')).replace(/\{([^}]+)\}/g,(m,a)=>TK27[a]||m);
   return h.replace(/〈/g,'<span class="abl">〈</span>').replace(/〉/g,'<span class="abr">〉</span>') }
 function hd5(p,qt){ return `<div class="hd2 hd5"><div class="h5"><div class="d5 sans"><b><i>${p.m}/</i>${p.d}</b><small>${wd27(p)}</small></div><div class="t5"><b>${esc(p.t)}</b><span class="sans" data-f="sub">${esc(qt.sub||p.sub)}</span></div>${qrBox(p)}</div><div class="s5 sans"><span>성경 읽기 약 <b>${p.min}분</b></span>${hyBox(qt)}</div></div>` } /* 11-23 목사님: 머리를 모든 날에, 날짜는 1/21(일자 강조) */
+/* 12-12 목사님: 그림 칸이 좁으면 가운데만 보여 사람이 잘림 → 그림에서 보일 자리를 날마다 정함. img.x: 0 왼쪽 끝 · 50 가운데 · 100 오른쪽 끝(없으면 가운데) */
+function picPos(qt){ const x=qt&&qt.img&&qt.img.x; return (x===undefined||x===null||x===''||isNaN(+x))?'':` style="object-position:${Math.max(0,Math.min(100,+x))}% 50%"` }
 function wd27(p){ const k=new Date(ED.trial?2026:2027,p.m-1,p.d).getDay(); return k===0?'주일':['일','월','화','수','목','금','토'][k]+'요일' } /* 11-21 목사님: 일요일은 '주일' */
 function pageL27(p,qt,kw){ const v=qt.v27, q='q'+qOf(p);
   const hasMap=qt.map&&qt.map.emph, hasPic=!hasMap&&qt.img&&qt.img.id;
   const box=`<div class="box lk" data-f="l27">${(v.looks||[]).map(x=>`<div class="i">${x.ck?'<span class="ck">✓</span>':''}<span class="chip">${esc(x.tool)}</span>${t27(x.text)}</div>`).join('')}</div>`;
   const sec3=hasMap?`<div class="two"><div class="c1">${box}</div><div class="c2" data-f="m_emph" data-m="${esc(JSON.stringify(qt.map)).replace(/"/g,'&quot;')}">${svgMap(qt.map,38)}</div></div>`
-    :hasPic?`<div class="two"><div class="c1">${box}</div><div class="c2"><div class="pic"><div class="im"><img src="img/g/${esc(qt.img.id)}.jpg" alt=""></div><div class="cap">${vs(qt.img.cap||'')}</div></div></div></div>`:box;
+    :hasPic?`<div class="two"><div class="c1">${box}</div><div class="c2"><div class="pic"><div class="im"><img src="img/g/${esc(qt.img.id)}.jpg" alt=""${picPos(qt)}></div><div class="cap">${vs(qt.img.cap||'')}</div></div></div></div>`:box;
   const w=String(qt.guide.word||''), wi=w.indexOf(' — ');
   const word=w?`<p class="wd sans" data-f="word"><span class="wdl">말뜻</span>${wi>0?`<b>${esc(w.slice(0,wi))}</b> ${t27(w.slice(wi+3))}`:t27(w)}</p>`:'';
   const marks=(v.marks||[]).map(m=>`<div class="mi${m.rep?' rep':''}"><div><span class="chip${m.rep?' rep':''}">${esc(m.tool)}</span> ${t27(m.text)}</div></div>`).join('');
