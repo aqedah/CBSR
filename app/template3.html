@@ -2933,7 +2933,7 @@ html.v2 body :is(.qtv4,details.qtj) .q3>.label .stn{display:block;width:auto;hei
 html.v2 body :is(.qtv4,details.qtj) .eye{border:0!important;background:none!important;padding:0!important;border-radius:0!important;gap:12px}
 html.v2 body :is(.qtv4,details.qtj) .eye>p:first-child,html.v2 body :is(.qtv4,details.qtj) .oneline>label,html.v2 body :is(.qtv4,details.qtj) .oneline.godw>label{font:700 19.5px/1.62 var(--f-ui);color:var(--ink);letter-spacing:-.01em;word-break:keep-all;margin:0}
 html.v2 body :is(.qtv4,details.qtj) .oneline.prw>label{font-size:17px}
-html.v2 body .gqm{font-weight:400}html.v2 body .gqm b{font-weight:800} /* 11-27: 가이드북 원고의 ** 굵게 — 앞 문장 보통, 물음만 굵게 */
+.apv{display:block;margin-top:6px;font-size:.8em;line-height:1.55;font-weight:400;opacity:.82}html.v2 body .gqm{font-weight:400}html.v2 body .gqm b{font-weight:800} /* 11-27: 가이드북 원고의 ** 굵게 — 앞 문장 보통, 물음만 굵게 */
 html.v2 body :is(.qtcard.qtv4,details.qtj) .qev{background:var(--hi-soft)!important;border:0!important;border-top:1px solid color-mix(in srgb,var(--hi) 40%,transparent)!important;border-bottom:1px solid color-mix(in srgb,var(--hi) 40%,transparent)!important;border-radius:0!important;margin:14px -16px 0;padding:14px 16px 12px!important;display:grid;grid-template-columns:46px minmax(0,1fr);column-gap:10px;row-gap:4px}
 html.v2 body :is(.qtv4,details.qtj) .qev small{grid-column:1/-1;grid-row:1;color:var(--gold)}
 html.v2 body :is(.qtv4,details.qtj) .qev q{grid-column:2;grid-row:2;font:500 17px/1.85 "Noto Serif KR",serif;color:var(--ink)}
@@ -4592,7 +4592,7 @@ const CLUE_LAB={turn:"▲ 전환",echo:"구약 인용",pair:"⇔ 대조",scene:"
 function gqOf(w,d){ const Q=GBQ(); return Q?Q[dayNo(w,d)]||null:null; }
 const gqPlain=t=>String(t||"").replace(/\*\*(.+?)\*\*/g,"$1");
 /* 11-27 목사님: 가이드북 원고의 **굵게**가 그대로 보이던 것 — 앞 문장은 보통, ** 안의 물음만 굵게(가이드북과 같게) */
-const gqH=t=>{ const x=String(t||""); return /\*\*(.+?)\*\*/.test(x)?`<span class="gqm">${esc(x).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>")}</span>`:esc(x); };
+const gqH=t=>{ const [x,...r]=String(t||"").split(/\s*\n+\s*/); /* 12-12: 적용 원고에서 줄을 바꿔 적은 구절 본문은 작은 글씨로(가이드북과 같게) */ return (/\*\*(.+?)\*\*/.test(x)?`<span class="gqm">${esc(x).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>")}</span>`:esc(x))+(r.length?`<small class="apv">${r.map(esc).join("<br>")}</small>`:""); };
 function eyeFor(w,d,L){ const r=eyeFor0(w,d,L), G=gqOf(w,d); if(G&&G.q&&r) r.q=G.q; return r; }
 function eyeFor0(w,d,L){
   const k=keyOf(w,d), e=EYE[k];
@@ -9509,7 +9509,7 @@ const TBK_F=[["obs","본문 관찰",3],["god","하나님의 성품",2],["med","�
 function tbkPageM(D){ const {qt,p,key}=D, q=mem.qt[key]||{}, dt=dateOf(view.w,view.d);
   const G27=(qt.v27&&qt.v27.god&&qt.v27.god[1])?qt.v27.god:null; /* 11-23 GPT 출시 검토 P0: 새 형식(v27)의 성품 물음을 그대로 */
   const V2=qt.v27&&qt.v27.obs2?qt.v27:null; /* 11-24 두 갈래 */
-  const Q={obs:V2?`<b class="ga2">가</b>${tbkT((qt.obs||{}).q,p)}<br><b class="ga2">나</b>${tbkT(V2.obs2,p)}`:tbkT((qt.obs||{}).q,p),god:V2&&V2.god2?`<b class="ga2">가</b>${tbkT(G27?G27.join(" "):"",p)}<br><b class="ga2">나</b>${tbkT(V2.god2.join(" "),p)}`:G27?tbkT(G27.join(" "),p):"하나님이 하신 말씀이나 일, 하나님에 대해 말하는 구절을 찾아보세요. 그 말씀을 하시는 하나님은 어떤 분이십니까? 규례만 나오는 날에는 그 규례를 주신 까닭을 생각해 보세요.",med:tbkT(qt.apply,p),pray:""};
+  const Q={obs:V2?`<b class="ga2">가</b>${tbkT((qt.obs||{}).q,p)}<br><b class="ga2">나</b>${tbkT(V2.obs2,p)}`:tbkT((qt.obs||{}).q,p),god:V2&&V2.god2?`<b class="ga2">가</b>${tbkT(G27?G27.join(" "):"",p)}<br><b class="ga2">나</b>${tbkT(V2.god2.join(" "),p)}`:G27?tbkT(G27.join(" "),p):"하나님이 하신 말씀이나 일, 하나님에 대해 말하는 구절을 찾아보세요. 그 말씀을 하시는 하나님은 어떤 분이십니까? 규례만 나오는 날에는 그 규례를 주신 까닭을 생각해 보세요.",med:tbkT(qt.apply,p).replace(/\s*\n+\s*([\s\S]+)$/,'<small class="apv">$1</small>'),pray:""};
   const blocks=TBK_F.map(([f,lab,nl],i)=>{ const tx=q[f]||""; return `<div class="tbkb" data-f="${f}"><p class="tbkk"><span>${i+1}</span>${lab}</p>${Q[f]?`<p class="tbkq">${Q[f]}</p>`:""}<div class="tbklines" data-f="${f}" style="height:${nl*34}px">${"<i></i>".repeat(nl)}<textarea class="tbkta" data-f="${f}" aria-label="${lab}" spellcheck="false" autocomplete="off">${esc(tx)}</textarea></div></div>`; }).join("");
   const ao=!!(q.ao||q.done); /* 11-12: 어디서든 묵상을 마친 날은 해설이 열린 상태 */
   return `<p class="tbkdate">${dt.getMonth()+1}월 ${dt.getDate()}일 · ${esc(p.label)}</p><div class="tbksec" style="margin-top:8px"><i>4</i>나의 묵상</div>${blocks}

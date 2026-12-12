@@ -301,6 +301,7 @@ dialog .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
 .pg .q.fdq,.pg .q.stp{display:flex;align-items:baseline}.pg .q.fdq{margin-top:.6mm}.pg .q.fdq>.sn,.pg .q.stp>.sn,.pg .q.stp>.lar{flex:none}.pg .q.fdq>b,.pg .q.stp>b{flex:1}.lar{display:inline-block;width:4.2mm;height:3.2mm;vertical-align:-.1mm;margin:0 .8mm 0 .2mm;color:var(--main)}.pg .q .sn{display:inline-block;font-size:7.2pt;font-weight:700;color:#fff;background:var(--main);border-radius:2.4mm;padding:0 1.8mm;margin-right:1.4mm;line-height:1.5;vertical-align:.2mm}.pg .q .rf{white-space:nowrap;font-size:7.6pt;font-weight:700;color:var(--main);border-left:.6mm solid var(--main);padding-left:.9mm;margin-right:.9mm}.pg .lab .st{background:color-mix(in srgb,var(--main) 16%,#fff);color:var(--main)!important;border:0!important;border-radius:.7mm;font-weight:800}
 .pg .ln.fl{position:relative}.pg .ln.fl span{position:absolute;left:0;bottom:.4mm;font-size:8.4pt;color:#555;background:#fff;padding-right:1.4mm}
 .pg .q b{font-family:"Noto Sans KR","Noto Sans CJK KR",sans-serif}
+.pg .q .apv{display:block;font-size:8pt;line-height:1.4;color:#555;margin-top:.5mm} /* 12-12: 적용에 붙인 다른 책 구절 본문 */
 .pg .lab{font-size:9.6pt;font-weight:500;margin:1.6mm 0 0.3mm;color:var(--ink);display:flex;align-items:center;gap:1.2mm} .pg .lab .sm{font-size:9.2pt;color:#444} .pg .hint3{font-size:8.6pt;color:#555;margin:-0.8mm 0 1.2mm;font-family:"Noto Sans KR","Noto Sans CJK KR",sans-serif} .pg .amen{font-size:9.2pt;margin:0.6mm 0 0;text-align:right;color:#222}
 .pg .lab .sm{font-weight:400}
 /* 11-24 목사님: 범위가 넓은 날은 관찰·성품을 가·나 두 갈래로 — 쓰는 칸은 하나 */ .pg .lab .gah{font-size:7.6pt;font-weight:400;color:#777;margin-left:auto;font-family:"Noto Sans KR","Noto Sans CJK KR",sans-serif} .pg .q.gq{padding-left:5.2mm;text-indent:-5.2mm} .pg .q.gq+.q.gq{margin-top:.8mm} .pg .q .ga{display:inline-block;text-indent:0;width:4mm;height:4mm;line-height:3.9mm;text-align:center;border:.25mm solid var(--main);color:var(--main);border-radius:50%;font-size:7.4pt;font-weight:700;margin-right:1.2mm;vertical-align:.3mm;font-family:"Noto Sans KR","Noto Sans CJK KR",sans-serif}
@@ -882,7 +883,7 @@ function pageR0(p,qt,hw){
 <p class="sec sans" style="margin-top:0.5mm"><span class="n">4</span>나의 묵상</p>
 <p class="lab sans"><span class="st">1</span>본문 관찰</p><p class="q" data-f="q">${vs(qt.obs.q)}</p>${ln(3)}
 <p class="lab sans"><span class="st">2</span>하나님의 성품</p><p class="q">하나님이 하신 말씀이나 일, 하나님에 대해 말하는 구절을 찾아보세요. 그 말씀을 하시는 하나님은 어떤 분이십니까?<span class="godh sans">규례만 나오는 날에는 그 규례를 주신 까닭을 생각해 보세요</span></p>${ln(2)}
-<p class="lab sans"><span class="st">3</span>적용</p><p class="q" data-f="apply">${mdv(qt.apply)}</p>${ln(2)}
+<p class="lab sans"><span class="st">3</span>적용</p><p class="q" data-f="apply">${apv27(qt.apply,mdv)}</p>${ln(2)}
 <p class="lab sans"><span class="st">4</span>오늘의 기도</p>${ln(3)}
 <div class="after"><p class="h sans"><span class="n">5</span>쓴 뒤에 읽기 — 해설과 기도<span class="stuck">해설은 정답이 아닙니다. 내 묵상과 비교해 보세요</span></p>
 <p data-f="note">${vs(qt.note)}${qt.god?' <span data-f="god">'+vs(qt.god)+'</span>':''}</p>
@@ -902,6 +903,8 @@ function qrBox(p){ const Q=ED.trial?QR26:QR27; if(!p||!Q[p.no]) return ''; retur
 function pageL(p,qt,kw){ return qt&&qt.v27?pageL27(p,qt,kw):pageL0(p,qt) }
 function pageR(p,qt,hw){ return qt&&qt.v27?pageR27(p,qt,hw):pageR0(p,qt,hw) }
 const TK27={'동그라미':'<span class="o">동그라미</span>','형광펜':'<span class="hy">형광펜</span>','물결 밑줄':'<span class="w">물결 밑줄</span>','빗금 형광펜':'<span class="ht">빗금 형광펜</span>','네모':'<span class="bx">네모</span>','괄호':'<b>[괄호]</b>'};
+/* 12-12 목사님: 적용에서 읽으라고 한 다른 책의 구절(예: 37일 히 9:12)은 본문을 작은 글씨로 넣음 — 원고에서 줄을 바꿔 적은 뒷부분이 작은 글씨가 됨 */
+function apv27(t,f){ const [a,...r]=String(t||'').split(/\s*\n+\s*/); f=f||t27; return f(a)+(r.length?`<span class="apv">${r.map(f).join('<br>')}</span>`:'') }
 function t27(t){ let h=mark(md(t)); h=h.replace(/\{번호 ([^}]*)\}/g,(m,a)=>a.trim().split(/\s+/).map(x=>`<span class="bn">${x}</span>`).join('')).replace(/\{([^}]+)\}/g,(m,a)=>TK27[a]||m);
   return h.replace(/〈/g,'<span class="abl">〈</span>').replace(/〉/g,'<span class="abr">〉</span>') }
 function hd5(p,qt){ return `<div class="hd2 hd5"><div class="h5"><div class="d5 sans"><b><i>${p.m}/</i>${p.d}</b><small>${wd27(p)}</small></div><div class="t5"><b>${esc(p.t)}</b><span class="sans" data-f="sub">${esc(qt.sub||p.sub)}</span></div>${qrBox(p)}</div><div class="s5 sans"><span>성경 읽기 약 <b>${p.min}분</b></span>${hyBox(qt)}</div></div>` } /* 11-23 목사님: 머리를 모든 날에, 날짜는 1/21(일자 강조) */
@@ -935,7 +938,7 @@ function pageR27(p,qt,hw){ const v=qt.v27, q='q'+qOf(p), g=v.god||['',''];
 ${v.obs2?`<p class="lab sans"><span class="st">1</span>본문 관찰<span class="gah">가와 나 가운데 골라 적습니다</span></p>${v.find&&v.find2?`<p class="q gq fdq" data-f="q"><span class="ga">가</span><span class="sn sans">찾기</span><b>${t27(v.find)}</b></p><p class="q gq fdq gq2" data-f="q27b"><span class="ga">나</span><span class="sn sans">찾기</span><b>${t27(v.find2)}</b></p>${ln(2)}`:`<p class="q gq" data-f="q"><span class="ga">가</span>${t27(qt.obs.q)}</p><p class="q gq" data-f="q27b"><span class="ga">나</span>${t27(v.obs2)}</p>${ln(2)}`}
 <p class="lab sans"><span class="st">2</span>하나님의 성품<span class="gah">관찰에서 고른 쪽과 같은 쪽을 고릅니다</span></p><p class="q gq" data-f="g27b"><span class="ga">가</span>${t27(g[0])} ${t27(g[1])}</p><p class="q gq" data-f="g27d"><span class="ga">나</span>${t27((v.god2||[])[0]||'')} ${t27((v.god2||[])[1]||'')}</p>${ln(2)}`:`<p class="lab sans"><span class="st">1</span>본문 관찰</p>${v.find?`<p class="q" data-f="q">${t27(qt.obs.q)}</p><p class="q fdq"><span class="sn sans">찾기</span><b>${t27(v.find)}</b></p>${ln(1)}<p class="q stp"><svg class="lar" viewBox="0 0 12 9" aria-hidden="true"><path d="M2 0V4.5Q2 7 4.5 7H10.5M8.3 4.8L10.6 7L8.3 9.2" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sn sans">잇기</span><b>${t27(v.link)}</b></p>${v.start?`<div class="lnw"><div class="ln fl"><span class="sans">${t27(v.start)}</span></div><div class="ln"></div></div>`:ln(2)}`:`<p class="q" data-f="q">${t27(qt.obs.q)}</p>${ln(3)}`}
 <p class="lab sans"><span class="st">2</span>하나님의 성품</p><p class="q" data-f="g27b">${/^[\d:;,\s–출레민신창]+$/.test(g[0])?'<span class="rf sans">'+esc(g[0])+'</span>':t27(g[0]).replace(/^<span class="vs">([^<]*)<\/span>\s*/,'<span class="rf sans">$1</span>')} ${t27(g[1])}</p>${ln(2)}`}
-<p class="lab sans"><span class="st">3</span>적용</p><p class="q" data-f="apply">${t27(qt.apply)}</p>${ln(3)}
+<p class="lab sans"><span class="st">3</span>적용</p><p class="q" data-f="apply">${apv27(qt.apply)}</p>${ln(/\n/.test(qt.apply||'')?2:3)}
 <p class="lab sans"><span class="st">4</span>오늘의 기도</p>${ln(2)}
 <div class="after"><p class="h sans"><span class="n">5</span>쓴 뒤에 읽기 — 해설과 기도<span class="stuck">해설은 정답이 아닙니다. 내 묵상과 비교해 보세요</span></p>
 <p data-f="note"><span class="k">해설</span>${t27(qt.note).replace(/\s*\n+\s*/g,'<br><i class="pi"></i>')}</p>
