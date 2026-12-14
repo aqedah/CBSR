@@ -7,6 +7,14 @@
 <meta name="description" content="중앙성서교회 청년부 이번 주 주보">
 <meta name="theme-color" content="#F6F1EC">
 <link rel="icon" href="icons/icon-192.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="청년부 주보 · 중앙성서교회">
+<meta property="og:description" content="중앙성서교회 청년부 이번 주 주보">
+<meta property="og:image" content="https://aqedah.github.io/CBSR/jubo_og.png">
+<meta property="og:image:width" content="1600">
+<meta property="og:image:height" content="800">
+<meta property="og:url" content="https://aqedah.github.io/CBSR/jubo.html">
+<meta name="twitter:card" content="summary_large_image">
 <style>
 /* 청년부 주보 열람 화면 (2026-12-14). 휴대폰에서 세로 한 줄로 읽고, 종이 주보는 PDF로 내려받음.
    내용은 편집 화면(jubo_edit.html)에서 "열람 화면에 올리기"를 누른 것만 서버(jubo/{날짜})에서 읽음.
@@ -145,13 +153,13 @@ function render(P, others) {
 ${(P.logoText || '').trim() ? `<p class="org">${esc(P.logoText)}</p>` : ''}
 <p class="date">${esc(longDate(P.date))}</p>
 ${sp && P.sp && P.sp.title ? `<p class="sp">${esc(P.sp.title)}</p>` : ''}
-${!sp && (P.motto2 || '').trim() ? `<p class="motto">${(P.motto || '').trim() ? `<small>${esc(P.motto)}</small>` : ''}${esc(P.motto2)}</p>` : ''}
+${!sp && ((P.motto || '').trim() || (P.motto2 || '').trim()) ? `<p class="motto">${(P.motto || '').trim() ? `<small>${esc(P.motto)}</small>` : ''}${esc(P.motto2 || '')}</p>` : ''}
 </section>`;
   if (title || passage) h += `<section class="card word"><h2>오늘의 말씀</h2>${title ? `<p class="t">${esc(title)}</p>` : ''}${passage ? `<p class="p">${esc(passage)}</p>` : ''}${preacher ? `<p class="by">${esc(preacher)}</p>` : ''}</section>`;
   h += `<section class="card"><h2>예배 순서</h2><ul class="order">${orderHtml(P)}</ul></section>`;
   if (news || bd.length || nc.length) h += `<section class="card news"><h2>청년부 소식</h2>${news}
 ${nc.length ? `<p class="sub">새신자</p><ul class="people">${nc.map(s => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}
-${bd.length ? `<p class="sub">이번 주 생일</p><ul class="people">${bd.map(s => `<li>♥ ${esc(s)}</li>`).join('')}</ul>` : ''}</section>`;
+${bd.length ? `<p class="sub">${+P.date.slice(5, 7)}월 생일자</p><ul class="people">${bd.map(s => `<li>♥ ${esc(s)}</li>`).join('')}</ul>` : ''}</section>`;
   if (!sp && ((P.summary || '').trim() || qs.length || ss.length)) h += `<section class="card"><h2>목장 나눔</h2>
 ${(P.summary || '').trim() ? `<p class="sub">설교 요약</p><p class="sum">${esc(P.summary)}</p>` : ''}
 ${qs.length ? `<p class="sub">본문 확인</p>${help(H.check)}${q(qs)}` : ''}

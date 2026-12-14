@@ -2419,14 +2419,20 @@ function newsLines(text) {
 function people(text) {
   return String(text || '').split(/\n/).map(s => s.trim()).filter(Boolean).map(s => '♥' + s.replace(/^[♥♡]\s*/, ''));
 }
+/* 12-14 목사님: 생일자는 그 달 생일자 전부. 제목은 "12월 생일자", 많으면 세 칸으로 나눠 소식 칸을 덜 차지하게 */
+const BDAY_MANY = 4;
 function newsBox(S) {
   const bd = people(S.birthdays), nc = people(S.newcomers);
-  const list = arr => `<div style="display:grid;grid-template-columns:repeat(${nc.length && bd.length ? 1 : 2},minmax(0,1fr));column-gap:8px">${arr.map(s => `<span>${esc(s)}</span>`).join('')}</div>`;
-  const block = (label, arr) => `<div style="min-width:0"><div>${label}</div>${list(arr)}</div>`;
+  const mon = +(/^\d{4}-(\d{2})/.exec(S.date || '') || [])[1], bdLabel = (mon ? mon + '월 ' : '') + '생일자';
+  const many = bd.length > BDAY_MANY;
+  const list = (arr, cols) => `<div style="display:grid;grid-template-columns:repeat(${cols},minmax(0,1fr));column-gap:8px">${arr.map(s => `<span>${esc(s)}</span>`).join('')}</div>`;
+  const block = (label, arr, cols) => `<div style="min-width:0"><div>${label}</div>${list(arr, cols)}</div>`;
   let foot = '';
-  if (nc.length && bd.length) foot = `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:8px">${block('새신자', nc)}${block('생일자', bd)}</div>`;
-  else if (bd.length) foot = block('생일자', bd);
-  else if (nc.length) foot = block('새신자', nc);
+  if (nc.length && bd.length) foot = many
+    ? `${block('새신자', nc, 3)}<div style="margin-top:4px">${block(bdLabel, bd, 3)}</div>`
+    : `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:8px">${block('새신자', nc, 1)}${block(bdLabel, bd, 1)}</div>`;
+  else if (bd.length) foot = block(bdLabel, bd, many ? 3 : 2);
+  else if (nc.length) foot = block('새신자', nc, 2);
   return `<div style="position:absolute;left:${p(9)};top:${p(105)};width:${p(130)};height:${p(96.5)};box-sizing:border-box;border:2.3px solid ${B1};border-radius:${p(9)};padding:3.3px;color:${INK}">
 <div style="width:100%;height:100%;box-sizing:border-box;border:2.3px solid ${B2};border-radius:${p(7.7)};padding:0 ${p(7.2)} ${p(10.4)} ${p(7)};display:flex;flex-direction:column">
 <div style="flex:none;text-align:center;${f(W, 17, 1.3)}">청년부 소식</div>
@@ -2670,6 +2676,39 @@ async function juboPdf(sheets) {
     pdf.addImage(url, 'JPEG', 0, 0, 297, 210, undefined, 'FAST');
   }
   return pdf.output('blob');
+}
+/* 종이 한 면을 PNG 그림으로(보관함 묶어서 내려받기). pixelRatio 2 = 2246×1588 */
+async function juboPng(sheet) {
+  const fontEmbedCSS = await juboFonts();
+  if (!window.htmlToImage) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.11/html-to-image.min.js');
+  return window.htmlToImage.toBlob(sheet, { pixelRatio: 2, width: 1123, height: 794, backgroundColor: '#ffffff', fontEmbedCSS, style: { transform: 'none', margin: '0', boxShadow: 'none' } });
+}
+/* zip 묶기: 압축하지 않고 담기만 함(PDF·PNG는 이미 줄여져 있음). 한글 파일 이름(UTF-8) */
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function juboZip() {
+  const parts = [], cen = []; let off = 0;
+  const now = new Date(), dt = ((now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1)) & 0xFFFF, dd = (((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate()) & 0xFFFF;
+  return {
+    async add(name, blob) {
+      const data = new Uint8Array(await blob.arrayBuffer()), nm = new TextEncoder().encode(name), crc = crc32(data);
+      const h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true); h.setUint16(10, dt, true); h.setUint16(12, dd, true);
+      h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, nm.length, true); h.setUint16(28, 0, true);
+      parts.push(h.buffer, nm, data);
+      const c = new DataView(new ArrayBuffer(46));
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true); c.setUint16(12, dt, true); c.setUint16(14, dd, true);
+      c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, nm.length, true); c.setUint32(42, off, true);
+      cen.push(c.buffer, nm);
+      off += 30 + nm.length + data.length;
+    },
+    blob() {
+      const size = cen.reduce((a, b) => a + (b.byteLength || b.length), 0), n = cen.length / 2;
+      const e = new DataView(new ArrayBuffer(22));
+      e.setUint32(0, 0x06054b50, true); e.setUint16(8, n, true); e.setUint16(10, n, true); e.setUint32(12, size, true); e.setUint32(16, off, true);
+      return new Blob(parts.concat(cen, [e.buffer]), { type: 'application/zip' });
+    }
+  };
 }
 const juboFileName = (date, ext) => '청년부주보_' + String(date || '').replace(/-/g, '').slice(2) + '.' + ext;
 /* 파일 내려받기(휴대폰에서도 됨) */
