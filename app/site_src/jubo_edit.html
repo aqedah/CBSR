@@ -1138,7 +1138,7 @@ window.CLOUD = (() => {
     const want = new URLSearchParams(location.search).get('d');
     const cs = comingSunday();
     let local = null; if (!list.length) { try { local = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { } }
-    const pick = DATE_RE.test(want || '') ? want : list.some(x => x.id === cs) ? cs : (list[0] && list[0].id) || (local && DATE_RE.test(local.date || '') ? local.date : cs);
+    const pick = DATE_RE.test(want || '') ? want : list.length ? cs : (local && DATE_RE.test(local.date || '') ? local.date : cs);   // 12-14 목사님: 주일이 지나면 다음 주일 주보로 새로 시작(주마다 바뀌는 칸은 비우고, 기드온 본문·고정 순서자는 그대로)
     await open(pick, true);
     $('gate').hidden = true; gErr('');
   }
