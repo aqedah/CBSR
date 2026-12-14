@@ -1498,7 +1498,7 @@ const SUNDAYS = {
 /* 기드온 예배 종류(wtype) 글로 판단: 헌신·절기 → 절기예배, 세대통합 → 주보 없음 */
 const SPECIAL_RE = /헌신|절기|성탄|부활|추수|맥추|송구|신년|종려|감사주일/, NONE_RE = /세대통합|연합예배|주보\s*없/;
 function planOf(date, hit) {
-  const p = Object.assign({}, SUNDAYS[date] || {}), wt = hit ? [hit.wtype, hit.title].map(t => String(t || '').trim()).find(t => NONE_RE.test(t) || SPECIAL_RE.test(t)) || '' : '';   // 설교 계획 작업대는 '세대통합예배'·'청지기 헌신예배'를 제목 칸에 적음
+  const p = Object.assign({}, SUNDAYS[date] || {}), wt = hit ? [hit.wtype, hit.title, hit.passage].map(t => String(t || '').trim()).find(t => NONE_RE.test(t) || SPECIAL_RE.test(t)) || '' : '';   // 설교 계획 작업대는 '세대통합예배'·'청지기 헌신예배'를 제목 칸에 적음
   if (NONE_RE.test(wt)) { p.kind = 'none'; p.note = wt; }
   else if (SPECIAL_RE.test(wt)) { p.kind = 'special'; p.title = wt.replace(/\s*예배$/, '') + (/예배$/.test(wt) ? '예배' : ' 예배'); }
   if (!p.kind && festival(date)) { p.kind = 'special'; p.title = festival(date) + ' 예배'; }
@@ -1539,7 +1539,7 @@ async function autoCbwp() {
   if (hit) {
     const last = S.cbwpAuto || {};
     ['passage', 'title'].forEach(k => {   // 헌신·절기예배에서는 "성경봉독"·"설교" 줄의 가운데 글
-      const v = String(hit[k] || '').trim(); if (!v || (k === 'title' && (NONE_RE.test(v) || SPECIAL_RE.test(v)))) return;   // 예배 이름은 설교 제목으로 넣지 않음
+      const v = String(hit[k] || '').trim(); if (!v || NONE_RE.test(v) || SPECIAL_RE.test(v)) return;   // 예배 이름은 설교 제목으로 넣지 않음
       const r = special() ? rowFor(SPF[k]) : null; if (special() && !r) return;
       const cur = ((r ? r.m : S[k]) || '').trim();
       if ((!cur || cur === (last[k] || '').trim()) && cur !== v) { if (r) r.m = v; else S[k] = v; $('f-' + k).value = v; said.push(k === 'title' ? '제목' : '본문'); }
