@@ -2718,6 +2718,16 @@ button.tbkchip{background:none;cursor:pointer}
 .tbkrev{margin:0 auto 12px;max-width:560px;background:#fff6dc;border:1px solid #ecd9a0;border-radius:10px;padding:9px 12px;font:600 13.5px/1.5 var(--f-ui);color:#6b5413}.tbkrev button{border:0;background:none;color:var(--accent);font:700 13.5px var(--f-ui);text-decoration:underline;padding:0 0 0 4px}
 .vplab{margin:14px 0 6px;font:700 14px var(--f-ui)}.vplab small{font-weight:500;color:var(--muted);margin-left:6px}.vratio{display:flex}
 .aidk .wk{display:inline-block;white-space:nowrap;margin-left:6px;padding:0 7px;border-radius:9px;background:var(--line);color:var(--ink);font:600 11.5px/1.6 var(--f-ui);vertical-align:1px}
+/* 12-15 3단계(가이드북 1권과 같은 흐름) */
+.f3n{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--accent,#2E7D4F);color:#fff;font:700 13px var(--f-ui);flex:none;align-self:center}
+.v2aid.f3>summary{align-items:center}.v2aid.f3 .f3p{margin:0 0 .45em}.v2aid.f3 .f3p:last-child{margin-bottom:0}
+.f3more{margin-top:10px;padding-top:9px;border-top:1px solid var(--line)}.f3more>summary{list-style:none;cursor:pointer;font:700 13.5px var(--f-ui);color:var(--muted);display:flex;gap:8px;align-items:baseline}.f3more>summary::-webkit-details-marker{display:none}.f3more>summary::after{content:"›";margin-left:auto;transition:transform .2s}.f3more[open]>summary::after{transform:rotate(90deg)}.f3more>summary small{font-weight:400;font-size:12px}
+.f3more .f3in{margin-top:8px}.f3more .f3in .aidk{font-size:12.5px}
+.f3sec{border:1px solid var(--line);border-radius:12px;background:var(--paper);margin:12px 0 4px;padding:12px 14px 10px}.f3h{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-weight:700;font-size:16.5px;color:var(--ink)}.f3h small{font-weight:400;font-size:12.5px;color:var(--muted)}
+.f3sec .aidsec{margin:0;padding:0;border:0}.f3sec .aidk{font:700 13px var(--f-ui);color:var(--accent);margin:0 0 4px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.f3sec .aidmk,.f3sec .aidfocus{font-size:15px;line-height:1.55}
+.v2aid.rd3.f3x>summary{font-size:15px;color:var(--muted)}.v2aid.rd3.f3x>summary small{flex:1}
+.f3qh{display:flex;align-items:center;gap:8px;margin:12px 0 8px;font:700 15px var(--f-ui);color:var(--ink)}
+.qtafter.f3a .f3h2{font:700 13px var(--f-ui);color:var(--accent);margin:0 0 6px}.qtafter.f3a .f3note{margin-top:14px}.qtafter.f3a .f3note .qcard{margin-top:8px}
 .v2aid .aidbody{padding:0 14px 4px}.v2aid .aidbody>.aidsec:first-child{margin-top:2px;padding-top:0;border-top:0}
 .v2aid .aidsec>p,.v2aid .aidsec .aidfocus,.v2aid .aidsec .aidtool span{font-size:15px;line-height:1.55;color:var(--ink)}.v2aid .aidbody .aidsec{margin-top:10px;padding-top:9px}.v2aid .aidbody .aidk{margin-bottom:3px}.v2aid .aidsec .aidfocus{margin-top:6px}
 /* 11-13 목사님: ③ 읽은 뒤도 ①과 같은 틀 */
@@ -3061,6 +3071,10 @@ const Y27=(ED>=2027)&&typeof P27!=="undefined"; /* 11-20 목사님: 2028판은 �
 const GB26=(ED===2026), GBON=Y27||GB26;
 const GBT=()=>Y27?(typeof GTOOLS!=="undefined"?GTOOLS:null):GB26?(typeof GTOOLS26!=="undefined"?GTOOLS26:null):null;
 const GBD=()=>Y27?(typeof GBDESC!=="undefined"?GBDESC:null):GB26?(typeof GBDESC26!=="undefined"?GBDESC26:null):null;
+/* 12-15 목사님: 가이드북 1권(1–84일)을 3단계(① 오늘의 흐름 ② 성경 읽기 ③ 나의 묵상)로 바꿨으니 앱도 같은 흐름으로.
+   종이에서 뺀 것(눈여겨볼 것·지도·성경 전체로·해설)은 지우지 않고 각 단계 아래 '더 보기'로 접어 둠 → 앱이 확장판.
+   되돌리기: FR3_TO=0 또는 주소에 ?frame=5 (가이드북 guide.html의 FRAME3·?frame=5와 짝) */
+const FR3_TO=84, FR3=(w,d)=>!!Y27&&FR3_TO>0&&((w-1)*7+d+1)<=FR3_TO&&!/[?&]frame=5/.test(location.search);
 /* 11-13 목사님: 오늘 탭 본문 설명은 가이드북의 '오늘의 흐름'으로 통일. 가이드북이 없는 날만 앱 요약 */
 const gbFlow=(w,d)=>{ const G=GBD(), x=G&&G[dayNo(w,d)]; return x&&x.t||""; };
 const GBQ=()=>Y27?(typeof GQT!=="undefined"?GQT:null):GB26?(typeof GQT26!=="undefined"?GQT26:null):null;
@@ -3461,7 +3475,7 @@ function qtSteps(m){ document.body.classList.remove("qtsp"); const key=keyOf(vie
   secs.forEach(x=>x.classList.add("q3")); const hd=m.querySelector("section.qthd"); if(hd) hd.style.display="none";
   G.forEach((g,j)=>{ if(g[0].querySelector(":scope>.stage")) return; const lb=g[0].querySelector(":scope>.label"); if(lb&&!lb.querySelector(".stn")) lb.insertAdjacentHTML("afterbegin",`<b class="stn">${j+1}</b>`); }); /* 11/3: 단계 이름에 모두 번호 */
   const top=document.createElement("section"); top.className="qth3";
-  top.innerHTML=qtHeadHTML(p,PS[0])+`<div class="qtstp qtsn"></div>`;
+  top.innerHTML=qtHeadHTML(p,PS[0])+(FR3(view.w,view.d)?`<p class="f3qh"><b class="f3n">3</b>나의 묵상</p>`:"")+`<div class="qtstp qtsn"></div>`; /* 12-15 3단계: 묵상 탭 = 가이드북 ③ 나의 묵상 */
   (hd||G[0][0]).before(top); const pb=top.querySelector(".qphbtn"); ["qtHelp"].forEach(id=>{ const b=hd&&hd.querySelector("#"+id); if(b) pb.appendChild(b); }); /* 11/3: 스토리 단추는 뺌(스토리 모음에 있음) */
   { const card=document.createElement("div"); card.className="daycard qtcard qtv4"; top.before(card); card.append(top,...secs); qtV4(card,PS[0]); } /* 11/3: 본문 탭처럼 흰 상자 하나에 → 11-23 목사님: 상자를 걷고 세 층(물음·말씀·나의 글)으로 */
   const bar=top.querySelector(".qtstp"), img=top.querySelector(".qph img");
@@ -4166,6 +4180,12 @@ function readAid(p,w,d,key,tl,G){ const g=GUIDE[key]||{}, where=whereOf(p);
   const fl=""; /* 11-13 목사님: 오늘의 흐름은 오늘 탭 줄거리와 같은 구실이라 앱 ①에서는 뺌(가이드북에는 줄거리가 없어 둔 것) */
   const book=""; /* 11-13 목사님: '어떤 책인가요?'는 ① 밖으로 — 본문 머리의 칩(2장 · 약 9분 옆) */
   if(!ctx.length&&!fl&&!tools&&!marks&&!word&&!book) return "";
+  if(FR3(view.w,view.d)&&G){ /* 12-15 3단계: ① 오늘의 흐름(흐름 · 말뜻, 지금 어디쯤·지난 이야기는 더 보기) → ② 성경 읽기(성경에 표시) */
+    const ft=(G.t||"").trim(), f1=ft?`<div class="aidsec">${ft.split(/\s*\n+\s*/).map(x=>`<p class="f3p">${esc(x)}</p>`).join("")}</div>`:"";
+    const more=ctx.length?`<details class="aidsec f3more"><summary>더 보기 · ${ctx.length>1?"지금 어디쯤 · 지난 이야기":where?"지금 어디쯤":"지난 이야기"}</summary>${ctx.join("").replace(/<div class="aidsec">/g,'<div class="f3in">')}</details>`:"";
+    const one=`<details class="v2aid f3" id="v2Aid"${view.aidOpen?" open":""}><summary><b class="f3n">1</b>오늘의 흐름</summary><div class="aidbody">${f1}${word}${more}</div><button class="foldbtn" data-fold="v2Aid">오늘의 흐름 접기 ▲</button></details>`;
+    const two=(marks||tools)?`<details class="v2aid f3" id="v2Mk"${view.mkOpen?" open":""}><summary><b class="f3n">2</b>성경 읽기<small>성경에 표시하며 읽기</small></summary><div class="aidbody">${marks||tools}</div><button class="foldbtn" data-fold="v2Mk">성경 읽기 접기 ▲</button></details>`:""; /* 12-15 목사님: ①·②는 접어 둠(본문을 먼저 만나게) */
+    return one+two; }
   /* 11-29 목사님: ① 읽기 전을 탭으로(지금 어디쯤 / 지난 이야기 / 성경에 표시 / 말뜻) — 처음엔 성경에 표시 */
   if(tools) TABS.push(["tl","오늘의 읽기 도구",tools]); if(marks) TABS.push(["mk","성경에 표시",marks]); if(word) TABS.push(["wd","말뜻",word]);
   const cur=TABS.some(t=>t[0]===view.aidTab)?view.aidTab:(TABS.find(t=>t[0]==="mk"||t[0]==="tl")||TABS[0])[0];
@@ -4361,7 +4381,8 @@ function renderRead(){
   /* 11-27·11-29 목사님: 가이드북처럼 ② 본문 바로 다음, ③ 읽은 뒤보다 먼저 '마음에 남은 말씀'(묵상 탭에서 옮김, 같은 기록 kv·kw) */
   { const q=qtOf(key); h+=`<section class="sec keepsec"><div class="stage"><span>마음에 남은 말씀</span><small>읽고 나서 바로 적습니다</small></div><div class="oneline"><label for="qt-kv">말씀 · 장절</label><textarea id="qt-kv" data-qt="kv" rows="2" placeholder="말씀과 장절을 적어 보세요">${esc(q.kv||"")}</textarea></div><div class="oneline"><label for="qt-kw">이유</label><textarea id="qt-kw" data-qt="kw" rows="2" placeholder="궁금하거나 걸리는 말씀도 좋습니다">${esc(q.kw||"")}</textarea></div></section>`;; }
   /* 11-13 목사님: 본문 끝은 가이드북 ③ 읽은 뒤와 같게. 큰 여정 이어 보기·[더 알아보기](줄거리 정리, 인물·곳·말, 지도, 퀴즈)는 그 아래 */
-  { const A3=afterRead(w,d,A), TH=tourHere(w,d); if(A3||TH) h+=`<details class="v2aid rd3" id="rd3"${view.rd3Open===false?"":" open"}><summary>③ 읽은 뒤</summary><div class="rd3in">${A3}${TH?`<div class="aidsec"><b class="aidk">큰 여정</b>${TH}</div>`:""}</div><button class="foldbtn" data-fold="rd3">③ 읽은 뒤 접기 ▲</button></details>`; } /* 11-13 목사님: ①과 같은 상자·같은 제목 크기 */
+  { const A3=afterRead(w,d,A), TH=tourHere(w,d); const F3=FR3(w,d), GDx=GBD()&&GBD()[dayNo(w,d)], f3s=F3?["눈여겨볼 것",GDx&&GDx.m||/aidk">지도/.test(A3)?"지도":"",GDx&&GDx.c||/aidk">성경 전체로/.test(A3)?"성경 전체로":""].filter(Boolean).join(" · "):""; /* 12-15 3단계: 종이에서 뺀 ③은 번호 없이 '더 보기'로 접어 둠 */
+    if(A3||TH) h+=`<details class="v2aid rd3${F3?" f3x":""}" id="rd3"${F3?(view.rd3Open===true?" open":""):view.rd3Open===false?"":" open"}><summary>${F3?`더 보기<small>${esc(f3s)}${TH?" · 큰 여정":""}</small>`:"③ 읽은 뒤"}</summary><div class="rd3in">${A3}${TH?`<div class="aidsec"><b class="aidk">큰 여정</b>${TH}</div>`:""}</div><button class="foldbtn" data-fold="rd3">${F3?"더 보기 접기":"③ 읽은 뒤 접기"} ▲</button></details>`; } /* 11-13 목사님: ①과 같은 상자·같은 제목 크기 */
   // 이해가 필요할 때 (참고 자료)
   const sm2=simple&&false; /* 11-13 목사님: 인물·곳·말은 본문의 점선 밑줄로 보니 뺌 → 퀴즈만 남아 [더 알아보기] 상자 없이 퀴즈를 바로 */
   if(sm2){ h+=`<details class="simplemore" id="simpleMore"${view.moreOpen?" open":""}><summary>더 알아보기 · 인물·곳·말, 퀴즈</summary>`; }
@@ -4806,7 +4827,8 @@ function renderQT(){
     h+=`<section class="sec"><span class="label">오늘의 기도</span>${kv?`<p class="prkv"><b>붙잡은 말씀 · ${esc(PLAN.abbr[kv.b-1])} ${kv.c}:${kv.v}</b>${esc(kv.t)}</p>`:""}<div class="oneline prw"><label for="qt-pray">오늘 본 하나님께, 내 말로 기도해 보세요</label><textarea id="qt-pray" data-qt="pray" rows="4" placeholder="나의 기도">${esc(q.pray||"")}</textarea></div>${qtPrayMine(q,key)}</section>`;
     /* 쓴 뒤에 읽기(가이드북 ④): 성품 해설 + 기도문. 다음으로 넘어와 읽고, [오늘 묵상 마침]을 눌러 마침 */
     const SDE=storyDay(dayNo(w,d)), GQA=gqOf(w,d), noteA=(GQA&&GQA.note)||(det&&det.god)||"", prayA=(GQA&&GQA.pray)?GQA.pray:pray; /* 11-23 GPT 출시 검토 P0(원고 한 벌): 가이드북 해설·기도가 있으면 그것을 */
-    h+=`<section class="sec qtafter"><span class="label">쓴 뒤에 읽기 — 해설과 기도</span><p class="lead">내가 쓴 것과 비교하며 읽어 보세요.</p>${noteA?`<div class="qcard"><span class="k">해설</span><p style="white-space:pre-line">${godMark(noteA)}</p></div>`:""}${tH||moreTraits?`<div class="qtaftr">${tH}${moreTraits}</div>`:""}<div class="qcard"><span class="k">기도</span><p class="prayer">${esc(prayA)}</p></div>${SDE&&SDE.endnote?`<p class="lead" style="text-align:center">${esc(SDE.endnote)}</p>`:""}</section>`;
+    if(FR3(w,d)) h+=`<section class="sec qtafter f3a"><p class="f3h2">함께 드리는 기도</p><div class="qcard"><p class="prayer">${esc(prayA)}</p></div>${noteA||tH||moreTraits?`<details class="f3more f3note"><summary>더 보기 · 해설<small>내가 쓴 뒤에 견주어 읽어 보세요</small></summary>${noteA?`<div class="qcard"><p style="white-space:pre-line">${godMark(noteA)}</p></div>`:""}${tH||moreTraits?`<div class="qtaftr">${tH}${moreTraits}</div>`:""}</details>`:""}${SDE&&SDE.endnote?`<p class="lead" style="text-align:center">${esc(SDE.endnote)}</p>`:""}</section>`; /* 12-15 3단계: 가이드북처럼 기도 단계 끝에 '함께 드리는 기도', 해설은 종이에서 빠졌으니 '더 보기'로 접어 둠 */
+    else h+=`<section class="sec qtafter"><span class="label">쓴 뒤에 읽기 — 해설과 기도</span><p class="lead">내가 쓴 것과 비교하며 읽어 보세요.</p>${noteA?`<div class="qcard"><span class="k">해설</span><p style="white-space:pre-line">${godMark(noteA)}</p></div>`:""}${tH||moreTraits?`<div class="qtaftr">${tH}${moreTraits}</div>`:""}<div class="qcard"><span class="k">기도</span><p class="prayer">${esc(prayA)}</p></div>${SDE&&SDE.endnote?`<p class="lead" style="text-align:center">${esc(SDE.endnote)}</p>`:""}</section>`;
   } else {
   h+=`<section class="sec"><span class="label">오늘의 기도</span><p class="prayer">${esc(pray)}</p><details class="mine"${q.pray?" open":""}><summary>내 기도 한 줄 더하기</summary><textarea id="qt-pray" data-qt="pray" rows="2" placeholder="나의 기도">${esc(q.pray||"")}</textarea></details></section>`;
   { const SDE=storyDay(dayNo(w,d)); if(SDE&&SDE.endnote) h+=`<section class="sec"><p class="lead" style="text-align:center">${esc(SDE.endnote)}</p></section>`; } }
@@ -9790,7 +9812,7 @@ function bind(){
   m.querySelectorAll("[data-pl]").forEach(el=>{el.onclick=()=>showPlace(el.dataset.pl); el.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();showPlace(el.dataset.pl);}};});
   m.querySelectorAll("[data-pe]").forEach(el=>{el.onclick=()=>showPerson(el.dataset.pe); el.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();showPerson(el.dataset.pe);}};});
   const hb=m.querySelector(".help30"); if(hb) hb.ontoggle=()=>{view.helpOpen=hb.open;};
-  const va=document.getElementById("v2Aid"); if(va) va.ontoggle=()=>{ view.aidOpen=va.open; };
+  const va=document.getElementById("v2Aid"); if(va) va.ontoggle=()=>{ view.aidOpen=va.open; }; const vm=document.getElementById("v2Mk"); if(vm) vm.ontoggle=()=>{ view.mkOpen=vm.open; };
   document.querySelectorAll("#v2Aid [data-adef]").forEach(b=>b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); toolSheet(b.dataset.adef); }); /* 11-29 목사님: 칩은 아래 창으로 */
   document.querySelectorAll("[data-fold]").forEach(b=>b.onclick=e=>{ e.preventDefault(); const id=b.dataset.fold, D=document.getElementById(id); if(!D) return; D.open=false; const go=()=>{ const X=document.getElementById(id); if(!X) return; const r=X.getBoundingClientRect(); if(r.top<70) window.scrollTo({top:window.scrollY+r.top-80}); }; go(); setTimeout(go,80); }); /* 11-13: 아래에서도 접기 */
   const rr=document.getElementById("rdRoute"); if(rr) rr.onclick=()=>{ const R=routesFor(view.w,view.d).filter(r=>r.p.filter(q=>q[0]).length>=2); if(R[0]) bmOpenRoute(R[0]); };
