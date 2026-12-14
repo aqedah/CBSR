@@ -4183,8 +4183,8 @@ function readAid(p,w,d,key,tl,G){ const g=GUIDE[key]||{}, where=whereOf(p);
   if(FR3(view.w,view.d)&&G){ /* 12-15 3단계: ① 오늘의 흐름(흐름 · 말뜻, 지금 어디쯤·지난 이야기는 더 보기) → ② 성경 읽기(성경에 표시) */
     const ft=(G.t||"").trim(), f1=ft?`<div class="aidsec">${ft.split(/\s*\n+\s*/).map(x=>`<p class="f3p">${esc(x)}</p>`).join("")}</div>`:"";
     const more=ctx.length?`<details class="aidsec f3more"><summary>더 보기 · ${ctx.length>1?"지금 어디쯤 · 지난 이야기":where?"지금 어디쯤":"지난 이야기"}</summary>${ctx.join("").replace(/<div class="aidsec">/g,'<div class="f3in">')}</details>`:"";
-    const one=`<details class="v2aid f3" id="v2Aid"${view.aidOpen===false?"":" open"}><summary><b class="f3n">1</b>오늘의 흐름</summary><div class="aidbody">${f1}${word}${more}</div><button class="foldbtn" data-fold="v2Aid">오늘의 흐름 접기 ▲</button></details>`;
-    const two=`<div class="f3sec" id="v2Mk"><p class="f3h"><b class="f3n">2</b>성경 읽기<small>${esc(p.label)}</small></p>${marks||tools}</div>`;
+    const one=`<details class="v2aid f3" id="v2Aid"${view.aidOpen?" open":""}><summary><b class="f3n">1</b>오늘의 흐름</summary><div class="aidbody">${f1}${word}${more}</div><button class="foldbtn" data-fold="v2Aid">오늘의 흐름 접기 ▲</button></details>`;
+    const two=(marks||tools)?`<details class="v2aid f3" id="v2Mk"${view.mkOpen?" open":""}><summary><b class="f3n">2</b>성경 읽기<small>성경에 표시하며 읽기</small></summary><div class="aidbody">${marks||tools}</div><button class="foldbtn" data-fold="v2Mk">성경 읽기 접기 ▲</button></details>`:""; /* 12-15 목사님: ①·②는 접어 둠(본문을 먼저 만나게) */
     return one+two; }
   /* 11-29 목사님: ① 읽기 전을 탭으로(지금 어디쯤 / 지난 이야기 / 성경에 표시 / 말뜻) — 처음엔 성경에 표시 */
   if(tools) TABS.push(["tl","오늘의 읽기 도구",tools]); if(marks) TABS.push(["mk","성경에 표시",marks]); if(word) TABS.push(["wd","말뜻",word]);
@@ -9812,7 +9812,7 @@ function bind(){
   m.querySelectorAll("[data-pl]").forEach(el=>{el.onclick=()=>showPlace(el.dataset.pl); el.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();showPlace(el.dataset.pl);}};});
   m.querySelectorAll("[data-pe]").forEach(el=>{el.onclick=()=>showPerson(el.dataset.pe); el.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();showPerson(el.dataset.pe);}};});
   const hb=m.querySelector(".help30"); if(hb) hb.ontoggle=()=>{view.helpOpen=hb.open;};
-  const va=document.getElementById("v2Aid"); if(va) va.ontoggle=()=>{ view.aidOpen=va.open; };
+  const va=document.getElementById("v2Aid"); if(va) va.ontoggle=()=>{ view.aidOpen=va.open; }; const vm=document.getElementById("v2Mk"); if(vm) vm.ontoggle=()=>{ view.mkOpen=vm.open; };
   document.querySelectorAll("#v2Aid [data-adef]").forEach(b=>b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); toolSheet(b.dataset.adef); }); /* 11-29 목사님: 칩은 아래 창으로 */
   document.querySelectorAll("[data-fold]").forEach(b=>b.onclick=e=>{ e.preventDefault(); const id=b.dataset.fold, D=document.getElementById(id); if(!D) return; D.open=false; const go=()=>{ const X=document.getElementById(id); if(!X) return; const r=X.getBoundingClientRect(); if(r.top<70) window.scrollTo({top:window.scrollY+r.top-80}); }; go(); setTimeout(go,80); }); /* 11-13: 아래에서도 접기 */
   const rr=document.getElementById("rdRoute"); if(rr) rr.onclick=()=>{ const R=routesFor(view.w,view.d).filter(r=>r.p.filter(q=>q[0]).length>=2); if(R[0]) bmOpenRoute(R[0]); };
