@@ -97,11 +97,11 @@ button,select{font:inherit;color:inherit}
 .acct{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 10px;margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--bg,#f6f1ea)}
 .info .acct p{margin:0;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:1px}.acct small{font-size:12.5px;color:var(--muted)}.acct b{font-size:16.5px;letter-spacing:.2px}.acct span{font-size:13px;color:var(--muted)}
 .acct button{min-height:36px;padding:6px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);font:inherit;font-size:14px;font-weight:600;color:var(--rose);cursor:pointer}
-.nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.nav>a,.nav>span{flex:1;display:flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);text-decoration:none;color:var(--ink);font-size:14.5px;font-weight:600}
-.nav a span{display:block}.nav a small{display:block;font-size:12px;color:var(--muted);font-weight:400}
-.nav .nx{justify-content:flex-end;text-align:right}
-.nav>span{visibility:hidden;border:0;background:none}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 2px}
+.nav .pg{flex:none;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--card);display:flex;align-items:center;justify-content:center;text-decoration:none;color:var(--ink);font-size:20px;font-weight:700;line-height:1}
+.nav span.pg{opacity:.3}
+.nav .now{flex:1;text-align:center;font-size:15px;font-weight:700;color:var(--ink)}
+.nav .now small{display:block;font-size:12px;font-weight:400;color:var(--muted);margin-top:1px}
 .more{display:flex;align-items:center;gap:8px;justify-content:center;font-size:14px;color:var(--muted)}
 .more select{border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:#fff;min-height:40px}
 .msg{margin:0;text-align:center;color:var(--muted);font-size:14.5px;padding:30px 10px}
@@ -215,13 +215,14 @@ const md = id => `${+id.slice(5, 7)}월 ${+id.slice(8, 10)}일`;
 const titleOf = x => x.mode === 'special' ? (x.sp || {}).title || '' : x.title || '';
 const passOf = x => x.mode === 'special' ? (((x.sp || {}).order || []).find(r => /성경봉독/.test(r.l || '')) || {}).m || '' : x.passage || '';
 /* 12-14 목사님: 이전·다음 주보로 넘기기 */
-function navHtml(d) {
+function navHtml(d, has) {   // 《 날짜 》: 앞뒤 주보가 없으면 그쪽 단추는 흐리게
   const pv = ALL.filter(x => x.id < d).pop(), nx = ALL.find(x => x.id > d);
   if (!pv && !nx) return '';
-  return (pv ? `<a href="?d=${pv.id}" rel="prev"><span>‹&nbsp;</span><span><small>지난 주보</small>${md(pv.id)}</span></a>` : '<span></span>')
-    + (nx ? `<a class="nx" href="?d=${nx.id}" rel="next"><span><small>다음 주보</small>${md(nx.id)}</span><span>&nbsp;›</span></a>` : '<span></span>');
+  return (pv ? `<a class="pg" href="?d=${pv.id}" rel="prev" aria-label="지난 주보 ${md(pv.id)}" title="지난 주보 ${md(pv.id)}">《</a>` : '<span class="pg" aria-hidden="true">《</span>')
+    + `<span class="now">${md(d)}${has ? '' : ' 주보'}<small>${[pv ? '‹ ' + md(pv.id) : '', nx ? md(nx.id) + ' ›' : ''].filter(Boolean).join(' · ')}</small></span>`
+    + (nx ? `<a class="pg" href="?d=${nx.id}" rel="next" aria-label="다음 주보 ${md(nx.id)}" title="다음 주보 ${md(nx.id)}">》</a>` : '<span class="pg" aria-hidden="true">》</span>');
 }
-function fillNav(d) { const h = navHtml(d); ['navTop', 'navBot'].forEach(id => { const el = $(id); if (!el) return; if (h) el.innerHTML = h; else el.remove(); }); }
+function fillNav(d, has) { const h = navHtml(d, has); ['navTop', 'navBot'].forEach(id => { const el = $(id); if (!el) return; if (h) el.innerHTML = h; else el.remove(); }); }
 /* 12-14 목사님: 역대 주보는 늘 볼 수 있게(머리 줄 단추) */
 function drawArc(cur) {
   if (!ALL.length) { $('arcList').innerHTML = '<p class="msg">아직 올라온 주보가 없습니다.</p>'; return; }
@@ -249,7 +250,7 @@ async function load() {
   const hit = ALL.find(d => d.id === target);
   drawArc(hit ? hit.id : '');
   if (!hit) {   // 그 주일 주보가 아직 없으면
-    $('v').innerHTML = `<nav class="nav" id="navTop" aria-label="다른 주보로"></nav><section class="card wait"><p class="big">${md(target)} 주보를 넣고 있어요.</p><p>조금만 기다려 주세요. 지난 주보는 위의 "지난 주보"나 "역대 주보"에서 볼 수 있습니다.</p>${ALL.length ? '<button type="button" id="waitArc">역대 주보 보기</button>' : ''}</section>`;
+    $('v').innerHTML = `<nav class="nav" id="navTop" aria-label="다른 주보로"></nav><section class="card wait"><p class="big">${md(target)} 주보를 넣고 있어요.</p><p>조금만 기다려 주세요. 지난 주보는 위의 《 단추나 "역대 주보"에서 볼 수 있습니다.</p>${ALL.length ? '<button type="button" id="waitArc">역대 주보 보기</button>' : ''}</section>`;
     fillNav(target);
     const w = $('waitArc'); if (w) w.addEventListener('click', () => $('arcBtn').click());
     document.title = '청년부 주보 · 중앙성서교회';
@@ -259,7 +260,7 @@ async function load() {
   if (!P.bdShow) P.birthdays = maskNames(P.birthdays);   // 12-14 목사님: 생일자 이름은 가림. 가리기 전에 올린 주보도 여기서 가림
   render(P, []);
   $('pdfBtn').disabled = false;
-  fillNav(P.date);
+  fillNav(P.date, true);
 }
 $('pdfBtn').addEventListener('click', async () => {
   if (!P) return;
