@@ -1444,6 +1444,15 @@ async function autoCbwp() {
   if (said.length) { CLOUD.say('CBWP 기드온 예배에서 ' + said.join('과 ') + '을 가져왔습니다.', 'ok'); return true; }
   return false;
 }
+/* 편집 화면을 열어 둔 동안에도 기드온 설교 작업대에서 고친 본문·제목을 따라감 (12-14 목사님).
+   1분마다, 그리고 이 창으로 돌아올 때 그 주일 문서를 다시 읽음. 주보에서 손으로 고친 칸은 그대로 둠 */
+async function cbwpRefresh() {
+  if (document.visibilityState !== 'visible' || special() || !DATE_RE.test(S.date || '') || !window.CBSR_CBWP_DOC) return;
+  const d = S.date; delete CBWP[d];
+  if (await autoCbwp() && S.date === d) { syncSermonFields(); changed(); }
+}
+setInterval(cbwpRefresh, 60000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') cbwpRefresh(); });
 /* 날짜를 바꾸거나 주보를 열 때 */
 async function autoWeek() {
   const d = S.date, a = autoMotto();
