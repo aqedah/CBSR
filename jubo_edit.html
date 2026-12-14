@@ -227,9 +227,17 @@ input:disabled{background:#f3f0ed;color:#9a918b}
 }
 .rowbtns{display:flex;gap:8px;flex-wrap:wrap}
 .btn.sm{min-height:34px;padding:5px 11px;font-size:13px}
+.nobox{border:1px solid #d9c7a8;background:#fbf4e6;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.nobox p{margin:0;font-size:14px;line-height:1.5;color:#5a4630}
+body.nojubo .form>*:not(.nobox){opacity:.4;filter:grayscale(1);pointer-events:none;user-select:none}
+body.nojubo .stage,body.nojubo .pvhead .tabs,body.nojubo .pvhead .hint{display:none!important}
+.nopv{margin:40px auto;max-width:420px;padding:36px 24px;border:2px dashed var(--line);border-radius:18px;text-align:center;color:var(--muted);display:flex;flex-direction:column;gap:8px}
+.nopv b{font-size:22px;color:var(--ink)}
+.nopv[hidden]{display:none}
 </style>
 <div class="main">
 <section class="form" aria-label="주보 내용 넣기">
+  <div class="nobox" id="noJubo" hidden><p id="noJuboText"></p><button type="button" class="btn sm" id="noJuboEdit">그래도 편집하기</button></div>
   <div class="seg" id="modeSeg" role="group" aria-label="예배 종류">
     <button type="button" data-mode="regular" aria-pressed="true">주일예배<small>겉지 + 속지, 4면</small></button>
     <button type="button" data-mode="special" aria-pressed="false">헌신·절기예배<small>한 면, 속지 없음</small></button>
@@ -238,7 +246,6 @@ input:disabled{background:#f3f0ed;color:#9a918b}
 
   <section class="step">
     <h2><b>1</b>날짜와 말씀</h2>
-    <p class="msg bad" id="noJubo" hidden></p>
     <div class="f only-special ocrbox"><label for="f-spOcr">순서지 사진으로 채우기 <small>따로 만든 순서지 그림을 올리면 예배 이름·사회·순서를 읽어 넣습니다</small></label><input type="file" id="f-spOcr" accept="image/png,image/jpeg,image/webp">
       <p class="msg" id="spOcrMsg" hidden></p></div>
     <div class="f only-special"><label for="f-spTitle">예배 이름 <small>맨 위에 크게 나옵니다</small></label><input type="text" id="f-spTitle" placeholder="예: 교사헌신예배, 추수감사주일"></div>
@@ -401,6 +408,7 @@ body[data-mode="regular"] .stage[data-view="outer"] #wrap2,body[data-mode="regul
     <p class="hint only-regular" id="pdfHow">"PDF 내려받기"를 누르면 겉지와 속지 두 쪽이 한 파일로 저장됩니다. 인쇄할 때 실제 크기 · 양면(짧은 쪽으로 넘김)으로 맞추면 반으로 접어 4면 주보가 됩니다. 점선은 접는 자리이고 파일에는 나오지 않습니다.</p>
     <p class="hint only-special">헌신·절기예배 주보는 한 면만 인쇄합니다. 양면 설정은 필요 없고, 가운데 점선에서 반으로 접습니다.</p>
   </div>
+  <div class="nopv" id="noPv" hidden><b>주보 없음</b><span id="noPvText"></span></div>
   <div class="stage" id="stage" data-view="all">
     <div id="wrap1">
       <p class="cap"><b class="only-regular">겉지</b><b class="only-special">한 면</b><span id="side1">왼쪽 표지 · 오른쪽 예배 순서·소식</span></p>
@@ -1089,13 +1097,7 @@ juboFonts().then(() => { fitScale(); draw(); }).catch(() => { });
    누가 편집자인지는 서버 규칙(firestore.rules)이 정함: CBSR 관리자이거나 juboEditors/{구글 주소}에 적힌 사람 */
 const COMMON = ['roster', 'bdayAuto', 'bdayRange', 'prayNames', 'preachNames', 'pub'];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-/* 소식 속 사람 이름 가리기: "박상우 형제" → "박○○ 형제". 호칭이 붙은 이름만 찾으므로 미리보기로 꼭 확인 */
-const TITLES = '형제|자매|집사|권사|장로|목사|전도사|강도사|간사|선교사|사모|선생님|교수';
-const NOT_NAME = /^(담임|부목|원로|협동|모범|전체|우리|모든|여러|담당|교육|청년|초등부|중등부|고등부|유치부|교회|각|새|전|현|前|現)$/;
-function maskNames(t) {
-  return String(t || '').replace(new RegExp('(^|[^가-힣])([가-힣])([가-힣]{1,3})(\\s?)(' + TITLES + ')', 'g'), (all, pre, a, b, sp, title) =>
-    NOT_NAME.test(a + b) ? all : pre + a + '○'.repeat(b.length) + sp + title);
-}
+/* maskNames(이름 가리기)는 jubo_draw.js에 있음: 열람 화면도 같이 씀 */
 function publicNews(S) {
   const pol = (S.pub || {}).news || 'hide';
   if (pol === 'hide') return { news: '', newcomers: '' };
@@ -1108,7 +1110,7 @@ function publicOf(S) {
   const N = publicNews(S);
   const P = {
     v: 1, mode: S.mode, date: S.date, title: S.title, passage: S.passage, leaderOn: S.leaderOn, leader: S.leader,
-    order: clone(S.order), news: N.news, newcomers: N.newcomers, birthdays: ((S.pub || {}).news === 'show' ? S.birthdays : maskNames(S.birthdays)),   // 12-14 목사님: 생일자 이름도 소식처럼 가림(박○○ 형제)
+    order: clone(S.order), news: N.news, newcomers: N.newcomers, birthdays: ((S.pub || {}).news === 'show' ? S.birthdays : maskNames(S.birthdays)), bdShow: (S.pub || {}).news === 'show',   // 12-14 목사님: 생일자 이름도 소식처럼 가림(박○○ 형제)
     summary: S.summary, q1: S.q1, q2: S.q2, s1: S.s1, s2: S.s2, reading: S.reading,
     motto: S.motto, motto2: S.motto2, place: S.place,
     addr: acc ? S.addr : String(S.addr || '').split('\n').filter(l => !/계좌/.test(l)).join('\n'),
@@ -1475,10 +1477,19 @@ function setMode(mode, title) {   // 새로 연 주보의 예배 종류를 정�
   if (mode === 'special') { if (S.mode !== 'special' || S.sp.sample) S.sp = Object.assign(S.sp || {}, { order: clone(SP_TEMPLATE) }); S.sp.title = title || S.sp.title || ''; S.sp.sample = false; }
   S.mode = mode; fillForm(); fitScale();
 }
+/* 주보 없는 주일(12-14 목사님): 편집 칸을 회색으로 잠그고 미리보기 대신 '주보 없음'. "그래도 편집하기"를 누르면 그 주보만 풀림(S.noneEdit) */
+let NONE = null;
 function showNone(p) {
-  const el = $('noJubo'); el.hidden = p.kind !== 'none';
-  el.textContent = p.kind === 'none' ? `이 주일은 ${p.note || '주보 없는 주일'}로 주보를 만들지 않습니다. 그래도 만들려면 그대로 고치면 됩니다.` : '';
+  NONE = p && p.kind === 'none' ? (p.note || '주보 없는 주일') : null;
+  const lock = !!NONE && !S.noneEdit;
+  $('noJubo').hidden = !NONE;
+  $('noJuboText').textContent = NONE ? (lock ? `이 주일은 ${NONE}로 주보를 만들지 않습니다.` : `이 주일은 ${NONE}로 주보가 없지만, 편집하는 중입니다.`) : '';
+  $('noJuboEdit').hidden = !lock;
+  document.body.classList.toggle('nojubo', lock);
+  $('noPv').hidden = !lock; $('noPvText').textContent = NONE ? `${S.date.replace(/-/g, '.')} · ${NONE}` : '';
+  $('cPub').disabled = lock;
 }
+$('noJuboEdit').addEventListener('click', () => { S.noneEdit = true; showNone({ kind: 'none', note: NONE }); changed(); });
 function cbwpLoad(date) {
   const tpl = window.CBSR_CBWP_DOC; if (!tpl || !DATE_RE.test(date || '')) return Promise.resolve(null);
   if (!(date in CBWP)) CBWP[date] = fetch(tpl.replace('{date}', date), { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => {

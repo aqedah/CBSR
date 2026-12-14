@@ -197,6 +197,7 @@ async function load() {
   if (!docs.length) { $('v').innerHTML = '<p class="msg">아직 올라온 주보가 없습니다.</p>'; return; }
   const hit = docs.find(d => d.id === want) || docs[0];
   P = Object.assign({ order: [], help: {} }, hit.x, { date: hit.id });
+  if (!P.bdShow) P.birthdays = maskNames(P.birthdays);   // 12-14 목사님: 생일자 이름은 가림. 가리기 전에 올린 주보도 여기서 가림
   const others = docs.map(d => ({ id: d.id, t: d.x.mode === 'special' ? (d.x.sp || {}).title : d.x.title }));
   render(P, others);
   $('pdfBtn').disabled = false;
