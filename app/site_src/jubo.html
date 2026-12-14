@@ -78,6 +78,11 @@ button,select{font:inherit;color:inherit}
 .word .t{margin:0;font-size:21px;font-weight:800;line-height:1.35;word-break:keep-all}
 .word .p{margin:6px 0 0;font-size:15.5px;color:var(--rose);font-weight:600}
 .word .by{margin:2px 0 0;font-size:14px;color:var(--muted)}
+.word.pic{position:relative;overflow:hidden;min-height:190px;display:flex;flex-direction:column;justify-content:flex-end;background:#2b2320 center/cover no-repeat;border:0;color:#fff}
+.word.pic::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.05) 0%,rgba(0,0,0,.25) 45%,rgba(0,0,0,.72) 100%)}
+.word.pic>*{position:relative}
+.word.pic h2{color:rgba(255,255,255,.85)}.word.pic h2::before{background:rgba(255,255,255,.7)}
+.word.pic .t{color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.45)}.word.pic .p{color:#ffe2c8}.word.pic .by{color:rgba(255,255,255,.82)}
 .order{list-style:none;margin:0;padding:0}
 .order li{display:flex;align-items:baseline;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:15.5px}
 .order li:last-child{border-bottom:0}
@@ -205,7 +210,7 @@ ${dateNav(P.date)}
 ${sp && P.sp && P.sp.title ? `<p class="sp">${esc(P.sp.title)}</p>` : ''}
 ${!sp && ((P.motto || '').trim() || (P.motto2 || '').trim()) ? `<p class="motto">${(P.motto || '').trim() ? `<small>${esc(P.motto)}</small>` : ''}${esc(P.motto2 || '')}</p>` : ''}
 </section>`;
-  if (title || passage) h += `<section class="card word"><h2>오늘의 말씀</h2>${title ? `<p class="t">${esc(title)}</p>` : ''}${passage ? `<p class="p">${esc(passage)}</p>` : ''}${preacher ? `<p class="by">${esc(preacher)}</p>` : ''}</section>`;
+  if (title || passage) h += `<section class="card word" id="wordCard"><h2>오늘의 말씀</h2>${title ? `<p class="t">${esc(title)}</p>` : ''}${passage ? `<p class="p">${esc(passage)}</p>` : ''}${preacher ? `<p class="by">${esc(preacher)}</p>` : ''}</section>`;
   h += `<section class="card"><h2>예배 순서</h2><ul class="order">${orderHtml(P)}</ul></section>`;
   if (news || bd.length || nc.length) h += `<section class="card news"><h2>청년부 소식</h2>${news}
 ${nc.length ? `<p class="sub">새신자</p><ul class="people">${nc.map(s => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}
@@ -222,6 +227,19 @@ ${P.prayOn && (H.pray || '').trim() ? `<p class="sub">함께 기도</p>${help(H.
   $('v').innerHTML = h;
   const pick = $('pick'); if (pick) pick.addEventListener('change', e => { location.search = '?d=' + e.target.value; });
   document.title = `청년부 주보 ${P.date.replace(/-/g, '.')} · 중앙성서교회`;
+}
+/* 12-14 목사님: '오늘의 말씀' 카드에 기드온(CBWP) 카드와 같은 그림을 깖.
+   기드온 주보용 문서(bulletin/gideon_{날짜})의 그림 칸(image·imageUrl·img·photo)을 읽음: 주소 그대로, 또는 CBSR 그림 번호(g01_01) */
+async function wordPicture(date) {
+  const tpl = window.CBSR_CBWP_DOC, card = $('wordCard'); if (!tpl || !card) return;
+  try {
+    const r = await fetch(tpl.replace('{date}', date), { cache: 'no-cache' }); if (!r.ok) return;
+    const f = ((await r.json()) || {}).fields || {}, v = k => (f[k] && f[k].stringValue) || '';
+    let u = (v('image') || v('imageUrl') || v('img') || v('photo') || v('picture')).trim(); if (!u) return;
+    if (/^g\d+_\d+$/.test(u)) u = 'img/g/' + u + '.jpg';
+    if (!/^(https:\/\/|img\/)/.test(u)) return;
+    const im = new Image(); im.onload = () => { if (P && P.date === date) { card.style.backgroundImage = `url("${u.replace(/"/g, '%22')}")`; card.classList.add('pic'); } }; im.src = u;
+  } catch (e) { }
 }
 let ALL = [];   // 서버에 올라온 주보 전부(날짜 오름차순): { id, x }
 const md = id => `${+id.slice(5, 7)}월 ${+id.slice(8, 10)}일`;
@@ -300,6 +318,7 @@ async function load() {
   render(P, []);
   $('pdfBtn').disabled = false;
   fillNav(P.date);
+  wordPicture(P.date);
 }
 $('pdfBtn').addEventListener('click', async () => {
   if (!P) return;
