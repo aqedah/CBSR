@@ -238,6 +238,9 @@ input:disabled{background:#f3f0ed;color:#9a918b}
 
   <section class="step">
     <h2><b>1</b>날짜와 말씀</h2>
+    <p class="msg bad" id="noJubo" hidden></p>
+    <div class="f only-special ocrbox"><label for="f-spOcr">순서지 사진으로 채우기 <small>따로 만든 순서지 그림을 올리면 예배 이름·사회·순서를 읽어 넣습니다</small></label><input type="file" id="f-spOcr" accept="image/png,image/jpeg,image/webp">
+      <p class="msg" id="spOcrMsg" hidden></p></div>
     <div class="f only-special"><label for="f-spTitle">예배 이름 <small>맨 위에 크게 나옵니다</small></label><input type="text" id="f-spTitle" placeholder="예: 교사헌신예배, 추수감사주일"></div>
     <div class="row2">
       <div class="f"><label for="f-date">날짜</label><input type="date" id="f-date"></div>
@@ -337,8 +340,8 @@ input:disabled{background:#f3f0ed;color:#9a918b}
 
   <section class="step pubbox">
     <h2><b>✓</b>열람 화면(휴대폰)에 보일 것</h2>
-    <p class="help">"열람 화면에 올리기"를 누르면 아래 설정대로 걸러서 올라갑니다. 생일 명단은 어떤 경우에도 올라가지 않고, 그 달 생일자만 보입니다.</p>
-    <div class="f"><span>청년부 소식 · 새신자</span>
+    <p class="help">"열람 화면에 올리기"를 누르면 아래 설정대로 걸러서 올라갑니다. 생일 명단은 어떤 경우에도 올라가지 않고, 그 달 생일자만 보입니다. 생일자 이름은 "모두 보이기"일 때만 그대로 나오고, 그 밖에는 박○○ 형제처럼 가려집니다.</p>
+    <div class="f"><span>청년부 소식 · 새신자 · 생일자 이름</span>
       <div class="opt" role="radiogroup" aria-label="소식 보이기">
         <label><input type="radio" name="pubNews" value="hide">숨기기</label>
         <label><input type="radio" name="pubNews" value="mask">이름만 가리기 <small>(예: 박○○ 형제)</small></label>
@@ -417,6 +420,7 @@ body[data-mode="regular"] .stage[data-view="outer"] #wrap2,body[data-mode="regul
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
 <script src="jubo_draw.js"></script>
+<script src="jubo_ocr.js"></script>
 <script>
 /* ───────── 입력칸과 미리보기 잇기 ───────── */
 const $ = id => document.getElementById(id);
@@ -641,7 +645,7 @@ $('f-lineGap').addEventListener('change', e => { S.lineGap = +e.target.value || 
 HELPS.forEach(k => $('f-h-' + k).addEventListener('input', e => { S.help[k] = e.target.value; changed(); }));
 Object.keys(SPTEXT).forEach(id => $('f-' + id).addEventListener('input', e => { S.sp[SPTEXT[id]] = e.target.value; changed(); }));
 $('f-spBg').addEventListener('change', e => { S.sp.bg = e.target.value; changed(); });
-document.querySelectorAll('#modeSeg button').forEach(b => b.addEventListener('click', () => { S.mode = b.dataset.mode; fillForm(); fitScale(); changed(); }));
+document.querySelectorAll('#modeSeg button').forEach(b => b.addEventListener('click', () => { S.modeAuto = false; S.mode = b.dataset.mode; fillForm(); fitScale(); changed(); }));
 function qrNote() {
   const t = accountText(S.addr);
   note('qrNote', !S.qrOn ? '' : t ? 'QR에 담기는 글: ' + t + ' (휴대폰 카메라로 비추면 이 글이 뜨고, 복사할 수 있습니다)' : '위 칸에서 "헌금계좌 : 은행 계좌번호" 줄을 찾지 못해 QR을 넣지 않았습니다.', S.qrOn && !t);
@@ -980,6 +984,23 @@ $('f-spBgImage').addEventListener('change', e => {
   const file = e.target.files && e.target.files[0]; if (!file) return;
   readImage(file, 1500, 'image/jpeg', url => { S.sp.bgImage = url; note('spBgMsg', '바탕 그림을 넣었습니다. 왼쪽 면 전체에 깔립니다.'); changed(); }, () => note('spBgMsg', 'PNG나 JPG 그림 파일을 골라 주세요.', true));
 });
+/* 순서지 사진 → 예배 이름·사회·순서 (12-14 목사님). 읽은 뒤 순서 칸에서 틀린 글자만 고치면 됨 */
+$('f-spOcr').addEventListener('change', async e => {
+  const file = e.target.files[0]; if (!file) return;
+  const say = t => note('spOcrMsg', t), date = S.date;
+  e.target.disabled = true;
+  try {
+    const got = await juboReadOrder(file, say);
+    if (S.date !== date || !special()) return;
+    if (!got.order.length) throw new Error('순서를 읽지 못했습니다.');
+    if (got.title) S.sp.title = got.title;
+    if (got.leader) { S.sp.leader = got.leader; S.sp.leaderLabel = got.leaderLabel || '사회'; }
+    S.sp.order = got.order; S.sp.sample = false;
+    fillForm(); changed();
+    say(`순서 ${got.order.length}줄을 읽어 넣었습니다. 사진에서 글자를 읽은 것이라 틀린 곳이 있을 수 있습니다. 아래 순서 칸과 미리보기를 보고 고쳐 주세요.`);
+  } catch (err) { say('읽지 못했습니다. ' + (err.message || err)); }
+  finally { e.target.disabled = false; e.target.value = ''; }
+});
 $('spBgReset').addEventListener('click', () => { S.sp.bgImage = ''; $('f-spBgImage').value = ''; note('spBgMsg', '바탕 그림을 빼고 바탕색으로 되돌렸습니다.'); changed(); });
 
 /* 비우기 · 견본 */
@@ -1087,7 +1108,7 @@ function publicOf(S) {
   const N = publicNews(S);
   const P = {
     v: 1, mode: S.mode, date: S.date, title: S.title, passage: S.passage, leaderOn: S.leaderOn, leader: S.leader,
-    order: clone(S.order), news: N.news, newcomers: N.newcomers, birthdays: S.birthdays,
+    order: clone(S.order), news: N.news, newcomers: N.newcomers, birthdays: ((S.pub || {}).news === 'show' ? S.birthdays : maskNames(S.birthdays)),   // 12-14 목사님: 생일자 이름도 소식처럼 가림(박○○ 형제)
     summary: S.summary, q1: S.q1, q2: S.q2, s1: S.s1, s2: S.s2, reading: S.reading,
     motto: S.motto, motto2: S.motto2, place: S.place,
     addr: acc ? S.addr : String(S.addr || '').split('\n').filter(l => !/계좌/.test(l)).join('\n'),
@@ -1158,7 +1179,7 @@ window.CLOUD = (() => {
     const ids = list.map(x => x.id); if (cur && !ids.includes(cur)) ids.unshift(cur);
     for (let i = 0; i < 6; i++) { const d = comingSunday(Date.now() + i * 7 * 86400000); if (!ids.includes(d)) ids.push(d); }   // 앞으로 여섯 주일은 미리 골라 열 수 있게(12-14 목사님)
     ids.sort().reverse();
-    $('cDate').innerHTML = ids.map(id => { const x = list.find(y => y.id === id); return `<option value="${id}"${id === cur ? ' selected' : ''}>${id.replace(/-/g, '.')}${x && x.pubAt ? ' · 올림' : x ? '' : ' · 새로'}</option>`; }).join('');
+    $('cDate').innerHTML = ids.map(id => { const x = list.find(y => y.id === id); const pl = SUNDAYS[id] || {}; return `<option value="${id}"${id === cur ? ' selected' : ''}>${id.replace(/-/g, '.')}${x && x.pubAt ? ' · 올림' : x ? '' : pl.kind === 'none' ? ' · 주보 없음(' + pl.note + ')' : ' · 새로'}${!x && pl.kind === 'special' ? ' · ' + pl.title : ''}</option>`; }).join('');
   }
   /* 한 주보 열기. 없는 날짜면 가장 가까운 지난 주보의 틀(순서·표어 등)을 가져와 새로 만듦 */
   async function open(date, first) {
@@ -1180,19 +1201,16 @@ window.CLOUD = (() => {
       WEEKLY.forEach(k => { S[k] = ''; }); S.newsPub = '';
       S.order.forEach(r => { if (PRAY.test(r.l)) r.r = ''; });
       S.sample = false; S.bdayAutoText = '';
-      if (S.mode === 'special') { S.sp.title = ''; S.sp.sample = false; }
+      if (S.mode === 'special') { S.sp.title = ''; S.sp.sample = false; S.sp.order = clone(SP_TEMPLATE); }
     }
-    const fest = festival(date);
-    const untouched = !fresh && !pubHash && S.mode === 'regular' && !['summary', 'news', 'q1', 'q2', 's1', 's2'].some(k => (S[k] || '').trim());
-    if ((fresh && saved && !migrated) || (fest && untouched)) {   // 새 주보는 그날에 맞는 예배로: 절기 주일이면 헌신·절기예배 빈 틀, 아니면 주일예배
-      S.mode = fest ? 'special' : 'regular';
-      if (fest) S.sp = Object.assign(S.sp || {}, { title: fest + ' 예배', sample: false, order: clone(SP_TEMPLATE) });
-      const pr = rowFor(PREACH); S.preachAuto = pr ? pr.r || '' : '';   // 지난 주에서 따라온 설교자는 기드온·설교 계획이 있으면 바꿔 넣음
-    }
+    const untouched = !fresh && !pubHash && !['summary', 'news', 'q1', 'q2', 's1', 's2'].some(k => (S[k] || '').trim());
+    S.modeAuto = (fresh && saved && !migrated) || (untouched && S.modeAuto !== false);   // 아직 손대지 않은 주보만 계획대로 예배 종류를 바꿈
     S.date = date; cur = date;
     fillForm(); fillPub(); autoBirthdays(); fitScale(); draw();
     drawList(); pubState();
     ready = true;
+    { const p0 = planOf(date, null); showNone(p0); if (S.modeAuto) { const m = p0.kind === 'special' ? 'special' : 'regular'; if (m !== S.mode || (m === 'special' && p0.title && !S.sp.title)) { setMode(m, p0.title); draw(); } } }
+    if (fresh && saved && !migrated) { const pr = rowFor(PREACH); S.preachAuto = pr ? pr.r || '' : ''; }   // 지난 주에서 따라온 설교자는 기드온·설교 계획이 있으면 바꿔 넣음
     autoWeek();
     if (migrated) { st('이 브라우저에 있던 주보를 가져왔습니다. 서버에 저장합니다.'); dirty(); }
     else if (fresh) { st('새 주보입니다. 고치면 저장됩니다.'); } else st('저장되어 있음' + (snap.data().at ? ' · ' + fmtAt(snap.data().at) : ''), 'ok');
@@ -1436,31 +1454,56 @@ function festival(date) {
   const m = /^\d{4}-12-(\d\d)$/.exec(date || ''); if (!m) return '';
   return +m[1] >= 19 && +m[1] <= 25 ? '성탄주일' : '';
 }
-/* 기드온 문서에 설교자가 아직 없을 때 쓰는 설교자 계획 (12-14 목사님) */
-const PREACH_PLAN = { '2026-12-27': '허석 목사' };
+/* 주일 계획 (12-14 목사님). 기드온 문서에 아직 없을 때 씀. kind: special=헌신·절기예배, none=주보 없는 주일 */
+const SUNDAYS = {
+  '2026-12-20': { kind: 'special', title: '성탄주일 예배' },
+  '2026-12-27': { preacher: '허석 목사' },
+  '2027-01-03': { kind: 'none', note: '세대통합예배' },
+  '2027-01-10': { kind: 'special', title: '청지기헌신예배' }
+};
+/* 기드온 예배 종류(wtype) 글로 판단: 헌신·절기 → 절기예배, 세대통합 → 주보 없음 */
+const SPECIAL_RE = /헌신|절기|성탄|부활|추수|맥추|송구|신년|종려|감사주일/, NONE_RE = /세대통합|연합예배|주보\s*없/;
+function planOf(date, hit) {
+  const p = Object.assign({}, SUNDAYS[date] || {}), wt = hit ? [hit.wtype, hit.title].map(t => String(t || '').trim()).find(t => NONE_RE.test(t) || SPECIAL_RE.test(t)) || '' : '';   // 설교 계획 작업대는 '세대통합예배'·'청지기 헌신예배'를 제목 칸에 적음
+  if (NONE_RE.test(wt)) { p.kind = 'none'; p.note = wt; }
+  else if (SPECIAL_RE.test(wt)) { p.kind = 'special'; p.title = wt.replace(/\s*예배$/, '') + (/예배$/.test(wt) ? '예배' : ' 예배'); }
+  if (!p.kind && festival(date)) { p.kind = 'special'; p.title = festival(date) + ' 예배'; }
+  if (hit && hit.preacher) p.preacher = hit.preacher;
+  return p;
+}
+function setMode(mode, title) {   // 새로 연 주보의 예배 종류를 정함. 절기예배는 빈 틀로
+  if (mode === 'special') { if (S.mode !== 'special' || S.sp.sample) S.sp = Object.assign(S.sp || {}, { order: clone(SP_TEMPLATE) }); S.sp.title = title || S.sp.title || ''; S.sp.sample = false; }
+  S.mode = mode; fillForm(); fitScale();
+}
+function showNone(p) {
+  const el = $('noJubo'); el.hidden = p.kind !== 'none';
+  el.textContent = p.kind === 'none' ? `이 주일은 ${p.note || '주보 없는 주일'}로 주보를 만들지 않습니다. 그래도 만들려면 그대로 고치면 됩니다.` : '';
+}
 function cbwpLoad(date) {
   const tpl = window.CBSR_CBWP_DOC; if (!tpl || !DATE_RE.test(date || '')) return Promise.resolve(null);
   if (!(date in CBWP)) CBWP[date] = fetch(tpl.replace('{date}', date), { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => {
     const f = (j && j.fields) || null; if (!f) return null;
     const v = k => (f[k] && (f[k].stringValue != null ? f[k].stringValue : f[k].integerValue != null ? String(f[k].integerValue) : '')) || '';
-    return { date: v('date') || date, passage: v('passage'), title: v('sermonTitle'), preacher: v('preacher') };
+    return { date: v('date') || date, passage: v('passage'), title: v('sermonTitle'), preacher: v('preacher'), wtype: v('wtype') };
   }).catch(() => null);
   return CBWP[date];
 }
 async function autoCbwp() {
   const d = S.date, hit0 = await cbwpLoad(d); if (S.date !== d) return false;
-  const hit = hit0 && hit0.date === d ? hit0 : null, said = [];
+  const hit = hit0 && hit0.date === d ? hit0 : null, said = [], plan = planOf(d, hit);
+  showNone(plan);
+  if (hit && S.modeAuto) { const m = plan.kind === 'special' ? 'special' : 'regular'; if (m !== S.mode) { setMode(m, plan.title); said.push('예배 종류'); } }
   if (hit) {
     const last = S.cbwpAuto || {};
     ['passage', 'title'].forEach(k => {   // 헌신·절기예배에서는 "성경봉독"·"설교" 줄의 가운데 글
-      const v = String(hit[k] || '').trim(); if (!v) return;
+      const v = String(hit[k] || '').trim(); if (!v || (k === 'title' && (NONE_RE.test(v) || SPECIAL_RE.test(v)))) return;   // 예배 이름은 설교 제목으로 넣지 않음
       const r = special() ? rowFor(SPF[k]) : null; if (special() && !r) return;
       const cur = ((r ? r.m : S[k]) || '').trim();
       if ((!cur || cur === (last[k] || '').trim()) && cur !== v) { if (r) r.m = v; else S[k] = v; $('f-' + k).value = v; said.push(k === 'title' ? '제목' : '본문'); }
     });
     S.cbwpAuto = { passage: String(hit.passage || ''), title: String(hit.title || '') };
   }
-  const who = String((hit && hit.preacher) || PREACH_PLAN[d] || '').trim(), pr = rowFor(PREACH);
+  const who = String(plan.preacher || '').trim(), pr = rowFor(PREACH);
   if (who && pr) {
     const now = (pr.r || '').trim();
     if ((!now || now === (S.preachAuto || '').trim()) && now !== who) { setRole('preach', who); if (!S.preachNames.includes(who)) S.preachNames.push(who); said.push('설교자'); }
