@@ -2562,15 +2562,17 @@ ${rules(2, 27)}
 }
 
 /* ── 속지 오른쪽 · 목장 나눔 ── */
+const OLD_HELP_PRAY = '옆 사람의 나눔을 붙들고 한 문장씩 기도합니다.';
 const HELP = {
   open: '노트에 적은 한 구절을 한 사람씩 읽습니다. 이유는 한 문장만.',
   check: '괄호 안의 구절을 찾아 읽고, 먼저 찾은 사람이 답합니다.',
   share: '먼저 한 줄씩 적은 뒤, 한 사람씩 짧게 나눕니다.',
-  pray: '옆 사람의 나눔을 붙들고 한 문장씩 기도합니다.'
+  pray: '함께 나눈 삶과 각자의 기도제목을 붙들고 다같이 기도합니다.'
 };
 function sharePanel(S, cfg) {
   FAM = FAM_IN;
   const H = Object.assign({}, HELP, S.help || {});
+  if (H.pray === OLD_HELP_PRAY) H.pray = HELP.pray;
   const yr = (S.date || '').slice(0, 4), k = cfg.scale || 1;
   const fs = v => (v * k).toFixed(1);
   let no = 0;

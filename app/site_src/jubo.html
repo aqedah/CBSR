@@ -77,6 +77,11 @@ button,select{font:inherit;color:inherit}
 .info p{margin:0;text-align:center;white-space:pre-line;font-size:14.5px;color:var(--muted)}
 .info p.place{font-size:16px;color:var(--ink);font-weight:600;margin-bottom:6px}
 .qr{display:flex;justify-content:center;margin-top:10px}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.nav>a,.nav>span{flex:1;display:flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);text-decoration:none;color:var(--ink);font-size:14.5px;font-weight:600}
+.nav a span{display:block}.nav a small{display:block;font-size:12px;color:var(--muted);font-weight:400}
+.nav .nx{justify-content:flex-end;text-align:right}
+.nav>span{visibility:hidden;border:0;background:none}
 .more{display:flex;align-items:center;gap:8px;justify-content:center;font-size:14px;color:var(--muted)}
 .more select{border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:#fff;min-height:40px}
 .msg{margin:0;text-align:center;color:var(--muted);font-size:14.5px;padding:30px 10px}
@@ -140,6 +145,7 @@ function orderHtml(P) {
 }
 function render(P, others) {
   const sp = P.mode === 'special', H = Object.assign({}, HELP, P.help || {});
+  if (H.pray === OLD_HELP_PRAY) H.pray = HELP.pray;
   const spRow = re => ((P.sp || {}).order || []).find(r => re.test(r.l || '')) || {};
   const title = sp ? spRow(/설교|말씀/).m : P.title, passage = sp ? spRow(/성경봉독/).m : P.passage;
   const preacher = (sp ? spRow(/설교|말씀/) : (P.order || []).find(r => /말씀|설교/.test(r.l || '')) || {}).r || '';
@@ -148,7 +154,7 @@ function render(P, others) {
   const q = arr => arr.map(([k, t]) => `<p class="q"><b>${k}</b><span>${esc(t)}</span></p>`).join('');
   const help = t => (t || '').trim() ? `<p class="help">${esc(t)}</p>` : '';
   const acc = P.qrOn && accountText(P.addr);
-  let h = `<section class="card hero">
+  let h = `<nav class="nav" id="navTop" aria-label="다른 주보로"></nav><section class="card hero">
 <img src="${esc(P.logo || 'img/jubo_logo.png')}" alt="">
 ${(P.logoText || '').trim() ? `<p class="org">${esc(P.logoText)}</p>` : ''}
 <p class="date">${esc(longDate(P.date))}</p>
@@ -167,6 +173,7 @@ ${ss.length ? `<p class="sub">묵상과 나눔</p>${help(H.share)}${q(ss)}` : ''
 ${P.prayOn && (H.pray || '').trim() ? `<p class="sub">함께 기도</p>${help(H.pray)}` : ''}</section>`;
   if (!sp && (P.reading || '').trim()) h += `<section class="card reading"><b>이번 주 통독</b>${esc(P.reading)}</section>`;
   if ((P.place || '').trim() || (P.addr || '').trim()) h += `<section class="card info">${(P.place || '').trim() ? `<p class="place">${esc(P.place)}</p>` : ''}<p>${esc(P.addr)}</p>${acc ? `<div class="qr">${qrSvg(acc, 110)}</div>` : ''}</section>`;
+  h += `<nav class="nav" id="navBot" aria-label="다른 주보로"></nav>`;
   if (others.length > 1) h += `<div class="more"><label for="pick">다른 주보</label><select id="pick">${others.map(x => `<option value="${x.id}"${x.id === P.date ? ' selected' : ''}>${x.id.replace(/-/g, '.')}${x.t ? ' · ' + esc(x.t) : ''}</option>`).join('')}</select></div>`;
   h += `<p class="edit"><a href="jubo_edit.html?d=${esc(P.date)}">편집(권한 있는 사람만)</a></p>`;
   $('v').innerHTML = h;
@@ -193,6 +200,18 @@ async function load() {
   const others = docs.map(d => ({ id: d.id, t: d.x.mode === 'special' ? (d.x.sp || {}).title : d.x.title }));
   render(P, others);
   $('pdfBtn').disabled = false;
+  /* 12-14 목사님: 이전·다음 주보로 넘기기 (내림차순 조회는 색인이 필요해서, 앞쪽은 넉 달 치를 오름차순으로 받아 마지막 것) */
+  try {
+    const d = P.date, from = comingSunday(Date.parse(d + 'T12:00:00') - 120 * 86400000);
+    const [pq, nq] = await Promise.all([col.where(ID, '<', d).where(ID, '>=', from).orderBy(ID).get(), col.where(ID, '>', d).orderBy(ID).limit(1).get()]);
+    const t = doc => { try { const x = JSON.parse(doc.data().d || '{}'); return x.mode === 'special' ? (x.sp || {}).title || '' : x.title || ''; } catch (e) { return ''; } };
+    const pv = pq.docs[pq.docs.length - 1], nx = nq.docs[0];
+    const md = id => `${+id.slice(5, 7)}월 ${+id.slice(8, 10)}일`;
+    const html = (pv ? `<a href="?d=${pv.id}" rel="prev"><span>‹&nbsp;</span><span><small>지난 주보</small>${md(pv.id)}</span></a>` : '<span></span>')
+      + (nx ? `<a class="nx" href="?d=${nx.id}" rel="next"><span><small>다음 주보</small>${md(nx.id)}</span><span>&nbsp;›</span></a>` : '<span></span>');
+    if (pv || nx) ['navTop', 'navBot'].forEach(id => { const el = $(id); if (el) el.innerHTML = html; });
+    else ['navTop', 'navBot'].forEach(id => { const el = $(id); if (el) el.remove(); });
+  } catch (e) { console.warn(e); }
 }
 $('pdfBtn').addEventListener('click', async () => {
   if (!P) return;
