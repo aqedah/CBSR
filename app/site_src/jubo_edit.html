@@ -81,6 +81,13 @@ body[data-mode="special"] .only-regular,body[data-mode="regular"] .only-special{
 #gate details[open]{display:flex;flex-direction:column;gap:8px}
 #edDlg{border:1px solid var(--line);border-radius:16px;padding:20px;max-width:460px;width:calc(100% - 24px)}
 #edDlg::backdrop{background:rgba(40,30,25,.35)}
+#prDlg{border:1px solid var(--line);border-radius:16px;padding:20px;max-width:440px;width:calc(100% - 24px)}
+#prDlg::backdrop{background:rgba(40,30,25,.35)}
+#prDlg h2{margin:0 0 8px;font-size:18px}
+#prDlg p{margin:0 0 8px;font-size:14.5px;line-height:1.55}
+#prDlg ol{margin:0 0 10px;padding-left:22px;font-size:14.5px;line-height:1.6}
+#prDlg .sub{color:var(--muted);font-size:13.5px}
+#prDlg .prbtns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
 #edDlg h2{margin:0 0 6px;font-size:18px}
 #edDlg ul{list-style:none;margin:8px 0;padding:0;display:flex;flex-direction:column;gap:6px}
 #edDlg li{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:14px}
@@ -112,7 +119,7 @@ body[data-mode="special"] .only-regular,body[data-mode="regular"] .only-special{
 .bulk input[type=date]{width:auto;min-height:36px;padding:4px 8px}
 .bulk .est{font-size:13.5px;color:var(--muted)}
 .bulk progress{width:100%;height:10px}
-@media print{.cbar,#gate,#edDlg,#arcDlg,#arcBox{display:none!important}}
+@media print{.cbar,#gate,#edDlg,#arcDlg,#prDlg,#arcBox{display:none!important}}
 </style>
 <div class="cbar" id="cbar">
   <div class="weeks" id="cWeeks" role="group" aria-label="고칠 주보"></div>
@@ -159,6 +166,17 @@ body[data-mode="special"] .only-regular,body[data-mode="regular"] .only-special{
   <div class="rowbtns" style="margin-top:12px;justify-content:flex-end"><button type="button" class="btn sm" id="arcClose">닫기</button></div>
 </dialog>
 <div id="arcBox" aria-hidden="true" style="position:fixed;left:-30000px;top:0;width:1123px;pointer-events:none"><div id="arcS1" style="position:relative;width:1123px;height:794px;background:#fff;overflow:hidden"></div><div id="arcS2" style="position:relative;width:1123px;height:794px;background:#fff;overflow:hidden"></div></div>
+<dialog id="prDlg">
+  <h2>인쇄하기 전에</h2>
+  <p>휴대폰·태블릿의 인쇄 화면은 종이가 <b>세로</b>로 뜹니다. 그대로 찍으면 주보가 종이 위쪽에 작게 나옵니다.</p>
+  <ol>
+    <li>인쇄 화면 위쪽의 <b>⌄</b>를 눌러 설정을 펼칩니다.</li>
+    <li><b>방향</b>을 <b>가로</b>로 바꿉니다. 종이가 가로로 돌아가고 주보가 꽉 찹니다.</li>
+    <li><b>양면</b>은 <b>짧은 쪽</b>(짧은 가장자리)으로 넘김을 고릅니다.</li>
+  </ol>
+  <p class="sub">"PDF로 받기"는 처음부터 가로로 된 파일이라, 열어서 인쇄하면 방향을 바꿀 필요가 없습니다.</p>
+  <div class="prbtns"><button type="button" class="btn" id="prX">닫기</button><button type="button" class="btn" id="prPdf">PDF로 받기</button><button type="button" class="btn primary" id="prGo">인쇄 화면 열기</button></div>
+</dialog>
 <dialog id="edDlg">
   <h2>주보 편집자</h2>
   <p class="help">여기에 적힌 구글 계정만 주보를 고치고 올릴 수 있습니다. CBSR 관리자는 따로 적지 않아도 됩니다.</p>
@@ -401,11 +419,6 @@ body.nojubo .stage,body.nojubo .pvhead .tabs,body.nojubo .pvhead .hint{display:n
   .paper::after{display:none}
   .sheet{transform:none}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-}
-/* 휴대폰·태블릿은 인쇄 용지를 가로로 돌려 주지 않아서(세로 종이 위쪽에 작게 찍힘), 종이를 옆으로 뉘어 세로 종이에 꽉 채움. 찍힌 종이는 가로 주보와 같음 */
-@media print{
-  body.rotprint .paper{width:210mm;height:297mm}
-  body.rotprint .sheet{transform:translateX(794px) rotate(90deg);transform-origin:0 0}
 }
 </style>
 <section class="pv" aria-label="미리보기">
@@ -1082,13 +1095,15 @@ document.querySelectorAll('#viewTabs button').forEach(b => b.addEventListener('c
 async function makePdf() {
   return juboPdf([sheet1, sheet2]);
 }
-const TOUCH_PRINT = /Android|iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-if (TOUCH_PRINT) {   // 12-14 목사님: 태블릿에서 세로 종이에 작게 나옴 → 옆으로 뉘어 꽉 채움
-  document.body.classList.add('rotprint');
-  const st = document.createElement('style'); st.textContent = '@page{size:A4 portrait;margin:0}'; document.body.appendChild(st);
-  $('printHow').textContent = '"인쇄하기"를 누르면 휴대폰·태블릿에서는 주보가 옆으로 누운 모습으로 보입니다. 그대로 찍으면 종이에 가로로 꽉 차게 나옵니다. 양면 인쇄와 "짧은 쪽으로 넘김"을 고르고, 여백 없이(실제 크기) 찍어 반으로 접으면 4면 주보가 됩니다. 점선은 접는 자리이고 인쇄되지 않습니다.';
-}
-$('printBtn').addEventListener('click', () => { clearTimeout(timer); draw(); window.print(); });
+/* 12-14 목사님: 태블릿 인쇄 화면이 세로 종이로 뜸. 웹 화면에서는 그 화면의 종이 방향을 바꿀 수 없어서(용지 방향 지정을 무시함),
+   누르기 전에 '방향을 가로로' 고르라고 알려 주고, 처음부터 가로로 된 PDF로 받는 길도 함께 둠 */
+const TOUCH_PRINT = /Android|iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 0 && !/Windows/.test(navigator.userAgent)) || (window.matchMedia && matchMedia('(pointer:coarse)').matches);
+const doPrint = () => { clearTimeout(timer); draw(); window.print(); };
+if (TOUCH_PRINT) $('printHow').textContent = '휴대폰·태블릿에서는 인쇄 화면이 세로 종이로 뜹니다. 인쇄 화면에서 방향을 "가로"로 바꾸면 종이에 꽉 차게 나옵니다. 양면 인쇄와 "짧은 쪽으로 넘김"을 고르면, 반으로 접어 4면 주보가 됩니다. 점선은 접는 자리이고 인쇄되지 않습니다.';
+$('printBtn').addEventListener('click', () => { if (!TOUCH_PRINT) return doPrint(); const d = $('prDlg'); if (d.showModal) d.showModal(); else doPrint(); });
+$('prGo').addEventListener('click', () => { $('prDlg').close(); setTimeout(doPrint, 60); });
+$('prPdf').addEventListener('click', () => { $('prDlg').close(); $('pdfBtn').click(); });
+$('prX').addEventListener('click', () => $('prDlg').close());
 $('pdfBtn').addEventListener('click', async () => {
   const btn = $('pdfBtn'), label = btn.textContent;
   clearTimeout(timer); draw();
