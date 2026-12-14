@@ -168,9 +168,11 @@ let P = null;
 document.addEventListener('click', async e => {
   const b = e.target.closest('button[data-copy]'); if (!b) return;
   const t = b.dataset.copy;
-  try { await navigator.clipboard.writeText(t); }
-  catch (err) { const a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); } catch (x) { } a.remove(); }
-  b.textContent = '복사했습니다'; setTimeout(() => { b.textContent = '계좌 복사'; }, 1800);
+  let ok = false;   // 정말 복사됐을 때만 '복사했습니다'
+  try { await navigator.clipboard.writeText(t); ok = true; }
+  catch (err) { const a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); try { ok = document.execCommand('copy'); } catch (x) { } a.remove(); }
+  b.textContent = ok ? '복사했습니다' : '계좌 복사';
+  if (ok) setTimeout(() => { b.textContent = '계좌 복사'; }, 1800); else toast('복사하지 못했습니다. 계좌번호를 길게 눌러 복사해 주세요.');
 });
 const toast = (t, ms) => { const el = $('toast'); el.textContent = t; el.hidden = !t; clearTimeout(toast.t); if (t && ms !== 0) toast.t = setTimeout(() => { el.hidden = true; }, ms || 4000); };
 function longDate(iso) {
@@ -324,7 +326,7 @@ async function load() {
     return;
   }
   P = Object.assign({ order: [], help: {} }, hit.x, { date: hit.id });
-  if (!P.bdShow) P.birthdays = maskNames(P.birthdays);   // 12-14 목사님: 생일자 이름은 가림. 가리기 전에 올린 주보도 여기서 가림
+  if (!P.bdShow) { P.birthdays = maskList(P.birthdays); P.newcomers = maskList(P.newcomers); }   // 12-14 목사님: 생일자 이름은 가림. 가리기 전에 올린 주보도 여기서 가림
   render(P, []);
   $('imgBtn').disabled = false;
   fillNav(P.date);
