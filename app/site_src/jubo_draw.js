@@ -2434,7 +2434,7 @@ function newsBox(S) {
   else if (bd.length) foot = block(bdLabel, bd, many ? 3 : 2);
   else if (nc.length) foot = block('새신자', nc, 2);
   return `<div style="position:absolute;left:${p(9)};top:${p(105)};width:${p(130)};height:${p(96.5)};box-sizing:border-box;border:2.3px solid ${B1};border-radius:${p(9)};padding:3.3px;color:${INK}">
-<div style="width:100%;height:100%;box-sizing:border-box;border:2.3px solid ${B2};border-radius:${p(7.7)};padding:0 ${p(7.2)} ${p(10.4)} ${p(7)};display:flex;flex-direction:column">
+<div style="width:100%;height:100%;box-sizing:border-box;border:2.3px solid ${B2};border-radius:${p(7.7)};padding:${p(3.4)} ${p(7.2)} ${p(8)} ${p(7)};display:flex;flex-direction:column">
 <div style="flex:none;text-align:center;${f(W, 17, 1.3)}">청년부 소식</div>
 <div data-fit="news" style="flex:1 1 0;min-height:0;overflow:hidden;margin-top:${p(1.4)};display:flex;flex-direction:column;${f(W, 12.3, 1.29)};color:${SMALL}"><div style="margin:auto 0">${newsLines(S.news)}</div></div>
 ${foot ? `<div data-fit="newsfoot" style="flex:none;margin-top:6px;${f(W, 12.3, 1.42)};color:${SMALL}">${foot}</div>` : ''}
