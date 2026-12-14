@@ -1203,11 +1203,11 @@ window.CLOUD = (() => {
     if (x.mode === 'special') { const o = (x.sp && x.sp.order) || [], f = re => (o.find(r => re.test(r.l || '')) || {}).m || ''; return { mode: 'special', title: (x.sp && x.sp.title ? x.sp.title + ' · ' : '') + f(/설교|말씀/), passage: f(/성경봉독/) }; }
     return { mode: 'regular', title: x.title || '', passage: x.passage || '' };
   }
-  /* 12-14 목사님: 긴 날짜 목록 대신 "지난 주 · 이번 주 · 다음 주" 세 단추. 이번 주 = 다가오는 주일(주일 당일이면 오늘). 그 밖의 날짜는 보관함에서 */
+  /* 12-14 목사님: 긴 날짜 목록 대신 "지난 주 · 이번 주 · 다음 주" 세 단추. 한 주는 주일–토요일: 이번 주 = 지난(오늘) 주일, 다음 주 = 돌아오는 주일. 그 밖의 날짜는 보관함에서 */
   function drawList() {
-    const cs = comingSunday(), wk = n => comingSunday(Date.parse(cs + 'T12:00:00') + n * 7 * 86400000), md = id => `${+id.slice(5, 7)}/${+id.slice(8, 10)}`;
+    const t0 = new Date(); t0.setDate(t0.getDate() - t0.getDay()); t0.setHours(12, 0, 0, 0); const wk = n => comingSunday(t0.getTime() + n * 7 * 86400000), md = id => `${+id.slice(5, 7)}/${+id.slice(8, 10)}`;
     const state = id => { const x = list.find(y => y.id === id), pl = SUNDAYS[id] || {}; return x && x.pubAt ? '올림' : x ? '작성 중' : pl.kind === 'none' ? '주보 없음' : pl.kind === 'special' ? pl.title : '아직 없음'; };
-    const three = [['지난 주', wk(-1)], ['이번 주', cs], ['다음 주', wk(1)]];
+    const three = [['지난 주', wk(-1)], ['이번 주', wk(0)], ['다음 주', wk(1)]];
     let h = three.map(([t, id]) => `<button type="button" data-d="${id}" aria-pressed="${id === cur}"><b>${t}</b><small>${md(id)} · ${esc(state(id))}</small></button>`).join('');
     if (cur && !three.some(x => x[1] === cur)) h += `<button type="button" class="other" data-d="${cur}" aria-pressed="true"><b>${cur.replace(/-/g, '.')}</b><small>${esc(state(cur))}</small></button>`;
     $('cWeeks').innerHTML = h;
