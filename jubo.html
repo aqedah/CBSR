@@ -203,7 +203,8 @@ function orderHtml(P) {
   if (!sp && P.leaderOn && P.leader) h += `<li class="lead">인도 : ${esc(P.leader)}</li>`;
   rows.forEach((r, i) => {
     const t = two(r);
-    h += `<li><span class="l">${esc(r.l)}</span>${r.m ? `<span class="m">${esc(r.m)}</span>` : '<span class="dots"></span>'}<span class="r">${t ? `${esc(t[1])}<small>${esc(t[2])}</small>` : esc(r.r)}</span></li>`;
+    const mid = r.m || (!sp && /성경\s*봉독/.test(r.l || '') ? P.passage || '' : '');   // 12-14 목사님: 성경봉독 줄에 본문
+    h += `<li><span class="l">${esc(r.l)}</span>${mid ? `<span class="m">${esc(mid)}</span>` : '<span class="dots"></span>'}<span class="r">${t ? `${esc(t[1])}<small>${esc(t[2])}</small>` : esc(r.r)}</span></li>`;
     if (i === si && (P.title || P.passage)) h += `<li class="sermon">${P.title ? `<b>${esc(P.title)}</b>` : ''}${P.passage ? `<span>${esc(P.passage)}</span>` : ''}</li>`;
   });
   return h;
