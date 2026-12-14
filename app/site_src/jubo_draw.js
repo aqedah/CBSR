@@ -2719,3 +2719,11 @@ function juboDownload(blob, name) {
   a.href = url; a.download = name; a.hidden = true; document.body.appendChild(a); a.click();
   setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 60000);
 }
+
+/* 소식 속 사람 이름 가리기: "박상우 형제" → "박○○ 형제". 호칭이 붙은 이름만 찾으므로 미리보기로 꼭 확인 */
+const TITLES = '형제|자매|집사|권사|장로|목사|전도사|강도사|간사|선교사|사모|선생님|교수';
+const NOT_NAME = /^(담임|부목|원로|협동|모범|전체|우리|모든|여러|담당|교육|청년|초등부|중등부|고등부|유치부|교회|각|새|전|현|前|現)$/;
+function maskNames(t) {
+  return String(t || '').replace(new RegExp('(^|[^가-힣])([가-힣])([가-힣]{1,3})(\\s?)(' + TITLES + ')', 'g'), (all, pre, a, b, sp, title) =>
+    NOT_NAME.test(a + b) ? all : pre + a + '○'.repeat(b.length) + sp + title);
+}
