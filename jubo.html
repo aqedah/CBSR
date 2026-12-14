@@ -33,6 +33,24 @@ button,select{font:inherit;color:inherit}
 .bar h1{flex:1;margin:0;font-size:16.5px;font-weight:700;text-align:center;letter-spacing:-.01em}
 .bar .pdf{flex:none;border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:999px;padding:6px 14px;font-weight:700;font-size:14px;min-height:38px;cursor:pointer}
 .bar .pdf:disabled{opacity:.6}
+.bar .arcb{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font-weight:600;font-size:13.5px;min-height:38px;cursor:pointer}
+#arc{border:0;padding:0;border-radius:18px;width:min(520px,94vw);max-height:84vh;background:var(--card);color:var(--ink);box-shadow:0 10px 40px rgba(0,0,0,.25)}
+#arc::backdrop{background:rgba(30,20,15,.35)}
+.arcin{display:flex;flex-direction:column;max-height:84vh}
+.arctop{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line)}
+.arctop h2{margin:0;font-size:17px}
+.arctop button{border:1px solid var(--line);background:none;border-radius:10px;padding:6px 12px;font:inherit;font-size:14px;min-height:36px;cursor:pointer}
+#arcList{overflow-y:auto;padding:4px 8px 14px}
+#arcList h3{margin:14px 8px 4px;font-size:13px;color:var(--muted);font-weight:600}
+#arcList a{display:flex;gap:12px;align-items:baseline;padding:11px 10px;border-radius:12px;text-decoration:none;color:var(--ink);min-height:44px}
+#arcList a:hover,#arcList a.cur{background:var(--bg,#f6f1ea)}
+#arcList a b{flex:none;width:64px;font-size:14.5px}
+#arcList a span{flex:1;font-size:14.5px}
+#arcList a small{display:block;color:var(--muted);font-size:12.5px;margin-top:1px}
+.wait{text-align:center;padding:34px 18px}
+.wait p.big{margin:0 0 6px;font-size:17px;font-weight:700;color:var(--ink)}
+.wait p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.6}
+.wait button{margin-top:14px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 16px;font:inherit;font-weight:600;min-height:44px;cursor:pointer}
 .wrap{max-width:560px;margin:0 auto;padding:14px 14px 40px;display:flex;flex-direction:column;gap:14px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px}
 .card>h2{margin:0 0 10px;font-size:15px;font-weight:700;color:var(--rose);display:flex;align-items:center;gap:8px}
@@ -99,11 +117,13 @@ button,select{font:inherit;color:inherit}
 <header class="bar">
   <a class="back" href="./">‹ CBSR</a>
   <h1>청년부 주보</h1>
+  <button type="button" class="arcb" id="arcBtn">역대 주보</button>
   <button type="button" class="pdf" id="pdfBtn" disabled>PDF</button>
 </header>
 <main class="wrap" id="v"><p class="msg">주보를 불러오는 중…</p></main>
 <div id="pdfbox" aria-hidden="true"><div class="sheet" id="sheet1"></div><div class="sheet" id="sheet2"></div></div>
 <p class="toast" id="toast" role="status" hidden></p>
+<dialog id="arc" aria-labelledby="arcH"><div class="arcin"><div class="arctop"><h2 id="arcH">역대 주보</h2><button type="button" id="arcX" aria-label="닫기">닫기</button></div><div id="arcList"><p class="msg">불러오는 중…</p></div></div></dialog>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
@@ -190,39 +210,56 @@ ${P.prayOn && (H.pray || '').trim() ? `<p class="sub">함께 기도</p>${help(H.
   const pick = $('pick'); if (pick) pick.addEventListener('change', e => { location.search = '?d=' + e.target.value; });
   document.title = `청년부 주보 ${P.date.replace(/-/g, '.')} · 중앙성서교회`;
 }
+let ALL = [];   // 서버에 올라온 주보 전부(날짜 오름차순): { id, x }
+const md = id => `${+id.slice(5, 7)}월 ${+id.slice(8, 10)}일`;
+const titleOf = x => x.mode === 'special' ? (x.sp || {}).title || '' : x.title || '';
+const passOf = x => x.mode === 'special' ? (((x.sp || {}).order || []).find(r => /성경봉독/.test(r.l || '')) || {}).m || '' : x.passage || '';
+/* 12-14 목사님: 이전·다음 주보로 넘기기 */
+function navHtml(d) {
+  const pv = ALL.filter(x => x.id < d).pop(), nx = ALL.find(x => x.id > d);
+  if (!pv && !nx) return '';
+  return (pv ? `<a href="?d=${pv.id}" rel="prev"><span>‹&nbsp;</span><span><small>지난 주보</small>${md(pv.id)}</span></a>` : '<span></span>')
+    + (nx ? `<a class="nx" href="?d=${nx.id}" rel="next"><span><small>다음 주보</small>${md(nx.id)}</span><span>&nbsp;›</span></a>` : '<span></span>');
+}
+function fillNav(d) { const h = navHtml(d); ['navTop', 'navBot'].forEach(id => { const el = $(id); if (!el) return; if (h) el.innerHTML = h; else el.remove(); }); }
+/* 12-14 목사님: 역대 주보는 늘 볼 수 있게(머리 줄 단추) */
+function drawArc(cur) {
+  if (!ALL.length) { $('arcList').innerHTML = '<p class="msg">아직 올라온 주보가 없습니다.</p>'; return; }
+  let h = '', yr = '';
+  ALL.slice().reverse().forEach(x => {
+    const y = x.id.slice(0, 4); if (y !== yr) { yr = y; h += `<h3>${y}년</h3>`; }
+    const t = titleOf(x.x), p = passOf(x.x);
+    h += `<a href="?d=${x.id}"${x.id === cur ? ' class="cur" aria-current="page"' : ''}><b>${md(x.id)}</b><span>${esc(t || '주일 주보')}${p ? `<small>${esc(p)}</small>` : ''}</span></a>`;
+  });
+  $('arcList').innerHTML = h;
+}
+$('arcBtn').addEventListener('click', () => { const dl = $('arc'); if (dl.showModal) dl.showModal(); else dl.setAttribute('open', ''); const c = $('arcList').querySelector('.cur'); if (c) c.scrollIntoView({ block: 'center' }); });
+$('arcX').addEventListener('click', () => $('arc').close());
+$('arc').addEventListener('click', e => { if (e.target === $('arc')) $('arc').close(); });
 async function load() {
   const cfg = window.CBSR_FIREBASE_CONFIG;
   if (!cfg || !window.firebase) throw new Error('offline');
   if (!firebase.apps.length) firebase.initializeApp(cfg);
   if (cfg.emulator) firebase.firestore().useEmulator('127.0.0.1', 8080);
-  const db = firebase.firestore(), ID = firebase.firestore.FieldPath.documentId(), col = db.collection('jubo');
+  const db = firebase.firestore(), ID = firebase.firestore.FieldPath.documentId();
+  const q = await db.collection('jubo').orderBy(ID).get();   // 주보는 한 해 쉰 개 남짓이라 한 번에 받음(내림차순은 색인이 필요해서 오름차순)
+  ALL = q.docs.map(d => { let x = null; try { x = JSON.parse(d.data().d || 'null'); } catch (e) { } return x && { id: d.id, x }; }).filter(Boolean);
   const want = new URLSearchParams(location.search).get('d');
-  const top = DATE_RE.test(want || '') && want > comingSunday() ? want : comingSunday();
-  const q = await col.where(ID, '<=', top).where(ID, '>=', comingSunday(Date.parse(top + 'T12:00:00') - 90 * 86400000)).orderBy(ID).get();   // 그 주까지 석 달 치(내림차순은 따로 색인이 있어야 해서 오름차순으로 받아 뒤집음)
-  const docs = q.docs.map(d => { let x = null; try { x = JSON.parse(d.data().d || 'null'); } catch (e) { } return x && { id: d.id, x }; }).filter(Boolean).reverse();
-  if (!docs.length) {   // 지난 주보가 없으면 앞으로 올 주보라도
-    const f = await col.where(ID, '>', top).orderBy(ID).limit(1).get();
-    f.docs.forEach(d => { try { docs.push({ id: d.id, x: JSON.parse(d.data().d) }); } catch (e) { } });
+  const target = DATE_RE.test(want || '') ? want : comingSunday();
+  const hit = ALL.find(d => d.id === target);
+  drawArc(hit ? hit.id : '');
+  if (!hit) {   // 그 주일 주보가 아직 없으면
+    $('v').innerHTML = `<nav class="nav" id="navTop" aria-label="다른 주보로"></nav><section class="card wait"><p class="big">${md(target)} 주보를 넣고 있어요.</p><p>조금만 기다려 주세요. 지난 주보는 위의 "지난 주보"나 "역대 주보"에서 볼 수 있습니다.</p>${ALL.length ? '<button type="button" id="waitArc">역대 주보 보기</button>' : ''}</section>`;
+    fillNav(target);
+    const w = $('waitArc'); if (w) w.addEventListener('click', () => $('arcBtn').click());
+    document.title = '청년부 주보 · 중앙성서교회';
+    return;
   }
-  if (!docs.length) { $('v').innerHTML = '<p class="msg">아직 올라온 주보가 없습니다.</p>'; return; }
-  const hit = docs.find(d => d.id === want) || docs[0];
   P = Object.assign({ order: [], help: {} }, hit.x, { date: hit.id });
   if (!P.bdShow) P.birthdays = maskNames(P.birthdays);   // 12-14 목사님: 생일자 이름은 가림. 가리기 전에 올린 주보도 여기서 가림
-  const others = docs.map(d => ({ id: d.id, t: d.x.mode === 'special' ? (d.x.sp || {}).title : d.x.title }));
-  render(P, others);
+  render(P, []);
   $('pdfBtn').disabled = false;
-  /* 12-14 목사님: 이전·다음 주보로 넘기기 (내림차순 조회는 색인이 필요해서, 앞쪽은 넉 달 치를 오름차순으로 받아 마지막 것) */
-  try {
-    const d = P.date, from = comingSunday(Date.parse(d + 'T12:00:00') - 120 * 86400000);
-    const [pq, nq] = await Promise.all([col.where(ID, '<', d).where(ID, '>=', from).orderBy(ID).get(), col.where(ID, '>', d).orderBy(ID).limit(1).get()]);
-    const t = doc => { try { const x = JSON.parse(doc.data().d || '{}'); return x.mode === 'special' ? (x.sp || {}).title || '' : x.title || ''; } catch (e) { return ''; } };
-    const pv = pq.docs[pq.docs.length - 1], nx = nq.docs[0];
-    const md = id => `${+id.slice(5, 7)}월 ${+id.slice(8, 10)}일`;
-    const html = (pv ? `<a href="?d=${pv.id}" rel="prev"><span>‹&nbsp;</span><span><small>지난 주보</small>${md(pv.id)}</span></a>` : '<span></span>')
-      + (nx ? `<a class="nx" href="?d=${nx.id}" rel="next"><span><small>다음 주보</small>${md(nx.id)}</span><span>&nbsp;›</span></a>` : '<span></span>');
-    if (pv || nx) ['navTop', 'navBot'].forEach(id => { const el = $(id); if (el) el.innerHTML = html; });
-    else ['navTop', 'navBot'].forEach(id => { const el = $(id); if (el) el.remove(); });
-  } catch (e) { console.warn(e); }
+  fillNav(P.date);
 }
 $('pdfBtn').addEventListener('click', async () => {
   if (!P) return;
