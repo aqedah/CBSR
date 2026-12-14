@@ -2343,7 +2343,7 @@ function orderHead(S) {
   h += `<div style="position:absolute;left:${p(9.5)};width:${p(132)};top:${p(15.3)};border-top:1.6px solid #8a8a8a"></div>`;
   if (b) {
     const fs = Math.min(14, (126 * MM) / Math.max(units(b) * 1.06, 1)).toFixed(1);
-    h += `<div style="position:absolute;left:${p(9.5)};width:${p(132)};top:${p(17.3)};text-align:center;font:600 ${fs}px/1.3 ${FAM};letter-spacing:.05em;color:${ROSE};white-space:nowrap">${esc(b)}</div>`;
+    h += `<div style="position:absolute;left:${p(9.5)};width:${p(132)};top:${p(17.3)};text-align:center;font:600 ${fs}px/1.3 ${FAM};letter-spacing:.05em;color:${ROSE};white-space:nowrap"><span data-e="f-motto2">${esc(b)}</span></div>`;
   }
   return { html: h, start: b ? 26 : 21.5 };
 }
@@ -2376,7 +2376,7 @@ function qrSvg(text, size) {
 function addrBlock(S, cx, top, fs, lh, qrPx) {
   const qr = S.qrOn ? qrSvg(accountText(S.addr), qrPx) : '';
   return `<div style="position:absolute;left:${p(cx - 66)};width:${p(132)};top:${p(top)};display:flex;flex-direction:column;align-items:center;gap:${p(2.4)}">
-<div style="text-align:center;${f(W, fs, lh + 'px')};color:${INK};white-space:pre">${esc(S.addr)}</div>
+<div data-e="f-addr" style="text-align:center;${f(W, fs, lh + 'px')};color:${INK};white-space:pre">${esc(S.addr)}</div>
 ${qr ? `<div style="display:flex;flex-direction:column;align-items:center;gap:3px">${qr}<span style="${f(W, 8.5, 1)};color:${SUB};white-space:nowrap">계좌번호 QR</span></div>` : ''}
 </div>`;
 }
@@ -2397,7 +2397,7 @@ function coverPanel(S, x, logo) {
 ${dateTag(S, 13.2, 11.6)}
 <div style="position:absolute;left:${p(8.2)};top:${p(20.3)};width:${p(129.6)};height:${p(180.2)};box-sizing:border-box;border:1px solid ${SUB};border-radius:${p(8.5)}"></div>
 ${logoBlock(S, logo, 73, 46, 60, 19)}
-<div style="position:absolute;left:${p(12)};width:${p(122)};top:${p(hasQr ? 139 : 150)};text-align:center;${f(W, 21, 1.3)};color:${INK}">${esc(S.place)}</div>
+<div style="position:absolute;left:${p(12)};width:${p(122)};top:${p(hasQr ? 139 : 150)};text-align:center;${f(W, 21, 1.3)};color:${INK}"><span data-e="f-place">${esc(S.place)}</span></div>
 ${addrBlock(S, 73, hasQr ? 150 : 163, 16, 24, 64)}
 </div>`;
 }
@@ -2426,7 +2426,7 @@ function newsBox(S) {
   const mon = +(/^\d{4}-(\d{2})/.exec(S.date || '') || [])[1], bdLabel = (mon ? mon + '월 ' : '') + '생일자';
   const many = bd.length > BDAY_MANY;
   const list = (arr, cols) => `<div style="display:grid;grid-template-columns:repeat(${cols},minmax(0,1fr));column-gap:8px">${arr.map(s => `<span>${esc(s)}</span>`).join('')}</div>`;
-  const block = (label, arr, cols) => `<div style="min-width:0"><div>${label}</div>${list(arr, cols)}</div>`;
+  const block = (label, arr, cols) => `<div data-e="${label === '새신자' ? 'f-newcomers' : 'f-birthdays'}" style="min-width:0"><div>${label}</div>${list(arr, cols)}</div>`;
   let foot = '';
   if (nc.length && bd.length) foot = many
     ? `${block('새신자', nc, 3)}<div style="margin-top:4px">${block(bdLabel, bd, 3)}</div>`
@@ -2436,21 +2436,23 @@ function newsBox(S) {
   return `<div style="position:absolute;left:${p(9)};top:${p(105)};width:${p(130)};height:${p(96.5)};box-sizing:border-box;border:2.3px solid ${B1};border-radius:${p(9)};padding:3.3px;color:${INK}">
 <div style="width:100%;height:100%;box-sizing:border-box;border:2.3px solid ${B2};border-radius:${p(7.7)};padding:${p(3.4)} ${p(7.2)} ${p(8)} ${p(7)};display:flex;flex-direction:column">
 <div style="flex:none;text-align:center;${f(W, 17, 1.3)}">청년부 소식</div>
-<div data-fit="news" style="flex:1 1 0;min-height:0;overflow:hidden;margin-top:${p(1.4)};display:flex;flex-direction:column;${f(W, 12.3, 1.29)};color:${SMALL}"><div style="margin:auto 0">${newsLines(S.news)}</div></div>
+<div data-fit="news" style="flex:1 1 0;min-height:0;overflow:hidden;margin-top:${p(1.4)};display:flex;flex-direction:column;${f(W, 12.3, 1.29)};color:${SMALL}"><div data-e="f-news" style="margin:auto 0">${newsLines(S.news) || '&nbsp;'}</div></div>
 ${foot ? `<div data-fit="newsfoot" style="flex:none;margin-top:6px;${f(W, 12.3, 1.42)};color:${SMALL}">${foot}</div>` : ''}
 </div></div>`;
 }
 
 /* ── 겉지 · 예배 순서와 소식 면 (주일예배) ── */
+const READ_ROW = /성경\s*봉독/;
 function orderPanel(S, x) {
   FAM = FAM_OUT;
   const head = orderHead(S);
-  const rows = (S.order || []).filter(r => (r.l || r.m || r.r));
-  const si = rows.findIndex(r => /말씀|설교/.test(r.l || ''));
+  const rows = (S.order || []).map((r, i) => ({ r, i })).filter(x => (x.r.l || x.r.m || x.r.r));   // i = 편집 칸의 줄 번호(미리보기에서 눌러 고칠 때 씀)
+  const si = rows.findIndex(x => /말씀|설교/.test(x.r.l || ''));
+  const readRow = rows.some(x => READ_ROW.test(x.r.l || '') && !(x.r.m || '').trim());   // 12-14 목사님: 본문은 '성경봉독' 줄 가운데에. 그 줄이 있으면 설교 제목 아래에는 다시 적지 않음
   const lines = [];
   if (S.leaderOn && S.leader) lines.push({ t: 'leader' });
-  const pushSermon = () => { if (S.title) lines.push({ t: 'title' }); if (S.passage) lines.push({ t: 'pass' }); };
-  rows.forEach((r, i) => { lines.push({ t: 'row', r }); if (i === si) pushSermon(); });
+  const pushSermon = () => { if (S.title) lines.push({ t: 'title' }); if (S.passage && !readRow) lines.push({ t: 'pass' }); };
+  rows.forEach((x, i) => { lines.push({ t: 'row', r: x.r, i: x.i }); if (i === si) pushSermon(); });
   if (si < 0) pushSermon();
   const area = (104.2 - head.start) * MM, n = Math.max(lines.length, 1);
   const rh = Math.max(17, Math.min(27, area / n));
@@ -2458,10 +2460,10 @@ function orderPanel(S, x) {
   const dots = `<span style="flex:1 1 0;min-width:8px;margin:0 ${p(3.6)} 0 ${p(4)};${DOTS}"></span>`;
   const body = lines.map(L => {
     if (L.t === 'leader') return `<div style="height:${rh.toFixed(1)}px;display:flex;align-items:center;justify-content:flex-end;white-space:nowrap">인도 : ${esc(S.leader)}</div>`;
-    if (L.t === 'title') return `<div style="min-height:${rh.toFixed(1)}px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:${(fs * 1.12).toFixed(1)}px;color:${ROSE};word-break:keep-all">${esc(S.title)}</div>`;   // 설교 제목: 한 단계 크게, 말머리 색으로
-    if (L.t === 'pass') return `<div style="min-height:${rh.toFixed(1)}px;display:flex;align-items:center;justify-content:center;text-align:center">${esc(S.passage)}</div>`;
-    const r = L.r;
-    return `<div style="height:${rh.toFixed(1)}px;display:flex;align-items:center"><span style="flex:0 0 auto;min-width:${p(34)};white-space:nowrap">${esc(r.l)}</span>${dots}${r.m ? `<span style="flex:0 0 auto;white-space:nowrap">${esc(r.m)}</span>${dots}` : ''}<span style="flex:0 0 auto;min-width:${p(35.4)};text-align:right;white-space:nowrap">${esc(r.r)}</span></div>`;
+    if (L.t === 'title') return `<div style="min-height:${rh.toFixed(1)}px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:${(fs * 1.12).toFixed(1)}px;color:${ROSE};word-break:keep-all"><span data-e="f-title">${esc(S.title)}</span></div>`;   // 설교 제목: 한 단계 크게, 말머리 색으로
+    if (L.t === 'pass') return `<div style="min-height:${rh.toFixed(1)}px;display:flex;align-items:center;justify-content:center;text-align:center"><span data-e="f-passage">${esc(S.passage)}</span></div>`;
+    const r = L.r, k = L.i, mid = r.m ? [r.m, 'o-m-' + k] : READ_ROW.test(r.l || '') && S.passage ? [S.passage, 'f-passage'] : null;
+    return `<div data-row="${k}" style="height:${rh.toFixed(1)}px;display:flex;align-items:center"><span data-e="o-l-${k}" style="flex:0 0 auto;min-width:${p(34)};white-space:nowrap">${esc(r.l)}</span>${mid ? `${dots}<span data-e="${mid[1]}" style="flex:0 0 auto;white-space:nowrap">${esc(mid[0])}</span>${dots}` : dots.replace('<span ', `<span data-e="o-m-${k}" `)}<span data-e="o-r-${k}" style="flex:0 0 auto;min-width:${p(35.4)};text-align:right;white-space:nowrap">${esc(r.r) || '&nbsp;'}</span></div>`;
   }).join('');
   return `<div style="position:absolute;left:${x}px;top:0;width:561px;height:794px;color:${INK}">
 ${head.html}
@@ -2479,7 +2481,7 @@ function outerSheet(S, logo) {
 const TINTS = { apricot: '#f4e3d6', sky: '#deebf3', green: '#e2edd8', autumn: '#f6e3bd', gray: '#e9e6e2' };
 function specialPanels(S, logo) {
   FAM = FAM_OUT;
-  const sp = S.sp || {}, rows = (sp.order || []).filter(r => (r.l || r.m || r.r));
+  const sp = S.sp || {}, rows = (sp.order || []).map((r, i) => Object.assign({ _i: i }, r)).filter(r => (r.l || r.m || r.r));
   const mid = r => r.m || '';
   const two = r => /^(.*?\S)\s*(\([^()]*\))\s*$/.exec(r.r || '');
   const leader = sp.leader ? 1 : 0;
@@ -2491,10 +2493,10 @@ function specialPanels(S, logo) {
   const dash = `<span style="flex:1 1 0;min-width:10px;${DOTS}"></span>`;
   const body = rows.map(r => {
     const t = two(r), m = mid(r);
-    return `<div style="min-height:${(unit * (t ? TWO : 1)).toFixed(1)}px;display:grid;grid-template-columns:${p(27)} minmax(0,1fr) ${p(33)};column-gap:${p(3)};align-items:center">
-<span style="text-align:center;white-space:nowrap">${esc(r.l)}</span>
-<span style="display:flex;align-items:center;gap:${p(2.4)};min-width:0">${dash}${m ? `<span style="flex:0 1 auto;min-width:0;text-align:center;word-break:keep-all">${esc(m)}</span>${dash}` : ''}</span>
-<span style="text-align:center;line-height:1.25">${t ? `${esc(t[1])}<br><span style="font-size:${small.toFixed(1)}px">${esc(t[2])}</span>` : esc(r.r)}</span>
+    return `<div data-row="${r._i}" style="min-height:${(unit * (t ? TWO : 1)).toFixed(1)}px;display:grid;grid-template-columns:${p(27)} minmax(0,1fr) ${p(33)};column-gap:${p(3)};align-items:center">
+<span data-e="o-l-${r._i}" style="text-align:center;white-space:nowrap">${esc(r.l)}</span>
+<span data-e="o-m-${r._i}" style="display:flex;align-items:center;gap:${p(2.4)};min-width:0">${dash}${m ? `<span style="flex:0 1 auto;min-width:0;text-align:center;word-break:keep-all">${esc(m)}</span>${dash}` : ''}</span>
+<span data-e="o-r-${r._i}" style="text-align:center;line-height:1.25">${t ? `${esc(t[1])}<br><span style="font-size:${small.toFixed(1)}px">${esc(t[2])}</span>` : esc(r.r)}</span>
 </div>`;
   }).join('');
   // 바탕은 종이 끝에서 6mm 들인 둥근 판 (보통 프린터는 종이 끝 4~5mm를 못 찍어 흰 띠가 생기므로)
@@ -2505,7 +2507,7 @@ function specialPanels(S, logo) {
   const tb = spreadBox(sp.title || '', 470, 46, 0.02);
   const left = `<div style="position:absolute;left:@X@px;top:0;width:561px;height:794px;color:${INK}">
 ${bg}
-<h1 style="position:absolute;left:0;width:561px;top:${p(18)};margin:0;text-align:center;${f(W, (+tb.fs).toFixed(1), 1.2)};color:#3a3a3a;white-space:nowrap">${esc(sp.title)}</h1>
+<h1 style="position:absolute;left:0;width:561px;top:${p(18)};margin:0;text-align:center;${f(W, (+tb.fs).toFixed(1), 1.2)};color:#3a3a3a;white-space:nowrap"><span data-e="f-spTitle">${esc(sp.title) || '&nbsp;'}</span></h1>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 126.5 150.5" aria-hidden="true" style="position:absolute;left:${p(10.9)};top:${p(48.2)};width:${p(126.5)};height:${p(150.5)};display:block"><rect width="126.5" height="150.5" rx="9" fill="#ffffff"></rect></svg>
 <div data-fit="sporder" data-unit="${unit.toFixed(1)}" style="position:absolute;left:${p(10.9)};top:${p(48.2)};width:${p(126.5)};height:${p(150.5)};box-sizing:border-box;overflow:hidden;border-radius:${p(9)};padding:12px ${p(4)} 12px;${f(W, fs.toFixed(1), 1.3)}">
 ${leader ? `<div style="height:${(unit * 0.8).toFixed(1)}px;display:flex;align-items:center;justify-content:flex-end;padding-right:${p(3.5)};white-space:nowrap">${esc(sp.leaderLabel || '사회')} : ${esc(sp.leader)}</div>` : ''}
@@ -2516,7 +2518,7 @@ ${body}
   const right = `<div style="position:absolute;left:@X@px;top:0;width:561px;height:794px;color:${INK}">
 ${dateTag(S, 9.6, 8.6)}
 ${logoBlock(S, logo, 74, 7.5, 35, 14)}
-<div style="position:absolute;left:${p(12)};width:${p(124)};top:${p(hasQr ? 51.5 : 58)};text-align:center;${f(W, 17, 1.3)}">${esc(S.place)}</div>
+<div style="position:absolute;left:${p(12)};width:${p(124)};top:${p(hasQr ? 51.5 : 58)};text-align:center;${f(W, 17, 1.3)}"><span data-e="f-place">${esc(S.place)}</span></div>
 ${addrBlock(S, 74, hasQr ? 59.5 : 70, 14.4, 21.5, 57)}
 ${newsBox(S)}
 </div>`;
@@ -2552,7 +2554,7 @@ function notePanel(S, nLines) {
 ${headBand(bandText(S))}
 ${pageTitle('말씀 노트', esc(fmtDate(S.date)))}
 <div style="margin-top:12px;display:flex;flex-direction:column;gap:5px">
-${meta('제목', esc(S.title))}
+${meta('제목', `<span data-e="f-title">${esc(S.title) || '&nbsp;'}</span>`)}
 ${meta('본문', [S.passage, preacher].filter(Boolean).map(esc).join('<span style="color:' + B1 + '"> · </span>'))}
 </div>
 <div data-fit="notelines" style="flex:1 1 0;min-height:0;overflow:hidden;margin-top:8px">${rules(nLines, gap)}</div>
@@ -2584,21 +2586,21 @@ function sharePanel(S, cfg) {
 <span style="flex:none;${HEAD(fs(15.5), 1.3)};color:${INK}">${title}</span>
 </div>`;
   const help = t => t && t.trim() ? `<div style="margin:2px 0 0 26px;${BODY(400, fs(12.5), 1.35)};color:${NOTE};word-break:keep-all">${esc(t)}</div>` : '';
-  const q = (label, text, n) => `<div style="display:flex;align-items:baseline;gap:9px;margin:${Math.round(5 * k)}px 0 0 26px">
-<span style="flex:none;${HEAD(fs(13), 1.5)};color:${ROSE}">${label}</span><span style="flex:1;min-width:0;${BODY(700, fs(14.5), 1.5)};white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere">${esc(text) || '&nbsp;'}</span></div>
+  const q = (label, text, n, id) => `<div style="display:flex;align-items:baseline;gap:9px;margin:${Math.round(5 * k)}px 0 0 26px">
+<span style="flex:none;${HEAD(fs(13), 1.5)};color:${ROSE}">${label}</span><span style="flex:1;min-width:0;${BODY(700, fs(14.5), 1.5)};white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere" data-e="${id}">${esc(text) || '&nbsp;'}</span></div>
 ${n ? `<div style="margin:0 0 4px 26px">${rules(n, 24)}</div>` : ''}`;
   const parts = [];
   if (S.openOn) parts.push(head('붙잡은 말씀 나누기', !parts.length) + help(H.open));
   parts.push(head('설교 요약', !parts.length) +
-    `<div style="margin:${Math.round(6 * k)}px 0 0 26px;border:1.3px solid ${B2};border-radius:14px;padding:${Math.round(7 * k)}px 14px ${Math.round(7 * k)}px;${BODY(700, fs(14), 1.6)};white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere">${esc(S.summary) || '&nbsp;'}</div>`);
-  parts.push(head('본문 확인', false) + help(H.check) + q('질문 1', S.q1, cfg.c) + q('질문 2', S.q2, cfg.c));
-  parts.push(head('묵상과 나눔', false) + help(H.share) + q('질문 3', S.s1, cfg.s1) + q('질문 4', S.s2, cfg.s2));
+    `<div style="margin:${Math.round(6 * k)}px 0 0 26px;border:1.3px solid ${B2};border-radius:14px;padding:${Math.round(7 * k)}px 14px ${Math.round(7 * k)}px;${BODY(700, fs(14), 1.6)};white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere" data-e="f-summary">${esc(S.summary) || '&nbsp;'}</div>`);
+  parts.push(head('본문 확인', false) + help(H.check) + q('질문 1', S.q1, cfg.c, 'f-q1') + q('질문 2', S.q2, cfg.c, 'f-q2'));
+  parts.push(head('묵상과 나눔', false) + help(H.share) + q('질문 3', S.s1, cfg.s1, 'f-s1') + q('질문 4', S.s2, cfg.s2, 'f-s2'));
   if (S.prayOn) parts.push(head('함께 기도', false) + help(H.pray) + (cfg.p ? `<div style="margin-left:26px">${rules(cfg.p, 24)}</div>` : ''));
   return `<div style="position:absolute;left:562px;top:0;width:561px;height:794px;box-sizing:border-box;padding:42px 42px 42px 46px;display:flex;flex-direction:column;color:${INK}">
 ${headBand(bandText(S))}
 ${pageTitle('목장 나눔', esc(S.passage))}
 <div data-fit="share" style="flex:1 1 0;min-height:0;overflow:hidden;margin-top:13px">${parts.join('\n')}</div>
-${S.reading ? `<div style="flex:none;margin-top:8px;border-top:1px solid ${RULE};padding-top:7px;display:flex;align-items:baseline;gap:10px;color:${NOTE}"><span style="flex:none;${HEAD(12, 1.45)};color:${ROSE}">이번 주 통독</span><span style="flex:1;min-width:0;${BODY(400, 12.5, 1.45)};white-space:pre-wrap;word-break:keep-all">${esc(S.reading)}</span></div>` : ''}
+${S.reading ? `<div style="flex:none;margin-top:8px;border-top:1px solid ${RULE};padding-top:7px;display:flex;align-items:baseline;gap:10px;color:${NOTE}"><span style="flex:none;${HEAD(12, 1.45)};color:${ROSE}">이번 주 통독</span><span style="flex:1;min-width:0;${BODY(400, 12.5, 1.45)};white-space:pre-wrap;word-break:keep-all" data-e="f-reading">${esc(S.reading)}</span></div>` : ''}
 </div>`;
 }
 

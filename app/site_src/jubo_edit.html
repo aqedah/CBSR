@@ -183,7 +183,7 @@ body[data-mode="special"] .only-regular,body[data-mode="regular"] .only-special{
 .bulk input[type=date]{width:auto;min-height:36px;padding:4px 8px}
 .bulk .est{font-size:13.5px;color:var(--muted)}
 .bulk progress{width:100%;height:10px}
-@media print{.cbar,#gate,#edDlg,#arcDlg,#prDlg,#askDlg,#pvDlg,#undoBar,#arcBox{display:none!important}body{padding-bottom:0!important}}
+@media print{.sheet [data-e]{outline:none!important}.cbar,#gate,#edDlg,#arcDlg,#prDlg,#askDlg,#pvDlg,#undoBar,#edPop,#dropLine,#arcBox{display:none!important}body{padding-bottom:0!important}}
 </style>
 <div class="cbar" id="cbar">
   <div class="weeks" id="cWeeks" role="group" aria-label="고칠 주보"></div>
@@ -230,6 +230,7 @@ body[data-mode="special"] .only-regular,body[data-mode="regular"] .only-special{
   <div class="rowbtns" style="margin-top:12px;justify-content:flex-end"><button type="button" class="btn sm" id="arcClose">닫기</button></div>
 </dialog>
 <div id="arcBox" aria-hidden="true" style="position:fixed;left:-30000px;top:0;width:1123px;pointer-events:none"><div id="arcS1" style="position:relative;width:1123px;height:794px;background:#fff;overflow:hidden"></div><div id="arcS2" style="position:relative;width:1123px;height:794px;background:#fff;overflow:hidden"></div></div>
+<div id="edPop" role="dialog" aria-label="바로 고치기" hidden></div><div id="dropLine" hidden></div><style id="edPopStyle"></style>
 <div id="undoBar" role="status" hidden><span id="undoMsg"></span><button type="button" class="btn sm" id="undoGo">되돌리기</button></div>
 <dialog id="askDlg"><h2 id="askT"></h2><p id="askB"></p><div class="prbtns"><button type="button" class="btn" id="askNo">취소</button><button type="button" class="btn" id="askAlt" hidden></button><button type="button" class="btn primary" id="askOk"></button></div></dialog>
 <dialog id="pvDlg"><div class="pvtop"><b>열람 화면 미리보기</b><span>지금 올리면 청년들 휴대폰에 이렇게 보입니다. 이름이 가려졌는지 확인하세요.</span><button type="button" class="btn sm" id="pvX">닫기</button></div><iframe id="pvFrame" title="열람 화면 미리보기"></iframe></dialog>
@@ -319,6 +320,24 @@ body:not(.names-edit) .chip .pick{padding-right:12px}
 .obtn button{width:26px;height:36px;border:1px solid var(--line);background:#fff;border-radius:7px;cursor:pointer;font-size:13px;padding:0}
 .obtn button:disabled{opacity:.35;cursor:default}
 .obtn button[data-a=del]{margin-left:7px}
+.obtn .grip{width:34px;cursor:grab;touch-action:none;font-size:17px;color:var(--muted)}
+.orow.drag{opacity:.45}
+#dropLine{position:fixed;z-index:60;height:3px;border-radius:2px;background:var(--accent);pointer-events:none}
+#dropLine[hidden]{display:none}
+body.dragging,body.dragging *{cursor:grabbing!important;user-select:none!important}
+/* 미리보기에서 바로 고치기 */
+.sheet [data-e]{cursor:pointer;border-radius:3px}
+@media (hover:hover){body:not(.dragging):not(.nojubo) .sheet [data-e]:hover{outline:1.6px dashed var(--accent);outline-offset:2px}}
+#edPop{position:fixed;z-index:45;width:min(340px,calc(100vw - 16px));background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px 12px;box-shadow:0 14px 34px -12px rgba(60,45,35,.5);display:flex;flex-direction:column;gap:8px}
+#edPop[hidden]{display:none}
+#edPop .ptop{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13.5px}
+#edPop .ptop button{border:0;background:none;font:inherit;font-size:13px;color:var(--muted);cursor:pointer;padding:4px 2px}
+#edPop .names{display:flex;flex-wrap:wrap;gap:6px}
+#edPop .names button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 13px;font:inherit;font-weight:600;font-size:14px;cursor:pointer;min-height:38px}
+#edPop .names button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+#edPop textarea,#edPop input{width:100%;box-sizing:border-box}
+#edPop .pact{display:flex;gap:6px;flex-wrap:wrap}
+#edPop .hint2{font-size:12px;color:var(--muted);margin:0}
 .ohead{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr) minmax(0,1.3fr) 89px;gap:5px;font-size:12px;color:var(--muted);padding:0 2px}
 @media (max-width:520px){
   .ohead{display:none}
@@ -503,7 +522,7 @@ body.nojubo .stage,body.nojubo .pvhead .tabs,body.nojubo .pvhead .hint{display:n
 </style>
 <section class="pv" aria-label="미리보기">
   <div class="pvhead">
-    <h2>미리보기</h2>
+    <h2>미리보기</h2><span class="help" style="margin:0">종이의 글을 누르면 그 자리에서 고칩니다</span>
     <div class="tabs" id="viewTabs" role="group" aria-label="보여 줄 면">
       <button type="button" data-view="all" aria-pressed="true">둘 다</button>
       <button type="button" data-view="outer" aria-pressed="false"><span class="only-regular">겉지</span><span class="only-special">앞면</span></button>
@@ -695,7 +714,7 @@ function drawOrderRows() {
 <input id="o-l-${i}" data-k="l" aria-label="${i + 1}번째 순서 이름" placeholder="순서" value="${esc(r.l)}">
 <input id="o-m-${i}" data-k="m" aria-label="${i + 1}번째 가운데 글" placeholder="(선택)" value="${esc(r.m)}">
 <input id="o-r-${i}" data-k="r" aria-label="${i + 1}번째 맡은 이" placeholder="맡은 이" value="${esc(r.r)}">
-<span class="obtn"><button type="button" data-a="up" aria-label="위로" ${i ? '' : 'disabled'}>↑</button><button type="button" data-a="down" aria-label="아래로" ${i < list.length - 1 ? '' : 'disabled'}>↓</button><button type="button" data-a="del" aria-label="이 줄 지우기">×</button></span>
+<span class="obtn"><button type="button" class="grip" data-a="grip" aria-label="끌어서 옮기기 (키보드는 위아래 화살표)" title="끌어서 옮기기">⠿</button><button type="button" data-a="del" aria-label="이 줄 지우기">×</button></span>
 </div>`).join('');
 }
 $('orderRows').addEventListener('input', e => {
@@ -706,10 +725,106 @@ $('orderRows').addEventListener('click', e => {
   const b = e.target.closest('button[data-a]'); if (!b) return;
   const list = curOrder(), i = +b.closest('.orow').dataset.i, a = b.dataset.a;
   if (a === 'del') { const gone = list.splice(i, 1)[0], sp = special(); offerUndo(`'${(gone && gone.l) || '빈 줄'}' 순서를 지웠습니다.`, '지운 순서 되살리기', () => { const L = sp ? S.sp.order : S.order; L.splice(Math.min(i, L.length), 0, gone); }); }
-  if (a === 'up' && i > 0) list.splice(i - 1, 0, list.splice(i, 1)[0]);
-  if (a === 'down' && i < list.length - 1) list.splice(i + 1, 0, list.splice(i, 1)[0]);
+  if (a === 'grip') return;
   drawOrderRows(); drawChips(); syncSermonFields(); changed();
 });
+/* 순서 줄 옮기기: from 줄을 before 줄 앞으로(끝이면 길이) */
+function moveRow(from, before) {
+  const list = curOrder(); if (from < 0 || from >= list.length) return;
+  const to = before > from ? before - 1 : before; if (to === from) return;
+  list.splice(to, 0, list.splice(from, 1)[0]);
+  drawOrderRows(); drawChips(); syncSermonFields(); changed();
+}
+$('orderRows').addEventListener('keydown', e => {   // 손잡이에서 위아래 화살표
+  const g = e.target.closest('.grip'); if (!g || !/^Arrow(Up|Down)$/.test(e.key)) return; e.preventDefault();
+  const i = +g.closest('.orow').dataset.i, n = curOrder().length, j = e.key === 'ArrowUp' ? i - 1 : i + 1; if (j < 0 || j >= n) return;
+  moveRow(i, e.key === 'ArrowUp' ? j : j + 1); const ng = document.querySelector(`.orow[data-i="${j}"] .grip`); if (ng) ng.focus();
+});
+/* 끌어서 옮기기(편집 칸의 손잡이, 미리보기의 순서 줄). 미리보기는 마우스로만 끎: 손가락은 화면을 넘기는 데 씀 */
+let dragJust = false;   // 방금 끌어 옮겼으면 뒤따르는 '누름'으로 창을 열지 않음
+function startDrag(e, rowEl, rowsOf, idxOf) {
+  const y0 = e.clientY, from = idxOf(rowEl); let on = false, before = from;
+  const line = $('dropLine');
+  const move = ev => {
+    if (!on && Math.abs(ev.clientY - y0) < 6) return;
+    if (!on) { on = true; document.body.classList.add('dragging'); rowEl.classList.add('drag'); closePop(); }
+    ev.preventDefault();
+    const rows = rowsOf(); let hit = null;
+    for (const r of rows) { const b = r.getBoundingClientRect(); if (ev.clientY < b.top + b.height / 2) { hit = r; break; } }
+    const last = rows[rows.length - 1], ref = (hit || last).getBoundingClientRect();
+    before = hit ? idxOf(hit) : idxOf(last) + 1;
+    line.hidden = false; line.style.left = ref.left + 'px'; line.style.width = ref.width + 'px'; line.style.top = ((hit ? ref.top : ref.bottom) - 2) + 'px';
+  };
+  const up = () => {
+    window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+    line.hidden = true; document.body.classList.remove('dragging'); rowEl.classList.remove('drag');
+    if (on) { dragJust = true; moveRow(from, before); }
+  };
+  window.addEventListener('pointermove', move, { passive: false }); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+}
+$('orderRows').addEventListener('pointerdown', e => {
+  const g = e.target.closest('.grip'); if (!g) return; e.preventDefault();
+  startDrag(e, g.closest('.orow'), () => [...$('orderRows').querySelectorAll('.orow')], r => +r.dataset.i);
+});
+$('stage').addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'mouse' || e.button !== 0 || document.body.classList.contains('nojubo')) return;
+  const r = e.target.closest('.sheet [data-row]'); if (!r) return;
+  startDrag(e, r, () => [...r.parentElement.children].filter(x => x.dataset && x.dataset.row != null), x => +x.dataset.row);
+});
+
+/* 미리보기에서 바로 고치기 (12-14 목사님): 종이의 글을 누르면 그 자리에 작은 창이 떠서 고침. 기도자·설교자 줄은 이름 단추가 먼저 뜸.
+   종이의 data-e 는 왼쪽 편집 칸의 칸 이름 → 그 칸에 값을 넣고 '고쳤다'고 알려서, 편집 칸에서 고친 것과 똑같이 처리됨 */
+const POP_LABEL = { 'f-title': '설교 제목', 'f-passage': '본문', 'f-news': '청년부 소식', 'f-birthdays': '생일자', 'f-newcomers': '새신자', 'f-summary': '설교 요약', 'f-q1': '질문 1', 'f-q2': '질문 2', 'f-s1': '질문 3', 'f-s2': '질문 4', 'f-reading': '이번 주 통독', 'f-place': '예배 시간과 장소', 'f-addr': '주소·연락처·헌금계좌', 'f-motto2': '청년부 표어', 'f-spTitle': '예배 이름' };
+let popId = '';
+function closePop() { const pop = $('edPop'); if (pop.hidden) return; pop.hidden = true; $('edPopStyle').textContent = ''; const el = $(popId); popId = ''; if (el) el.dispatchEvent(new Event('change', { bubbles: true })); }
+function placePop(rect) {   // 누른 글 바로 아래(자리가 없으면 위)에 창을 둠
+  const pop = $('edPop'); if (pop.hidden) return;
+  if (!rect) { const t = document.querySelector(`#stage .sheet [data-e="${popId}"]`); if (!t) return; rect = t.getBoundingClientRect(); }
+  const pw = pop.offsetWidth, ph = pop.offsetHeight;
+  let x = Math.min(Math.max(8, rect.left + rect.width / 2 - pw / 2), innerWidth - pw - 8), y = rect.bottom + 8;
+  if (y + ph > innerHeight - 8) y = Math.max(8, rect.top - ph - 8);
+  pop.style.left = x + 'px'; pop.style.top = y + 'px';
+}
+function openPop(id, rect) {
+  const el = $(id); if (!el || el.disabled) return;
+  closePop(); popId = id;
+  const pop = $('edPop'), m = /^o-([lmr])-(\d+)$/.exec(id), rowR = m ? curOrder()[+m[2]] : null;
+  const multi = el.tagName === 'TEXTAREA';
+  let label = POP_LABEL[id] || '', names = '', kind = '';
+  if (rowR) {
+    label = (rowR.l || '순서') + ' · ' + { l: '순서 이름', m: '가운데 글', r: '맡은 이' }[m[1]];
+    if (m[1] === 'r') kind = PRAY.test(rowR.l || '') ? 'pray' : (PREACH.test(rowR.l || '') || CHIP.preach.also.test(rowR.l || '')) ? 'preach' : '';
+    if (kind) names = `<div class="names" role="group" aria-label="이름 고르기">${S[CHIP[kind].list].map(n => `<button type="button" data-name="${esc(n)}" aria-pressed="${n === (rowR.r || '').trim()}">${esc(n)}</button>`).join('')}</div>${kind === 'preach' ? '<p class="hint2">설교자를 고르면 "말씀"과 "환영 및 광고"가 함께 바뀝니다.</p>' : ''}`;
+  }
+  pop.innerHTML = `<div class="ptop"><b>${esc(label)}</b><button type="button" data-x>닫기</button></div>${names}`
+    + (multi ? `<textarea rows="${id === 'f-news' ? 9 : 4}"></textarea>` : `<input type="text" placeholder="${names ? '또는 직접 쓰기' : ''}">`)
+    + (rowR ? '<div class="pact"><button type="button" class="btn sm" data-add>아래에 줄 더하기</button><button type="button" class="btn sm" data-del>이 줄 지우기</button></div><p class="hint2">' + (matchMedia('(pointer:coarse)').matches ? '순서를 옮기려면 "내용 입력"의 예배 순서에서 줄 앞 손잡이를 끌어 주세요.' : '순서 줄은 마우스로 끌어 옮길 수 있습니다.') + '</p>' : '');
+  const inp = pop.querySelector('textarea,input'); inp.value = el.value;
+  inp.addEventListener('input', () => { el.value = inp.value; el.dispatchEvent(new Event('input', { bubbles: true })); });
+  inp.addEventListener('keydown', ev => { if (ev.key === 'Enter' && !multi) { ev.preventDefault(); closePop(); } });
+  pop.hidden = false;
+  $('edPopStyle').textContent = `.sheet [data-e="${id}"]{outline:2px solid var(--accent)!important;outline-offset:2px}`;
+  placePop(rect);
+  if (!names || !matchMedia('(pointer:coarse)').matches) { inp.focus({ preventScroll: true }); if (!multi) inp.select(); }   // 휴대폰에서 이름 단추가 있으면 자판을 먼저 띄우지 않음
+  pop.onclick = ev => {
+    const b = ev.target.closest('button'); if (!b) return;
+    if (b.dataset.x != null) return closePop();
+    if (b.dataset.name != null) { setRole(kind, b.dataset.name); popId = ''; pop.hidden = true; $('edPopStyle').textContent = ''; drawOrderRows(); drawChips(); changed(); return; }
+    const i = +m[2];
+    if (b.dataset.del != null) { popId = ''; pop.hidden = true; $('edPopStyle').textContent = ''; const d = document.querySelector(`.orow[data-i="${i}"] button[data-a=del]`); if (d) d.click(); return; }
+    if (b.dataset.add != null) { curOrder().splice(i + 1, 0, row('', '', '')); drawOrderRows(); changed(); popId = ''; pop.hidden = true; openPop('o-l-' + (i + 1), rect); }
+  };
+}
+$('stage').addEventListener('click', e => {
+  if (dragJust) { dragJust = false; return; }
+  if (document.body.classList.contains('nojubo')) return;
+  const t = e.target.closest('.sheet [data-e]'); if (!t) return;
+  openPop(t.dataset.e, t.getBoundingClientRect());
+});
+document.addEventListener('pointerdown', e => { dragJust = false; if (!$('edPop').hidden && !e.target.closest('#edPop') && !e.target.closest('.sheet [data-e]')) closePop(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closePop(); });
+window.addEventListener('scroll', e => { if (e.target.closest && e.target.closest('#edPop')) return; placePop(); }, true);   // 화면을 굴리면 창이 누른 글을 따라감
+window.addEventListener('resize', () => placePop());
 $('orderAdd').addEventListener('click', () => { const list = curOrder(); list.push(row('', '', '')); drawOrderRows(); changed(); const last = $('o-l-' + (list.length - 1)); if (last) last.focus(); });
 $('orderReset').addEventListener('click', () => {
   if (special()) S.sp.order = clone(SP_TEMPLATE); else S.order = clone(BASE.order);
@@ -1270,13 +1385,14 @@ async function blankStop(doing, okLabel) {
   if (r === 'alt') goBlank();
   return r !== 'ok';
 }
-const doPrint = () => { clearTimeout(timer); draw(); window.print(); };
+const doPrint = () => { closePop(); clearTimeout(timer); draw(); window.print(); };
 if (TOUCH_PRINT) $('printHow').textContent = '휴대폰·태블릿에서는 인쇄 화면이 세로 종이로 뜹니다. 인쇄 화면에서 방향을 "가로"로 바꾸면 종이에 꽉 차게 나옵니다. 양면 인쇄와 "짧은 쪽으로 넘김"을 고르면, 반으로 접어 4면 주보가 됩니다. 점선은 접는 자리이고 인쇄되지 않습니다.';
 $('printBtn').addEventListener('click', async () => { if (await blankStop('인쇄하면', '그대로 인쇄')) return; if (!TOUCH_PRINT) return doPrint(); const d = $('prDlg'); if (d.showModal) d.showModal(); else doPrint(); });
 $('prGo').addEventListener('click', () => { $('prDlg').close(); setTimeout(doPrint, 60); });
 $('prPdf').addEventListener('click', () => { $('prDlg').close(); $('pdfBtn').click(); });
 $('prX').addEventListener('click', () => $('prDlg').close());
 $('pdfBtn').addEventListener('click', async () => {
+  closePop();
   if (await blankStop('PDF로 받으면', '그대로 받기')) return;
   const btn = $('pdfBtn'), label = btn.textContent;
   clearTimeout(timer); draw();
