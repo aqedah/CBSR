@@ -76,7 +76,9 @@ button,select{font:inherit;color:inherit}
 .reading b{color:var(--rose);margin-right:8px}
 .info p{margin:0;text-align:center;white-space:pre-line;font-size:14.5px;color:var(--muted)}
 .info p.place{font-size:16px;color:var(--ink);font-weight:600;margin-bottom:6px}
-.qr{display:flex;justify-content:center;margin-top:10px}
+.acct{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 10px;margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--bg,#f6f1ea)}
+.info .acct p{margin:0;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:1px}.acct small{font-size:12.5px;color:var(--muted)}.acct b{font-size:16.5px;letter-spacing:.2px}.acct span{font-size:13px;color:var(--muted)}
+.acct button{min-height:36px;padding:6px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);font:inherit;font-size:14px;font-weight:600;color:var(--rose);cursor:pointer}
 .nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .nav>a,.nav>span{flex:1;display:flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);text-decoration:none;color:var(--ink);font-size:14.5px;font-weight:600}
 .nav a span{display:block}.nav a small{display:block;font-size:12px;color:var(--muted);font-weight:400}
@@ -110,6 +112,14 @@ button,select{font:inherit;color:inherit}
 const $ = id => document.getElementById(id);
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 let P = null;
+/* 계좌 복사 단추 */
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button[data-copy]'); if (!b) return;
+  const t = b.dataset.copy;
+  try { await navigator.clipboard.writeText(t); }
+  catch (err) { const a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); } catch (x) { } a.remove(); }
+  b.textContent = '복사했습니다'; setTimeout(() => { b.textContent = '계좌 복사'; }, 1800);
+});
 const toast = (t, ms) => { const el = $('toast'); el.textContent = t; el.hidden = !t; clearTimeout(toast.t); if (t && ms !== 0) toast.t = setTimeout(() => { el.hidden = true; }, ms || 4000); };
 function longDate(iso) {
   const m = DATE_RE.exec(iso || '') && iso.split('-').map(Number); if (!m) return iso || '';
@@ -153,7 +163,7 @@ function render(P, others) {
   const qs = [['질문 1', P.q1], ['질문 2', P.q2]].filter(x => (x[1] || '').trim()), ss = [['질문 3', P.s1], ['질문 4', P.s2]].filter(x => (x[1] || '').trim());
   const q = arr => arr.map(([k, t]) => `<p class="q"><b>${k}</b><span>${esc(t)}</span></p>`).join('');
   const help = t => (t || '').trim() ? `<p class="help">${esc(t)}</p>` : '';
-  const acc = P.qrOn && accountText(P.addr);
+  const acc = accountText(P.addr), accLine = String(P.addr || '').split('\n').find(l => /계좌/.test(l)) || '';   // 12-14 목사님: QR은 빼고 계좌 옆에 복사 단추
   let h = `<nav class="nav" id="navTop" aria-label="다른 주보로"></nav><section class="card hero">
 <img src="${esc(P.logo || 'img/jubo_logo.png')}" alt="">
 ${(P.logoText || '').trim() ? `<p class="org">${esc(P.logoText)}</p>` : ''}
@@ -172,7 +182,7 @@ ${qs.length ? `<p class="sub">본문 확인</p>${help(H.check)}${q(qs)}` : ''}
 ${ss.length ? `<p class="sub">묵상과 나눔</p>${help(H.share)}${q(ss)}` : ''}
 ${P.prayOn && (H.pray || '').trim() ? `<p class="sub">함께 기도</p>${help(H.pray)}` : ''}</section>`;
   if (!sp && (P.reading || '').trim()) h += `<section class="card reading"><b>이번 주 통독</b>${esc(P.reading)}</section>`;
-  if ((P.place || '').trim() || (P.addr || '').trim()) h += `<section class="card info">${(P.place || '').trim() ? `<p class="place">${esc(P.place)}</p>` : ''}<p>${esc(P.addr)}</p>${acc ? `<div class="qr">${qrSvg(acc, 110)}</div>` : ''}</section>`;
+  if ((P.place || '').trim() || (P.addr || '').trim()) h += `<section class="card info">${(P.place || '').trim() ? `<p class="place">${esc(P.place)}</p>` : ''}<p>${esc(String(P.addr || '').split('\n').filter(l => !acc || l !== accLine).join('\n'))}</p>${acc ? `<div class="acct"><p><small>헌금계좌</small><b>${esc(acc)}</b>${(accLine.split('/')[1] || '').trim() ? `<span>예금주 ${esc(accLine.split('/')[1].trim())}</span>` : ''}</p><button type="button" data-copy="${esc(acc)}">계좌 복사</button></div>` : ''}</section>`;
   h += `<nav class="nav" id="navBot" aria-label="다른 주보로"></nav>`;
   if (others.length > 1) h += `<div class="more"><label for="pick">다른 주보</label><select id="pick">${others.map(x => `<option value="${x.id}"${x.id === P.date ? ' selected' : ''}>${x.id.replace(/-/g, '.')}${x.t ? ' · ' + esc(x.t) : ''}</option>`).join('')}</select></div>`;
   h += `<p class="edit"><a href="jubo_edit.html?d=${esc(P.date)}">편집(권한 있는 사람만)</a></p>`;
