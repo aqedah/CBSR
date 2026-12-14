@@ -355,7 +355,7 @@ for tk in ('snb','shg'):
 h=lambda s:hashlib.sha1(s.encode()).hexdigest()[:8]
 # 청년부 주보: '이번 주 통독 범위'를 채울 날짜별 통독표(2026-12-14). 2027년 365일표(5판)만. 2026년은 사람마다 시작일이 달라 넣지 않음
 json.dump({'about':'청년부 주보 편집 화면이 쓰는 통독표. plans[].d[i] = start부터 i일째 범위','plans':[{'start':'2027-01-01','end':'2028-01-01','d':[x['spec'] for x in _p27.build()]}]},open(OUT+'/jubo_plan.json','w'),ensure_ascii=False,separators=(',',':'))
-for f in ['sync.js','config.js','manifest.webmanifest','firestore.rules','og.png','guide.html','guide_qt.json','guide_tab.js','trial26.html','trial26_qt.json','earth.html','earth.js','borders.json','check.html','sera.html','season.html','season.json','shelf_edit.html','shelf_prev.html','shelf.js','jubo.html','jubo_edit.html','jubo_draw.js','jubo_ocr.js','jubo_font.css','jubo_og.png']: shutil.copy('site_src/'+f,OUT+'/'+f)  # guide.html·guide_qt.json: 통독 가이드북 작업실(2026-11-09) · jubo*: 청년부 주보 열람·편집(2026-12-14)
+for f in ['sync.js','config.js','manifest.webmanifest','firestore.rules','og.png','guide.html','guide_qt.json','guide_tab.js','trial26.html','trial26_qt.json','earth.html','earth.js','borders.json','check.html','sera.html','season.html','season.json','shelf_edit.html','shelf_prev.html','shelf.js','jubo.html','jubo_edit.html','jubo_draw.js','jubo_ocr.js','jubo_old.json','jubo_font.css','jubo_og.png']: shutil.copy('site_src/'+f,OUT+'/'+f)  # guide.html·guide_qt.json: 통독 가이드북 작업실(2026-11-09) · jubo*: 청년부 주보 열람·편집(2026-12-14)
 # 성경책장(서고) 원고(2026-11-24): 작업대에서 올린 books/shelf_66.json이 있으면 그것을, 없으면 site_src의 원고를 앱에 실음. 대표 구절 본문은 여기서 개역개정을 붙임
 try:
     _sp='books/shelf_66.json' if os.path.exists('books/shelf_66.json') else 'site_src/shelf_66.json'

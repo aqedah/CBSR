@@ -1158,12 +1158,31 @@ window.CLOUD = (() => {
     $('cWho').textContent = u.email || nowName();
     commonJson = common.exists ? String(common.data().d || '') : '';
     await refreshList();
+    if (await importOld()) await refreshList();
     const want = new URLSearchParams(location.search).get('d');
     const cs = comingSunday();
     let local = null; if (!list.length) { try { local = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { } }
     const pick = DATE_RE.test(want || '') ? want : list.length ? cs : (local && DATE_RE.test(local.date || '') ? local.date : cs);   // 12-14 목사님: 주일이 지나면 다음 주일 주보로 새로 시작(주마다 바뀌는 칸은 비우고, 기드온 본문·고정 순서자는 그대로)
     await open(pick, true);
     $('gate').hidden = true; gErr('');
+  }
+  /* 예전 주보(2026, 사진에서 옮긴 jubo_old.json, 이름은 가린 판)를 서버에 없는 날짜만 한 번 넣고 열람 화면에도 올림 (12-14 목사님) */
+  async function importOld() {
+    let J = null; try { J = await (await fetch('jubo_old.json', { cache: 'no-cache' })).json(); } catch (e) { return 0; }
+    const todo = ((J && J.jubo) || []).filter(j => DATE_RE.test(j.date || '') && !list.some(x => x.id === j.date));
+    if (!todo.length) return 0;
+    try {
+      const B = db.batch();
+      todo.forEach(j => {
+        const W = normalize(j); W.date = j.date; W.pub = { news: 'mask', account: 'show', v: 2 }; W.sample = false;
+        const d = JSON.stringify(weekly(W)), P = JSON.stringify(publicOf(W));
+        B.set(db.doc('juboEdit/' + j.date), { d, at: ts(), by: '예전 주보 옮김', pubAt: ts(), pubHash: hashOf(P) });
+        B.set(db.doc('jubo/' + j.date), { d: P, at: ts() });
+      });
+      await B.commit();
+      st(`예전 주보 ${todo.length}개를 서버에 넣고 열람 화면에도 올렸습니다.`, 'ok');
+      return todo.length;
+    } catch (e) { return 0; }
   }
   async function refreshList() {
     const q = await db.collection('juboEdit').where(firebase.firestore.FieldPath.documentId(), '>=', comingSunday(Date.now() - 400 * 86400000)).orderBy(firebase.firestore.FieldPath.documentId()).get();   // 지난 1년 남짓(내림차순은 따로 색인이 있어야 해서 오름차순으로 받아 뒤집음)
