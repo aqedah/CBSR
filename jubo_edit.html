@@ -56,6 +56,12 @@ body[data-mode="special"] .only-regular,body[data-mode="regular"] .only-special{
 <style>
 .cbar{flex:none;display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:8px 18px;background:#F7F2EE;border-bottom:1px solid var(--line);font-size:14px}
 .cbar select{width:auto;min-height:38px;padding:6px 10px;font-weight:600}
+.weeks{display:flex;gap:6px;flex-wrap:wrap}
+.weeks button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:104px;min-height:52px;padding:6px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;font:inherit;color:var(--ink);cursor:pointer;text-align:left}
+.weeks button b{font-size:14.5px}.weeks button small{font-size:12px;color:var(--muted);white-space:nowrap}
+.weeks button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}.weeks button[aria-pressed=true] small{color:rgba(255,255,255,.8)}
+.weeks button.other{border-style:dashed}
+.arcopen{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px;font-size:14px}.arcopen input{width:auto}
 .cbar .who{color:var(--muted);font-size:13px}
 .cbar .st{font-size:13px;color:var(--muted)}
 .cbar .st.bad{color:var(--bad);font-weight:600}
@@ -109,9 +115,9 @@ body[data-mode="special"] .only-regular,body[data-mode="regular"] .only-special{
 @media print{.cbar,#gate,#edDlg,#arcDlg,#arcBox{display:none!important}}
 </style>
 <div class="cbar" id="cbar">
-  <label class="f" style="flex-direction:row;align-items:center;gap:6px"><span>주보</span><select id="cDate" aria-label="고칠 주보 날짜"></select></label>
-  <button type="button" class="btn sm" id="cNew">새 주보</button>
-  <button type="button" class="btn sm" id="cArc">보관함</button>
+  <div class="weeks" id="cWeeks" role="group" aria-label="고칠 주보"></div>
+  <select id="cDate" hidden aria-hidden="true"></select><button type="button" id="cNew" hidden></button>
+  <button type="button" class="btn sm" id="cArc">다른 날짜 · 보관함</button>
   <span class="st" id="cSt">불러오는 중…</span>
   <span class="sp" style="flex:1"></span>
   <span class="pubst" id="cPubSt">아직 안 올림</span>
@@ -136,6 +142,7 @@ body[data-mode="special"] .only-regular,body[data-mode="regular"] .only-special{
 </div>
 <dialog id="arcDlg">
   <h2>지난 주보 보관함</h2>
+  <div class="arcopen"><label for="arcDate">다른 주일 열기</label><input type="date" id="arcDate"><button type="button" class="btn sm" id="arcGo">열기</button><span class="help">주일이 아닌 날을 고르면 그 뒤 첫 주일로 엽니다.</span></div>
   <p class="help">서버에 저장된 주보입니다. 줄을 누르면 그 주 주보를 엽니다.</p>
   <div class="arcwrap"><table class="arc"><thead><tr><th>날짜</th><th>예배</th><th>설교 제목</th><th>본문</th><th></th></tr></thead><tbody id="arcList"></tbody></table></div>
   <h3>묶어서 내려받기</h3>
@@ -1196,11 +1203,14 @@ window.CLOUD = (() => {
     if (x.mode === 'special') { const o = (x.sp && x.sp.order) || [], f = re => (o.find(r => re.test(r.l || '')) || {}).m || ''; return { mode: 'special', title: (x.sp && x.sp.title ? x.sp.title + ' · ' : '') + f(/설교|말씀/), passage: f(/성경봉독/) }; }
     return { mode: 'regular', title: x.title || '', passage: x.passage || '' };
   }
+  /* 12-14 목사님: 긴 날짜 목록 대신 "지난 주 · 이번 주 · 다음 주" 세 단추. 이번 주 = 다가오는 주일(주일 당일이면 오늘). 그 밖의 날짜는 보관함에서 */
   function drawList() {
-    const ids = list.map(x => x.id); if (cur && !ids.includes(cur)) ids.unshift(cur);
-    for (let i = 0; i < 6; i++) { const d = comingSunday(Date.now() + i * 7 * 86400000); if (!ids.includes(d)) ids.push(d); }   // 앞으로 여섯 주일은 미리 골라 열 수 있게(12-14 목사님)
-    ids.sort().reverse();
-    $('cDate').innerHTML = ids.map(id => { const x = list.find(y => y.id === id); const pl = SUNDAYS[id] || {}; return `<option value="${id}"${id === cur ? ' selected' : ''}>${id.replace(/-/g, '.')}${x && x.pubAt ? ' · 올림' : x ? '' : pl.kind === 'none' ? ' · 주보 없음(' + pl.note + ')' : ' · 새로'}${!x && pl.kind === 'special' ? ' · ' + pl.title : ''}</option>`; }).join('');
+    const cs = comingSunday(), wk = n => comingSunday(Date.parse(cs + 'T12:00:00') + n * 7 * 86400000), md = id => `${+id.slice(5, 7)}/${+id.slice(8, 10)}`;
+    const state = id => { const x = list.find(y => y.id === id), pl = SUNDAYS[id] || {}; return x && x.pubAt ? '올림' : x ? '작성 중' : pl.kind === 'none' ? '주보 없음' : pl.kind === 'special' ? pl.title : '아직 없음'; };
+    const three = [['지난 주', wk(-1)], ['이번 주', cs], ['다음 주', wk(1)]];
+    let h = three.map(([t, id]) => `<button type="button" data-d="${id}" aria-pressed="${id === cur}"><b>${t}</b><small>${md(id)} · ${esc(state(id))}</small></button>`).join('');
+    if (cur && !three.some(x => x[1] === cur)) h += `<button type="button" class="other" data-d="${cur}" aria-pressed="true"><b>${cur.replace(/-/g, '.')}</b><small>${esc(state(cur))}</small></button>`;
+    $('cWeeks').innerHTML = h;
   }
   /* 한 주보 열기. 없는 날짜면 가장 가까운 지난 주보의 틀(순서·표어 등)을 가져와 새로 만듦 */
   async function open(date, first) {
@@ -1280,6 +1290,7 @@ window.CLOUD = (() => {
   async function publish() {
     const btn = $('cPub'); btn.disabled = true;
     try {
+      if (S.sample || (S.sp && S.sp.sample)) { S.sample = false; if (S.sp) S.sp.sample = false; $('sampleNote').hidden = true; }   // 올린 주보는 견본이 아님
       await saveNow();
       const P = publicOf(S), d = JSON.stringify(P), h = hashOf(d);
       if (d.length > 880000) { st('그림이 너무 커서 올리지 못했습니다.', 'bad'); return; }
@@ -1331,6 +1342,8 @@ window.CLOUD = (() => {
       const cs = comingSunday(), next = list.some(x => x.id === cs) ? comingSunday(new Date(Date.parse(list[0].id + 'T12:00:00') + 7 * 86400000)) : cs;
       open(next).catch(err => st('만들지 못했습니다. (' + (err.code || err.message) + ')', 'bad'));
     });
+    $('cWeeks').addEventListener('click', e => { const b = e.target.closest('button[data-d]'); if (b && b.dataset.d !== cur) open(b.dataset.d).catch(err => st('열지 못했습니다. (' + (err.code || err.message) + ')', 'bad')); });
+    $('arcGo').addEventListener('click', () => { const v = $('arcDate').value; if (!DATE_RE.test(v)) { $('arcDate').focus(); return; } $('arcDlg').close(); open(comingSunday(Date.parse(v + 'T12:00:00'))).catch(err => st('열지 못했습니다. (' + (err.code || err.message) + ')', 'bad')); });
     $('cPub').addEventListener('click', publish);
     let armU = 0;
     $('cUnpub').addEventListener('click', () => {
