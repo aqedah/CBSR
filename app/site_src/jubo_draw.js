@@ -2732,6 +2732,12 @@ function juboDownload(blob, name) {
 const TITLES = '형제|자매|집사|권사|장로|목사|전도사|강도사|간사|선교사|사모|선생님|교수';
 const NOT_NAME = /^(담임|부목|원로|협동|모범|전체|우리|모든|여러|담당|교육|청년|초등부|중등부|고등부|유치부|교회|각|새|전|현|前|現)$/;
 function maskNames(t) {
-  return String(t || '').replace(new RegExp('(^|[^가-힣])([가-힣])([가-힣]{1,3})(\\s?)(' + TITLES + ')', 'g'), (all, pre, a, b, sp, title) =>
-    NOT_NAME.test(a + b) ? all : pre + a + '○'.repeat(b.length) + sp + title);
+  return String(t || '').replace(new RegExp('(^|[^가-힣])([가-힣])([가-힣]{1,3})(\\s*)(' + TITLES + ')', 'g'), (all, pre, a, b, sp, title) =>
+    NOT_NAME.test(a + b) ? all : pre + a + '○'.repeat(b.length) + sp + title);   // 이름과 호칭 사이가 여러 칸 떨어져도 가림
+}
+/* 생일자·새신자 칸은 이름만 적는 칸이므로 호칭이 없어도 가림: "김새봄" → "김○○", "12/13 강나무" → "12/13 강○○". 괄호 안과 호칭은 그대로 */
+const TITLE_RE = new RegExp('^(' + TITLES + ')$');
+function maskList(t) {
+  return maskNames(t).split(/(\([^()]*\))/).map((part, i) => i % 2 ? part
+    : part.replace(/[가-힣]{2,4}/g, w => TITLE_RE.test(w) || NOT_NAME.test(w) ? w : w[0] + '○'.repeat(w.length - 1))).join('');
 }
