@@ -30,7 +30,9 @@ button,select{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .bar{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 14px 8px;background:rgba(246,241,236,.94);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .bar .back{flex:none;text-decoration:none;color:var(--muted);font-weight:600;font-size:14.5px;padding:6px 4px;min-height:40px;display:flex;align-items:center}
-.bar .rt{display:flex;gap:6px;align-items:center}
+.bar .rt,.bar .lt{display:flex;gap:6px;align-items:center}
+.bar .today{flex:none;display:flex;align-items:center;min-height:38px;padding:6px 13px;border-radius:999px;background:#2f6b4f;border:1px solid #2f6b4f;color:#fff;font-weight:700;font-size:13.5px;text-decoration:none}
+.bar .today[hidden]{display:none}
 @media (max-width:460px){.bar .wide{display:none}.bar .pdf,.bar .arcb{padding:6px 11px}}
 .bar h1{position:absolute;left:50%;transform:translateX(-50%);pointer-events:none;margin:0;white-space:nowrap;font-size:16.5px;font-weight:700;text-align:center;letter-spacing:-.01em}
 .bar .pdf{flex:none;border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:999px;padding:6px 14px;font-weight:700;font-size:14px;min-height:38px;cursor:pointer}
@@ -126,7 +128,7 @@ button,select{font:inherit;color:inherit}
 </head>
 <body>
 <header class="bar">
-  <a class="back" href="./">‹ CBSR</a>
+  <div class="lt"><a class="back" href="./">‹ CBSR</a><a class="today" id="todayBtn" href="jubo.html">오늘</a></div>
   <h1>청년부 주보</h1>
   <div class="rt"><button type="button" class="arcb" id="arcBtn" aria-label="역대 주보">역대<span class="wide"> 주보</span></button>
   <button type="button" class="pdf" id="pdfBtn" disabled>PDF</button></div>
@@ -239,13 +241,8 @@ const passOf = x => x.mode === 'special' ? (((x.sp || {}).order || []).find(r =>
 /* 12-14 목사님: 이전·다음 주보로 넘기기 */
 const addDays = (d, n) => { const t = new Date(Date.parse(d + 'T12:00:00') + n * 86400000); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); };
 function lastSunday() { const t = new Date(); t.setDate(t.getDate() - t.getDay()); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); }
-/* 12-14 목사님: 양옆 화살표로 넘김. 올라온 주보로 건너가고, 다음 쪽은 다가오는 주일까지만. 더 갈 곳이 없으면 흐리게(자리는 그대로) */
-function steps(d) {
-  const pv = (ALL.filter(x => x.id < d).pop() || {}).id || '';
-  let nx = (ALL.find(x => x.id > d) || {}).id || '';
-  if (!nx && d < lastSunday()) nx = lastSunday();
-  return { pv, nx };
-}
+/* 12-14 목사님: 양옆 화살표는 모든 주일을 한 주씩 넘김(주보가 없는 주일도, 앞으로 올 주일도). 머리 줄 "오늘"로 돌아옴 */
+function steps(d) { return { pv: addDays(d, -7), nx: addDays(d, 7) }; }
 function dateNav(d) { return `<div class="dnav"><p class="date">${esc(longDate(d))}</p></div>`; }
 /* 12-14 목사님: 화면 양옆 가운데에 떠 있는 화살표로 넘김(휴대폰은 옆으로 밀어도 넘어감) */
 const CHEV = dir => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${dir < 0 ? 'M15 4.5 7.5 12l7.5 7.5' : 'M9 4.5 16.5 12 9 19.5'}" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -297,12 +294,13 @@ async function load() {
   const q = await db.collection('jubo').orderBy(ID).get();   // 주보는 한 해 쉰 개 남짓이라 한 번에 받음(내림차순은 색인이 필요해서 오름차순)
   ALL = q.docs.map(d => { let x = null; try { x = JSON.parse(d.data().d || 'null'); } catch (e) { } return x && { id: d.id, x }; }).filter(Boolean);
   const want = new URLSearchParams(location.search).get('d');
-  const target = DATE_RE.test(want || '') ? want : lastSunday();   // 12-14 목사님: 월요일에 열면 어제(주일) 주보
+  const target = DATE_RE.test(want || '') ? (ALL.some(x => x.id === want) ? want : comingSunday(Date.parse(want + 'T12:00:00'))) : lastSunday();   // 12-14 목사님: 월요일에 열면 어제(주일) 주보
   const hit = ALL.find(d => d.id === target);
   drawArc(hit ? hit.id : '');
   if (!hit) {   // 그 주일 주보가 아직 없으면
-    const soon = target >= lastSunday(), last = ALL.filter(x => x.id < target).pop();
-    $('v').innerHTML = `<section class="card wait">${dateNav(target)}<p class="big" style="margin-top:14px">${soon ? '주보를 넣고 있어요.' : '이 주일 주보는 없어요.'}</p>${soon ? '<p>조금만 기다려 주세요.</p>' : ''}${last ? `<a class="go" href="?d=${last.id}">${md(last.id)} 주보 보기</a>` : ''}</section>`;
+    const last = ALL.filter(x => x.id < target).pop() || ALL[ALL.length - 1];
+    const msg = target > comingSunday() ? ['아직 오지 않은 주일이에요.', '주보는 그 주에 올라옵니다.'] : target >= lastSunday() ? ['주보를 넣고 있어요.', '조금만 기다려 주세요.'] : ['이 주일 주보는 없어요.', ''];
+    $('v').innerHTML = `<section class="card wait">${dateNav(target)}<p class="big" style="margin-top:14px">${msg[0]}</p>${msg[1] ? `<p>${msg[1]}</p>` : ''}${last ? `<a class="go" href="?d=${last.id}">${md(last.id)} 주보 보기</a>` : ''}</section>`;
     setSides(target);
     document.title = '청년부 주보 · 중앙성서교회';
     return;
