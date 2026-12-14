@@ -137,6 +137,7 @@ button,select{font:inherit;color:inherit}
 .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#2B2725;color:#fff;border-radius:12px;padding:10px 16px;font-size:14px;max-width:calc(100% - 28px);z-index:9}
 .edit{text-align:center;font-size:13px}
 .edit a{color:var(--muted)}
+body.preview .bar,body.preview .side,body.preview .edit{display:none!important}
 #pdfbox{position:fixed;left:-30000px;top:0;width:1123px;pointer-events:none}
 #pdfbox .sheet{position:relative;width:1123px;height:794px;background:#fff;overflow:hidden}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -306,6 +307,15 @@ $('arcBtn').addEventListener('click', () => { const dl = $('arc'); if (dl.showMo
 $('arcX').addEventListener('click', () => $('arc').close());
 $('arc').addEventListener('click', e => { if (e.target === $('arc')) $('arc').close(); });
 async function load() {
+  if (/[?&]preview=1\b/.test(location.search)) {   // 제작기의 '열람 미리보기': 아직 올리지 않은 내용을 이 화면 그대로 보여 줌(서버를 읽지 않음)
+    let x = null; try { x = JSON.parse(localStorage.getItem('jubo-preview') || 'null'); } catch (e) { }
+    if (!x) { $('v').innerHTML = '<p class="msg">미리볼 내용이 없습니다.</p>'; return; }
+    document.body.classList.add('preview');
+    P = Object.assign({ order: [], help: {} }, x);
+    if (!P.bdShow) { P.birthdays = maskList(P.birthdays); P.newcomers = maskList(P.newcomers); }
+    render(P, []); wordPicture(P.date);
+    return;
+  }
   const cfg = window.CBSR_FIREBASE_CONFIG;
   if (!cfg || !window.firebase) throw new Error('offline');
   if (!firebase.apps.length) firebase.initializeApp(cfg);
