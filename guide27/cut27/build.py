@@ -3,6 +3,6 @@ import os,glob,re
 H=os.path.dirname(os.path.abspath(__file__)); T=os.path.join(H,'..','..','app','site_src','guide_cut.js')
 s=open(T,encoding='utf-8').read()
 a=s.index('/*DAYS*/'); b=s.index('/*END*/') if '/*END*/' in s else a+len('/*DAYS*/')
-body='\n'.join(open(f,encoding='utf-8').read().strip() for f in sorted(glob.glob(os.path.join(H,'d*.js'))))
+body='\n'.join(open(f,encoding='utf-8').read().strip() for f in sorted(glob.glob(os.path.join(H,'d[0-9][0-9].js'))))
 s=s[:a]+'/*DAYS*/\n'+body+'\n'+s[b:] if '/*END*/' in s else s[:a]+'/*DAYS*/\n'+body+'\n/*END*/'+s[b:]
 open(T,'w',encoding='utf-8').write(s); print('days',len(re.findall(r'^day\(',body,re.M)))
