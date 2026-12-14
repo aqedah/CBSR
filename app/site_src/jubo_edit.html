@@ -85,6 +85,9 @@ body[data-mode="special"] .only-regular,body[data-mode="regular"] .only-special{
 #prDlg::backdrop{background:rgba(40,30,25,.35)}
 #undoBar{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:12px;max-width:calc(100% - 24px);background:#2B2725;color:#fff;border-radius:14px;padding:10px 12px 10px 16px;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 #undoBar[hidden]{display:none}
+.askbox{margin:8px 0 0;padding:9px 11px;border:1px solid #e3c9a6;background:#fdf6ea;border-radius:10px;font-size:13.5px;line-height:1.5;display:flex;flex-direction:column;gap:7px}
+.askbox[hidden]{display:none}
+.askbox .askbtns{display:flex;gap:6px;flex-wrap:wrap}
 #undoBar .btn{background:#fff;color:#2B2725;border-color:#fff;font-weight:700;white-space:nowrap}
 #prDlg h2{margin:0 0 8px;font-size:18px}
 #prDlg p{margin:0 0 8px;font-size:14.5px;line-height:1.55}
@@ -274,6 +277,7 @@ body.nojubo .stage,body.nojubo .pvhead .tabs,body.nojubo .pvhead .hint{display:n
     <button type="button" data-mode="special" aria-pressed="false">헌신·절기예배<small>순서지, 잘라서 두 장</small></button>
   </div>
   <p class="help only-special" style="margin:6px 2px 0">순서지 양식에는 말씀 노트와 목장 나눔이 없습니다. 목장 나눔 질문을 넣으려면 "주일예배"를 고르세요.</p>
+  <p class="msg" id="modeMsg" hidden></p>
   <p class="sampleNote" id="sampleNote"><span class="only-regular">지금은 <b>12월 13일 주보를 넣어 둔 견본</b>입니다. 속지의 질문 네 개는 교사모임 자료(2-23과) 그대로이고, 요약은 그 자료를 쉬운 말로 줄인 예시입니다.</span><span class="only-special">헌신·절기예배 견본은 <b>5월 17일 교사헌신예배 순서</b>입니다.</span> 새 주보는 위의 "이번 주 내용 비우기"를 누르고 시작하세요.</p>
 
   <section class="step">
@@ -321,6 +325,8 @@ body.nojubo .stage,body.nojubo .pvhead .tabs,body.nojubo .pvhead .hint{display:n
     <div class="f"><label for="f-news">소식 <small>카톡이나 메모에서 복사해 그대로 붙여넣으세요</small></label><textarea id="f-news" rows="12" placeholder="1. 예배 후 2부 순서로 …&#10;&#10;2. …"></textarea></div>
     <p class="msg" id="newsMsg" hidden></p>
     <p class="msg" id="newsWarn" hidden></p>
+    <div class="askbox" id="newsSplit" hidden><span id="newsSplitMsg"></span><span class="askbtns"><button type="button" class="btn sm" id="newsSplitGo">아래 칸으로 옮기기</button><button type="button" class="btn sm" id="newsSplitNo">그대로 두기</button></span></div>
+    <div class="askbox" id="newsPubNote" hidden><span>열람 화면에는 아래에 따로 적어 둔 "열람 화면용 소식"이 나갑니다. 여기서 고친 것은 종이 주보에만 반영됩니다.</span><span class="askbtns"><button type="button" class="btn sm" id="newsPubSee">열람용 소식 보기</button><button type="button" class="btn sm" id="newsPubSame">같은 소식 쓰기</button></span></div>
     <div class="row2 stack">
       <div class="f"><label for="f-birthdays">생일자 <small>그 달 생일자가 명단에서 알아서 들어갑니다</small></label><textarea id="f-birthdays" rows="3" placeholder="12/8 박상우 형제"></textarea></div>
       <div class="f"><label for="f-newcomers">새신자 <small>있을 때만 · 한 줄에 한 명</small></label><textarea id="f-newcomers" rows="3"></textarea></div>
@@ -630,7 +636,7 @@ $('orderRows').addEventListener('input', e => {
 $('orderRows').addEventListener('click', e => {
   const b = e.target.closest('button[data-a]'); if (!b) return;
   const list = curOrder(), i = +b.closest('.orow').dataset.i, a = b.dataset.a;
-  if (a === 'del') { const back = keepUndo(), gone = list.splice(i, 1)[0]; offerUndo(back, `'${(gone && gone.l) || '빈 줄'}' 순서를 지웠습니다.`); }
+  if (a === 'del') { const gone = list.splice(i, 1)[0], sp = special(); offerUndo(`'${(gone && gone.l) || '빈 줄'}' 순서를 지웠습니다.`, '지운 순서 되살리기', () => { const L = sp ? S.sp.order : S.order; L.splice(Math.min(i, L.length), 0, gone); }); }
   if (a === 'up' && i > 0) list.splice(i - 1, 0, list.splice(i, 1)[0]);
   if (a === 'down' && i < list.length - 1) list.splice(i + 1, 0, list.splice(i, 1)[0]);
   drawOrderRows(); drawChips(); syncSermonFields(); changed();
@@ -688,7 +694,17 @@ $('f-lineGap').addEventListener('change', e => { S.lineGap = +e.target.value || 
 HELPS.forEach(k => $('f-h-' + k).addEventListener('input', e => { S.help[k] = e.target.value; changed(); }));
 Object.keys(SPTEXT).forEach(id => $('f-' + id).addEventListener('input', e => { S.sp[SPTEXT[id]] = e.target.value; changed(); }));
 $('f-spBg').addEventListener('change', e => { S.sp.bg = e.target.value; changed(); });
-document.querySelectorAll('#modeSeg button').forEach(b => b.addEventListener('click', () => { S.modeAuto = false; S.mode = b.dataset.mode; fillForm(); fitScale(); changed(); }));
+document.querySelectorAll('#modeSeg button').forEach(b => b.addEventListener('click', () => {
+  const was = S.mode; S.modeAuto = false; S.mode = b.dataset.mode;
+  let said = '';
+  if (was !== S.mode && S.mode === 'special') {   // 12-14: 양식만 바꿨는데 설교 제목·본문이 딴것으로 보이지 않게, 주일예배에 적은 것을 순서지로 가져감
+    const pr = rowFor(PREACH), rd = rowFor(READ), t = (S.title || '').trim(), ps = (S.passage || '').trim();
+    const differs = (r, v) => r && v && (r.m || '').trim() && (r.m || '').trim() !== v;
+    if (S.sp.sample || !(pr && (pr.m || '').trim()) && !(rd && (rd.m || '').trim())) { if (pr && t) pr.m = t; if (rd && ps) rd.m = ps; }
+    else if (differs(pr, t) || differs(rd, ps)) said = '순서지 양식에는 따로 적어 둔 설교 제목·본문이 있어 그것이 보입니다. 주일예배에 적은 것(' + [t, ps].filter(Boolean).join(' · ') + ')과 다르니 확인해 주세요.';
+  }
+  fillForm(); fitScale(); changed(); note('modeMsg', said, true);
+}));
 function qrNote() {
   const t = accountText(S.addr);
   note('qrNote', !S.qrOn ? '' : t ? 'QR에 담기는 글: ' + t + ' (휴대폰 카메라로 비추면 이 글이 뜨고, 복사할 수 있습니다)' : '위 칸에서 "헌금계좌 : 은행 계좌번호" 줄을 찾지 못해 QR을 넣지 않았습니다.', S.qrOn && !t);
@@ -700,10 +716,12 @@ function splitNews(text) {
   let cur = 'news';
   for (const line of lines) {
     const t = line.trim();
-    const m = /^(?:[♥♡*※▶\-·]\s*)?(생일자|생일|새신자|새가족)(?:\s*[:：]\s*|\s+|$)(.*)$/.exec(t);   // 제목 뒤는 쌍점·빈칸·줄 끝만("새가족을 …"은 제목이 아님)
-    if (m && m[2].length < 40 && (cur !== 'news' || !/^\d/.test(t))) {
+    const m = /^(?:[♥♡*※▶\-·]\s*)?(생일자|생일|새신자|새가족)(?:\s*[:：]\s*(.*)|\s*)$/.exec(t);   // 제목 뒤는 쌍점·빈칸·줄 끝만("새가족을 …"은 제목이 아님)
+    const m2 = m ? m[2] || '' : '';   // 제목 줄은 '새신자' 홀로 또는 '새신자: 이름'. "새가족 환영 모임은 …" 같은 문장은 제목이 아님
+    if (cur !== 'news' && t && (/[.?!。]$|니다$|세요$|해요$/.test(t) || /^\d+\s*[.)]\s/.test(t))) cur = 'news';   // 명단 아래에 문장이 나오면 다시 소식
+    if (m && m2.length < 40 && !/[.?!]$|니다$|세요$/.test(m2)) {
       cur = /생일/.test(m[1]) ? 'birthdays' : 'newcomers';
-      if (m[2]) out[cur].push(m[2]);
+      if (m2) out[cur].push(m2);
       continue;
     }
     if (cur === 'news') out.news.push(line); else if (t) out[cur].push(...t.split(/\s{3,}/).map(s => s.trim()).filter(Boolean));
@@ -711,23 +729,27 @@ function splitNews(text) {
   while (out.news.length && !out.news[out.news.length - 1].trim()) out.news.pop();
   return out;
 }
-$('f-news').addEventListener('paste', e => {
-  const text = (e.clipboardData || window.clipboardData).getData('text');
-  if (!text || !/(생일자|새신자|새가족)/.test(text)) return;
-  const el = e.target;
-  if (el.value.trim() && !(el.selectionStart === 0 && el.selectionEnd === el.value.length)) return; // 빈 칸이거나 전체를 바꿀 때만
-  const r = splitNews(text);
-  if (!r.birthdays.length && !r.newcomers.length) return;   // 명단 줄을 실제로 찾았을 때만 나눔("새가족을 환영합니다" 같은 문장은 그냥 소식)
-  e.preventDefault();
-  const back = keepUndo();
+/* 12-14: 붙여넣은 글은 그대로 두고, 명단 줄이 보이면 '옮길까요'만 물음(멋대로 옮기다 소식이 명단 칸으로 넘어간 일이 있었음) */
+function offerSplit() {
+  const box = $('newsSplit'), r = splitNews(S.news || '');
+  if (!r.birthdays.length && !r.newcomers.length) { box.hidden = true; return; }
+  const part = (label, arr) => arr.length ? `${label} 칸으로: ${arr.join(', ')}` : '';
+  $('newsSplitMsg').textContent = '소식 글에 명단으로 보이는 줄이 있습니다. ' + [part('생일자', r.birthdays), part('새신자', r.newcomers)].filter(Boolean).join(' / ') + '. 옮기면 그 칸에 있던 글은 이것으로 바뀝니다.';
+  box.hidden = false;
+}
+$('f-news').addEventListener('paste', () => setTimeout(() => { S.news = $('f-news').value; offerSplit(); }, 0));
+$('f-news').addEventListener('input', () => { if (!$('newsSplit').hidden) offerSplit(); });
+$('newsSplitNo').addEventListener('click', () => { $('newsSplit').hidden = true; });
+$('newsSplitGo').addEventListener('click', () => {
+  const r = splitNews(S.news || ''), keys = ['news'], said = [];
+  const before = { news: S.news, birthdays: S.birthdays, newcomers: S.newcomers };
   S.news = r.news.join('\n');
-  const said = [];
-  if (r.birthdays.length) { S.birthdays = r.birthdays.join('\n'); said.push('생일자 ' + r.birthdays.length + '명'); }   // 찾은 칸만 바꾸고 나머지 칸은 그대로
-  if (r.newcomers.length) { S.newcomers = r.newcomers.join('\n'); said.push('새신자 ' + r.newcomers.length + '명'); }
-  fillForm(); changed();
-  note('newsMsg', '붙여넣은 글에서 ' + said.join(', ') + '을 아래 칸으로 옮겨 담았습니다.');
-  offerUndo(back, '소식을 붙여넣으며 ' + said.join(', ') + ' 칸을 바꿨습니다.');
+  if (r.birthdays.length) { S.birthdays = r.birthdays.join('\n'); keys.push('birthdays'); said.push('생일자 ' + r.birthdays.length + '줄'); }
+  if (r.newcomers.length) { S.newcomers = r.newcomers.join('\n'); keys.push('newcomers'); said.push('새신자 ' + r.newcomers.length + '줄'); }
+  $('newsSplit').hidden = true; fillForm(); changed();
+  offerUndo(said.join(', ') + '을 아래 칸으로 옮겼습니다.', '옮기기 취소', () => { keys.forEach(k => { S[k] = before[k]; }); });
 });
+
 
 /* ───────── 생일 명단: 미리 넣어 두면 날짜에 맞춰 그 달 생일자가 자동으로 들어감 ─────────
    명단은 "월/일 이름 호칭" 한 줄에 한 명. 태어난 해는 버리고 월·일만 둠. 서버의 편집자 전용 칸(juboConf/common)에만 저장되고 열람 화면에는 나가지 않음 */
@@ -910,7 +932,8 @@ $('bdayApply').addEventListener('click', () => { autoBirthdays(true); changed();
    · 말머리를 붙인 글: 요약 / 질문 1~4 / 적용 1·2 / 나눔 1·2 / 본문: / 통독:
    wrapped=true 는 PDF처럼 줄이 중간에서 끊긴 글 (끊긴 줄을 다시 이어 붙임) */
 function parseShare(text, wrapped) {
-  const lines = text.replace(/\r/g, '').split('\n').map(l => l.trim());
+  const CIRC = '①②③④❶❷❸❹⑴⑵⑶⑷';   // ①, (1), 1) 도 1. 과 같은 번호로 읽음
+  const lines = text.replace(/\r/g, '').split('\n').map(l => l.trim().replace(/^[①②③④❶❷❸❹⑴⑵⑶⑷]\s*/, c => (CIRC.indexOf(c.trim()) % 4 + 1) + '. ').replace(/^[(（]([1-4])[)）]\s*/, '$1. '));
   const out = {}, NUM = ['q1', 'q2', 's1', 's2'];
   const qHead = lines.findIndex(l => /묵상을\s*위한\s*질문|질문과\s*적용/.test(l));
   const join = (a, b, key) => {
@@ -954,7 +977,10 @@ function applyShare(r, msgId, from) {
   if (!qs.length && !other.length && !r.key) { note(msgId, from === 'pdf' ? '이 파일에서 "묵상을 위한 질문과 적용"의 1~4번 질문을 찾지 못했습니다. 질문을 복사해 위 칸에 붙여넣어 주세요.' : '질문을 찾지 못했습니다. 교사모임 자료의 1~4번 질문을 번호째 붙여넣거나, 줄 앞에 요약 / 질문 1 같은 말머리를 붙여 주세요.', true); return false; }
   qs.concat(other).forEach(k => { S[k] = r[k]; });
   const said = [];
+  const left = ['q1', 'q2', 's1', 's2'].map((k, i) => (!r[k] && (S[k] || '').trim() ? i + 1 : 0)).filter(Boolean);
   if (qs.length) said.push('질문 ' + qs.length + '개를 그대로 넣었습니다.');
+  if (qs.length && left.length) said.push('질문 ' + left.join('·') + '번은 찾지 못해 예전 내용이 그대로 남아 있습니다. 꼭 확인해 주세요. 줄 앞에 1. 2. 3. 4. 번호를 붙이면 네 칸에 나뉩니다.');
+  applyShare.partial = !!(qs.length && left.length);
   if (r.passage) {
     const same = r.passage.replace(/\s/g, '') === (S.passage || '').replace(/\s/g, '');
     if (!S.passage || (from === 'paste' && !same)) { S.passage = r.passage; said.push('본문도 넣었습니다.'); }
@@ -964,11 +990,11 @@ function applyShare(r, msgId, from) {
     if (!S.summary.trim()) { S.summary = r.key.join(' '); said.push('요약 칸에는 자료의 "핵심"을 넣어 두었습니다. 청년들이 읽기 쉽게 다듬어 주세요.'); }
     else said.push('요약은 그대로 두었습니다.');
   }
-  fillForm(); changed(); note(msgId, said.join(' ') || '아래 칸에 나눠 담았습니다.');
+  fillForm(); changed(); note(msgId, said.join(' ') || '아래 칸에 나눠 담았습니다.', applyShare.partial);
   return true;
 }
 $('shareApply').addEventListener('click', () => {
-  if (applyShare(parseShare($('sharePaste').value, false), 'shareMsg', 'paste')) $('sharePaste').value = '';
+  if (applyShare(parseShare($('sharePaste').value, false), 'shareMsg', 'paste') && !applyShare.partial) $('sharePaste').value = '';   // 일부만 찾았으면 붙여넣은 글을 남겨 둠
 });
 
 /* 교사모임 자료 PDF에서 글자 읽기 */
@@ -1054,17 +1080,19 @@ $('spBgReset').addEventListener('click', () => { S.sp.bgImage = ''; $('f-spBgIma
 
 /* 되돌리기: 내용을 크게 바꾸는 일(비우기, 견본 넣기, 순서 줄 지우기, 붙여넣어 나눠 담기) 바로 앞 모습을 잠깐 들고 있다가 돌려놓음 */
 const keepUndo = () => ({ date: S.date, S: clone(S) });
-let undoT = 0;
-function offerUndo(back, msg) {
-  const bar = $('undoBar'); clearTimeout(undoT);
-  $('undoMsg').textContent = msg; bar.hidden = false;
+let undoT = 0, undoWhole = false;
+/* restore: 그 일로 바뀐 것만 돌려놓는 함수(뒤에 고친 다른 칸은 그대로). 주보 전체를 돌려놓는 일(비우기·견본)은 whole=true → 그 뒤에 다른 것을 고치면 단추를 거둠 */
+function offerUndo(msg, label, restore, whole) {
+  const bar = $('undoBar'), date = S.date; clearTimeout(undoT);
+  $('undoMsg').textContent = msg; $('undoGo').textContent = label; bar.hidden = false; undoWhole = false;
+  setTimeout(() => { undoWhole = !!whole; }, 300);
   $('undoGo').onclick = () => {
-    bar.hidden = true;
-    if (back.date !== S.date) return;   // 그 사이 다른 날짜를 열었으면 덮지 않음
-    S = back.S; fillForm(); fillPub(); changed();
+    bar.hidden = true; undoWhole = false;
+    if (date !== S.date) return;   // 그 사이 다른 날짜를 열었으면 건드리지 않음
+    restore(); fillForm(); fillPub(); changed();
     note('printMsg', '되돌렸습니다.');
   };
-  undoT = setTimeout(() => { bar.hidden = true; }, 40000);
+  undoT = setTimeout(() => { bar.hidden = true; undoWhole = false; }, 40000);
 }
 const dayWord = () => { const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(S.date || ''); return m ? `${+m[1]}월 ${+m[2]}일` : '이 주보'; };
 /* 비우기 · 견본 */
@@ -1091,20 +1119,20 @@ confirmBtn($('clearWeek'), clearLabel, () => {
     S.sp.sample = false;
   } else { S.order.forEach(r => { if (PRAY.test(r.l)) r.r = ''; }); S.sample = false; }
   S.bdayAutoText = ''; fillForm(); fillPub(); autoBirthdays(); changed();
-  offerUndo(back, dayWord() + ' 내용을 비웠습니다.');   // 서버 판: 날짜는 그대로(다른 날짜 주보를 덮지 않게). 새 날짜는 위의 '새 주보'로
+  offerUndo(dayWord() + ' 내용을 비웠습니다.', '비우기 취소', () => { S = back.S; }, true);   // 서버 판: 날짜는 그대로(다른 날짜 주보를 덮지 않게). 새 날짜는 위의 '새 주보'로
 });
 confirmBtn($('rosterClear'), '명단 비우기', () => { S.roster = ''; $('f-roster').value = ''; rosterCount(); note('rosterMsg', '생일 명단을 비웠습니다. 생일자 칸의 글은 그대로입니다.'); autoBirthdays(); changed(); });
 confirmBtn($('loadSample'), '견본 다시 넣기', () => {
   const back = keepUndo();
   const keep = { date: S.date, mode: S.mode, logo: S.logo, logoText: S.logoText, roster: S.roster, bdayAuto: S.bdayAuto, pub: S.pub, coverLeft: S.coverLeft, qrOn: S.qrOn, help: S.help, motto: S.motto, motto2: S.motto2, place: S.place, addr: S.addr, prayNames: S.prayNames, preachNames: S.preachNames };
   S = Object.assign(withSample(), keep); S.date = S.date || comingSunday(); fillForm(); fillPub(); autoBirthdays(); changed();
-  offerUndo(back, '견본 내용으로 바꿨습니다.');
+  offerUndo('견본 내용으로 바꿨습니다.', '견본 넣기 취소', () => { S = back.S; }, true);
 });
 
 /* ── 미리보기 ── */
 const sheet1 = $('sheet1'), sheet2 = $('sheet2');
 let timer = 0;
-function changed() { save(); clearTimeout(timer); timer = setTimeout(draw, 90); }
+function changed() { if (undoWhole) { $('undoBar').hidden = true; undoWhole = false; } save(); clearTimeout(timer); timer = setTimeout(draw, 90); }
 function draw() {
   const logo = S.logo || LOGO;
   const a = drawOuter(sheet1, S, logo), b = drawInner(sheet2, S);
@@ -1138,13 +1166,20 @@ async function makePdf() {
 /* 12-14 목사님: 태블릿 인쇄 화면이 세로 종이로 뜸. 웹 화면에서는 그 화면의 종이 방향을 바꿀 수 없어서(용지 방향 지정을 무시함),
    누르기 전에 '방향을 가로로' 고르라고 알려 주고, 처음부터 가로로 된 PDF로 받는 길도 함께 둠 */
 const TOUCH_PRINT = /Android|iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 0 && !/Windows/.test(navigator.userAgent)) || (window.matchMedia && matchMedia('(pointer:coarse)').matches);
+const missing = () => { const m = []; if (special()) { if (!(S.sp.title || '').trim()) m.push('예배 이름'); } else { if (!(S.title || '').trim()) m.push('설교 제목'); if (!(S.passage || '').trim()) m.push('본문'); } return m; };
+let okBlank = 0;   // 빈 칸이 있으면 한 번 알리고, 8초 안에 다시 누르면 그대로 진행
+function blankStop(what) {
+  const m = missing(); if (!m.length || Date.now() - okBlank < 8000) { okBlank = 0; return false; }
+  okBlank = Date.now(); note('printMsg', '아직 빈 칸: ' + m.join(', ') + '. 그대로 ' + what + ' 한 번 더 누르세요.', true); return true;
+}
 const doPrint = () => { clearTimeout(timer); draw(); window.print(); };
 if (TOUCH_PRINT) $('printHow').textContent = '휴대폰·태블릿에서는 인쇄 화면이 세로 종이로 뜹니다. 인쇄 화면에서 방향을 "가로"로 바꾸면 종이에 꽉 차게 나옵니다. 양면 인쇄와 "짧은 쪽으로 넘김"을 고르면, 반으로 접어 4면 주보가 됩니다. 점선은 접는 자리이고 인쇄되지 않습니다.';
-$('printBtn').addEventListener('click', () => { if (!TOUCH_PRINT) return doPrint(); const d = $('prDlg'); if (d.showModal) d.showModal(); else doPrint(); });
+$('printBtn').addEventListener('click', () => { if (blankStop('인쇄하려면')) return; if (!TOUCH_PRINT) return doPrint(); const d = $('prDlg'); if (d.showModal) d.showModal(); else doPrint(); });
 $('prGo').addEventListener('click', () => { $('prDlg').close(); setTimeout(doPrint, 60); });
 $('prPdf').addEventListener('click', () => { $('prDlg').close(); $('pdfBtn').click(); });
 $('prX').addEventListener('click', () => $('prDlg').close());
 $('pdfBtn').addEventListener('click', async () => {
+  if (blankStop('받으려면')) return;
   const btn = $('pdfBtn'), label = btn.textContent;
   clearTimeout(timer); draw();
   btn.disabled = true; btn.textContent = 'PDF 만드는 중…'; note('printMsg', '');
@@ -1656,12 +1691,15 @@ function fillPub() {
   updatePrev();
 }
 function updatePrev() {
+  $('newsPubNote').hidden = !((S.newsPub || '').trim() && ((S.pub || {}).news || 'hide') !== 'hide');
   const pol = (S.pub || {}).news || 'hide', N = publicNews(S);
   $('newsPubBox').hidden = pol === 'hide';
   $('pubPrev').textContent = pol === 'hide' ? '(소식과 새신자는 열람 화면에 나오지 않습니다)' : [N.news, N.newcomers ? '새신자\n' + N.newcomers : ''].filter(x => (x || '').trim()).join('\n\n') || '(소식이 비어 있습니다)';
 }
 document.querySelectorAll('input[name=pubNews]').forEach(r => r.addEventListener('change', () => { S.pub.news = r.value; updatePrev(); changed(); }));
 document.querySelectorAll('input[name=pubAcc]').forEach(r => r.addEventListener('change', () => { S.pub.account = r.value; changed(); }));
+$('newsPubSee').addEventListener('click', () => { const el = $('f-newsPub'); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.focus({ preventScroll: true }); });
+$('newsPubSame').addEventListener('click', () => { const before = S.newsPub; S.newsPub = ''; $('f-newsPub').value = ''; updatePrev(); changed(); offerUndo('열람 화면에도 같은 소식이 나가게 했습니다.', '취소', () => { S.newsPub = before; }); });
 $('f-newsPub').addEventListener('input', e => { S.newsPub = e.target.value; updatePrev(); changed(); });
 fillPub();
 CLOUD.start();
