@@ -28,9 +28,11 @@ body{background:var(--bg);color:var(--ink);font:16px/1.6 var(--f);-webkit-text-s
 a{color:var(--acc)}
 button,select{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 14px 8px;background:rgba(246,241,236,.94);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 14px 8px;background:rgba(246,241,236,.94);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .bar .back{flex:none;text-decoration:none;color:var(--muted);font-weight:600;font-size:14.5px;padding:6px 4px;min-height:40px;display:flex;align-items:center}
-.bar h1{flex:1;margin:0;font-size:16.5px;font-weight:700;text-align:center;letter-spacing:-.01em}
+.bar .rt{display:flex;gap:6px;align-items:center}
+@media (max-width:460px){.bar .wide{display:none}.bar .pdf,.bar .arcb{padding:6px 11px}}
+.bar h1{position:absolute;left:50%;transform:translateX(-50%);pointer-events:none;margin:0;white-space:nowrap;font-size:16.5px;font-weight:700;text-align:center;letter-spacing:-.01em}
 .bar .pdf{flex:none;border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:999px;padding:6px 14px;font-weight:700;font-size:14px;min-height:38px;cursor:pointer}
 .bar .pdf:disabled{opacity:.6}
 .bar .arcb{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font-weight:600;font-size:13.5px;min-height:38px;cursor:pointer}
@@ -117,8 +119,8 @@ button,select{font:inherit;color:inherit}
 <header class="bar">
   <a class="back" href="./">‹ CBSR</a>
   <h1>청년부 주보</h1>
-  <button type="button" class="arcb" id="arcBtn">역대 주보</button>
-  <button type="button" class="pdf" id="pdfBtn" disabled>PDF</button>
+  <div class="rt"><button type="button" class="arcb" id="arcBtn" aria-label="역대 주보">역대<span class="wide"> 주보</span></button>
+  <button type="button" class="pdf" id="pdfBtn" disabled>PDF</button></div>
 </header>
 <main class="wrap" id="v"><p class="msg">주보를 불러오는 중…</p></main>
 <div id="pdfbox" aria-hidden="true"><div class="sheet" id="sheet1"></div><div class="sheet" id="sheet2"></div></div>
