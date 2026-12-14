@@ -33,7 +33,7 @@ button,select{font:inherit;color:inherit}
 .bar .rt,.bar .lt{display:flex;gap:6px;align-items:center}
 .bar .today{flex:none;display:flex;align-items:center;min-height:38px;padding:6px 13px;border-radius:999px;background:#2f6b4f;border:1px solid #2f6b4f;color:#fff;font-weight:700;font-size:13.5px;text-decoration:none}
 .bar .today[hidden]{display:none}
-@media (max-width:460px){.bar .wide{display:none}.bar .pdf,.bar .arcb{padding:6px 11px}}
+@media (max-width:460px){.bar .wide{display:none}.bar .pdf,.bar .arcb{padding:6px 11px}.bar .today{padding:6px 9px;font-size:13px}.bar .lt{gap:2px}}
 .bar h1{position:absolute;left:50%;transform:translateX(-50%);pointer-events:none;margin:0;white-space:nowrap;font-size:16.5px;font-weight:700;text-align:center;letter-spacing:-.01em}
 .bar .pdf{flex:none;border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:999px;padding:6px 14px;font-weight:700;font-size:14px;min-height:38px;cursor:pointer}
 .bar .pdf:disabled{opacity:.6}
@@ -128,7 +128,7 @@ button,select{font:inherit;color:inherit}
 </head>
 <body>
 <header class="bar">
-  <div class="lt"><a class="back" href="./">‹ CBSR</a><a class="today" id="todayBtn" href="jubo.html">오늘</a></div>
+  <div class="lt"><a class="back" href="./">‹ CBSR</a><a class="today" id="todayBtn" href="jubo.html">이번 주</a></div>
   <h1>청년부 주보</h1>
   <div class="rt"><button type="button" class="arcb" id="arcBtn" aria-label="역대 주보">역대<span class="wide"> 주보</span></button>
   <button type="button" class="pdf" id="pdfBtn" disabled>PDF</button></div>
@@ -241,7 +241,7 @@ const passOf = x => x.mode === 'special' ? (((x.sp || {}).order || []).find(r =>
 /* 12-14 목사님: 이전·다음 주보로 넘기기 */
 const addDays = (d, n) => { const t = new Date(Date.parse(d + 'T12:00:00') + n * 86400000); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); };
 function lastSunday() { const t = new Date(); t.setDate(t.getDate() - t.getDay()); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); }
-/* 12-14 목사님: 양옆 화살표는 모든 주일을 한 주씩 넘김(주보가 없는 주일도, 앞으로 올 주일도). 머리 줄 "오늘"로 돌아옴 */
+/* 12-14 목사님: 양옆 화살표는 모든 주일을 한 주씩 넘김(주보가 없는 주일도, 앞으로 올 주일도). 머리 줄 "이번 주"로 돌아옴 */
 function steps(d) { return { pv: addDays(d, -7), nx: addDays(d, 7) }; }
 function dateNav(d) { return `<div class="dnav"><p class="date">${esc(longDate(d))}</p></div>`; }
 /* 12-14 목사님: 화면 양옆 가운데에 떠 있는 화살표로 넘김(휴대폰은 옆으로 밀어도 넘어감) */
