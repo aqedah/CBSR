@@ -423,7 +423,7 @@ const BASE = {
   roster: '', bdayAuto: true, bdayRange: 'past', bdayAutoText: '',   // 생일 명단(한 줄에 한 명 "월/일 이름 호칭"), 그 주 생일자 자동 넣기
   openOn: true, prayOn: true,
   help: Object.assign({}, HELP),
-  pub: { news: 'hide', account: 'hide' }, newsPub: '',   // 열람 화면에 보일 것(소식 속 이름·헌금계좌는 목사님이 정할 때까지 숨김)
+  pub: { news: 'mask', account: 'show', v: 2 }, newsPub: '',   // 열람 화면에 보일 것. 12-14 목사님: 소식 속 이름은 가리고(박○○ 형제), 헌금계좌는 보임
   sample: false, v: 5
 };
 const OLD_HELP_SHARE = '먼저 한 줄씩 적은 뒤, 한 사람 2분 안에 나눕니다.';
@@ -488,6 +488,7 @@ function normalize(saved) {
   } catch (e) { }
   if (!S.pub || typeof S.pub !== 'object') S.pub = {};
   S.pub = Object.assign({ news: 'hide', account: 'hide' }, S.pub);
+  if (!(S.pub.v >= 2)) S.pub = { news: 'mask', account: 'show', v: 2 };   // 처음 설정(모두 숨김)으로 저장된 것은 목사님이 정한 설정으로 한 번 바꿈
   return S;
 }
 function save() { if (window.CLOUD) CLOUD.dirty(); }   // 서버에 날짜별로 저장(아래 CLOUD). 고친 뒤 잠시 멈추면 올라감
