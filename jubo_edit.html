@@ -520,6 +520,7 @@ function normalize(saved) {
     if (!(saved.v >= 4)) {   // 4판: 목장 나눔의 시간 안내를 없앰 (안내 글의 "2분 안에"도, 손대지 않았을 때만)
       delete S.times; delete S.showTimes;
       if (S.help.share === OLD_HELP_SHARE) S.help.share = HELP.share;
+      if (S.help.pray === OLD_HELP_PRAY) S.help.pray = HELP.pray;
     }
     if (!(saved.v >= 5) && saved.logo) S.logoText = '';   // 5판: 직접 올린 로고 그림을 쓰던 경우엔 이름 글자를 덧붙이지 않음
     S.v = 5;
