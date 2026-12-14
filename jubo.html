@@ -16,7 +16,7 @@
 <meta property="og:url" content="https://aqedah.github.io/CBSR/jubo.html">
 <meta name="twitter:card" content="summary_large_image">
 <style>
-/* 청년부 주보 열람 화면 (2026-12-14). 휴대폰에서 세로 한 줄로 읽고, 종이 주보는 PDF로 내려받음.
+/* 청년부 주보 열람 화면 (2026-12-14). 휴대폰에서 세로 한 줄로 읽고, 종이 주보는 '이미지로 보기'에서 그림으로 보고 PDF로 내려받음.
    내용은 편집 화면(jubo_edit.html)에서 "열람 화면에 올리기"를 누른 것만 서버(jubo/{날짜})에서 읽음.
    생일 명단은 여기 오지 않고, 그 주 생일자만 옴. 소식 속 이름·헌금계좌는 편집 화면의 설정대로 걸러져 옴 */
 :root{color-scheme:light;--bg:#F6F1EC;--card:#fff;--ink:#2B2725;--muted:#6F6560;--line:#E6DDD6;--rose:#8c6f66;--b1:#a99995;--b2:#d1b4a4;--acc:#C24E1B;--soft:#FBEEE6;
@@ -36,8 +36,23 @@ button,select{font:inherit;color:inherit}
 @media (max-width:460px){.bar .wide{display:none}.bar .pdf,.bar .arcb{padding:6px 11px}.bar .today{padding:6px 10px;font-size:13px}.bar .rt{gap:4px}}
 .bar h1{position:absolute;left:50%;transform:translateX(-50%);pointer-events:none;margin:0;white-space:nowrap;font-size:16.5px;font-weight:700;text-align:center;letter-spacing:-.01em}
 @media (max-width:460px){.bar h1{position:static;transform:none;flex:1;text-align:left;margin-left:2px;pointer-events:auto}}
+@media (max-width:380px){.bar{padding-left:8px;padding-right:8px;gap:4px}.bar h1{font-size:15px;margin-left:0}.bar .back{font-size:13.5px}.bar .pdf,.bar .arcb,.bar .today{padding:6px 8px;font-size:12.5px}.bar .rt{gap:3px}}
 .bar .pdf{flex:none;border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:999px;padding:6px 14px;font-weight:700;font-size:14px;min-height:38px;cursor:pointer}
-.bar .pdf:disabled{opacity:.6}
+.bar .pdf:disabled{opacity:.45;cursor:default}
+#imgv{border:0;padding:0;border-radius:18px;width:min(1000px,96vw);max-height:92vh;background:var(--card);color:var(--ink);box-shadow:0 10px 40px rgba(0,0,0,.25)}
+#imgv::backdrop{background:rgba(30,20,15,.5)}
+#imgv .arcin{max-height:92vh}
+#imgList{overflow:auto;padding:12px;background:#e9e2db;flex:1;min-height:120px}
+#imgList figure{margin:0 0 12px}
+#imgList figure:last-child{margin-bottom:0}
+#imgList figcaption{font-size:12.5px;color:var(--muted);margin:0 0 5px 2px;font-weight:600}
+#imgList .pg{overflow:auto;border-radius:6px;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.18)}
+#imgList img{display:block;width:100%;height:auto;cursor:zoom-in}
+#imgList .pg.zoom img{width:1123px;max-width:none;cursor:zoom-out}
+.imgbot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.imgbot p{margin:0;font-size:12.5px;color:var(--muted);line-height:1.45}
+.imgbot button{flex:none;border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:999px;padding:8px 16px;font:inherit;font-weight:700;font-size:14px;min-height:42px;cursor:pointer}
+.imgbot button:disabled{opacity:.5}
 .bar .arcb{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font-weight:600;font-size:13.5px;min-height:38px;cursor:pointer}
 #arc{border:0;padding:0;border-radius:18px;width:min(520px,94vw);max-height:84vh;background:var(--card);color:var(--ink);box-shadow:0 10px 40px rgba(0,0,0,.25)}
 #arc::backdrop{background:rgba(30,20,15,.35)}
@@ -132,12 +147,13 @@ button,select{font:inherit;color:inherit}
   <a class="back" href="./">‹ CBSR</a>
   <h1>청년부 주보</h1>
   <div class="rt"><a class="today" id="todayBtn" href="jubo.html">이번 주</a><button type="button" class="arcb" id="arcBtn" aria-label="역대 주보">역대<span class="wide"> 주보</span></button>
-  <button type="button" class="pdf" id="pdfBtn" disabled>PDF</button></div>
+  <button type="button" class="pdf" id="imgBtn" aria-label="이미지로 보기" disabled>이미지<span class="wide">로 보기</span></button></div>
 </header>
 <main class="wrap" id="v"><p class="msg">주보를 불러오는 중…</p></main>
 <div id="pdfbox" aria-hidden="true"><div class="sheet" id="sheet1"></div><div class="sheet" id="sheet2"></div></div>
 <p class="toast" id="toast" role="status" hidden></p>
 <a class="side prev" id="sidePrev" rel="prev" hidden></a><a class="side next" id="sideNext" rel="next" hidden></a>
+<dialog id="imgv" aria-labelledby="imgH"><div class="arcin"><div class="arctop"><h2 id="imgH">종이 주보</h2><button type="button" id="imgX" aria-label="닫기">닫기</button></div><div id="imgList"><p class="msg">주보 그림을 만드는 중…</p></div><div class="imgbot"><p id="imgTip">그림을 누르면 크게 보입니다.</p><button type="button" id="pdfBtn" disabled>PDF로 내려받기</button></div></div></dialog>
 <dialog id="arc" aria-labelledby="arcH"><div class="arcin"><div class="arctop"><h2 id="arcH">역대 주보</h2><button type="button" id="arcX" aria-label="닫기">닫기</button></div><div id="arcList"><p class="msg">불러오는 중…</p></div></div></dialog>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -259,12 +275,12 @@ function setSides(d) {
   });
 }
 document.addEventListener('keydown', e => {   // 키보드 ← →
-  if ($('arc').open || e.altKey || e.ctrlKey || e.metaKey || /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) return;
+  if ($('arc').open || $('imgv').open || e.altKey || e.ctrlKey || e.metaKey || /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) return;
   const to = e.key === 'ArrowLeft' ? SIDE.pv : e.key === 'ArrowRight' ? SIDE.nx : ''; if (to) location.search = '?d=' + to;
 });
 (() => {   // 옆으로 밀기
   let x0 = null, y0 = 0;
-  document.addEventListener('touchstart', e => { if (e.touches.length !== 1 || $('arc').open) { x0 = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  document.addEventListener('touchstart', e => { if (e.touches.length !== 1 || $('arc').open || $('imgv').open) { x0 = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
   document.addEventListener('touchend', e => {
     if (x0 == null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
     if (Math.abs(dx) < 80 || Math.abs(dy) > Math.abs(dx) * 0.5) return;
@@ -309,23 +325,58 @@ async function load() {
   P = Object.assign({ order: [], help: {} }, hit.x, { date: hit.id });
   if (!P.bdShow) P.birthdays = maskNames(P.birthdays);   // 12-14 목사님: 생일자 이름은 가림. 가리기 전에 올린 주보도 여기서 가림
   render(P, []);
-  $('pdfBtn').disabled = false;
+  $('imgBtn').disabled = false;
   fillNav(P.date);
   wordPicture(P.date);
 }
-$('pdfBtn').addEventListener('click', async () => {
-  if (!P) return;
-  const btn = $('pdfBtn'); btn.disabled = true; btn.textContent = '만드는 중…'; toast('종이 주보 PDF를 만드는 중입니다. 처음에는 글꼴을 받느라 조금 걸립니다.', 0);
+/* 12-14 목사님: 'PDF' 단추 대신 '이미지로 보기'. 종이 주보 그림을 먼저 보여 주고, 그 아래에서 PDF로 내려받음 */
+let SHEETS = null, IMGS = null;   // 그려 둔 종이와 그림 주소(한 번 만들면 다시 안 만듦)
+function drawSheets() {
+  if (SHEETS) return SHEETS;
+  const s1 = $('sheet1'), s2 = $('sheet2'), logo = P.logo || JUBO_LOGO;
+  drawOuter(s1, P, logo);
+  drawInner(s2, P);
+  return SHEETS = [s1, s2];
+}
+async function showImages() {
+  const box = $('imgList');
+  if (IMGS) return;
+  box.innerHTML = '<p class="msg">주보 그림을 만드는 중…<br>처음에는 글꼴을 받느라 조금 걸립니다.</p>';
+  $('pdfBtn').disabled = true;
   try {
     await juboFonts();
-    const s1 = $('sheet1'), s2 = $('sheet2'), logo = P.logo || JUBO_LOGO;
-    drawOuter(s1, P, logo);
-    if (P.mode !== 'special') drawInner(s2, P);
-    juboDownload(await juboPdf(P.mode === 'special' ? [s1] : [s1, s2]), juboFileName(P.date, 'pdf'));
-    toast(P.mode === 'special' ? 'PDF를 내려받았습니다.' : 'PDF를 내려받았습니다. 인쇄할 때는 양면, 짧은 쪽 넘김으로 맞춰 주세요.');
+    const sheets = drawSheets(), names = P.mode === 'special' ? ['앞면', '뒷면'] : ['겉지', '속지'];
+    const urls = [];
+    for (const sh of sheets) urls.push(URL.createObjectURL(await juboPng(sh)));
+    IMGS = urls;
+    box.innerHTML = urls.map((u, i) => `<figure>${names[i] ? `<figcaption>${names[i]}</figcaption>` : ''}<div class="pg"><img src="${u}" alt="${md(P.date)} 청년부 주보 ${names[i]}" width="2246" height="1588"></div></figure>`).join('');
+    $('pdfBtn').disabled = false;
   } catch (e) {
-    console.warn(e); toast('PDF를 만들지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.');
-  } finally { btn.disabled = false; btn.textContent = 'PDF'; }
+    console.warn(e); box.innerHTML = '<p class="msg">주보 그림을 만들지 못했습니다.<br>인터넷 연결을 확인하고 다시 열어 주세요.</p>';
+  }
+}
+$('imgBtn').addEventListener('click', () => {
+  if (!P) return;
+  const dl = $('imgv'); if (dl.showModal) dl.showModal(); else dl.setAttribute('open', '');
+  showImages();
+});
+$('imgX').addEventListener('click', () => $('imgv').close());
+$('imgv').addEventListener('click', e => { if (e.target === $('imgv')) $('imgv').close(); });
+$('imgList').addEventListener('click', e => {   // 그림을 누르면 크게(옆으로 밀어 봄), 다시 누르면 원래대로
+  const pg = e.target.closest('.pg'); if (!pg) return;
+  const r = pg.getBoundingClientRect(), fx = (e.clientX - r.left + pg.scrollLeft) / pg.scrollWidth;
+  pg.classList.toggle('zoom');
+  if (pg.classList.contains('zoom')) pg.scrollLeft = Math.max(0, fx * pg.scrollWidth - r.width / 2);
+});
+$('pdfBtn').addEventListener('click', async () => {
+  if (!P) return;
+  const btn = $('pdfBtn'), tip = $('imgTip'); btn.disabled = true; btn.textContent = 'PDF 만드는 중…';
+  try {
+    juboDownload(await juboPdf(drawSheets()), juboFileName(P.date, 'pdf'));
+    tip.textContent = P.mode === 'special' ? 'PDF를 내려받았습니다. 양면(짧은 쪽 넘김)으로 인쇄해 가운데를 자르면 순서지 두 장이 됩니다.' : 'PDF를 내려받았습니다. 인쇄할 때는 양면, 짧은 쪽 넘김으로 맞춰 주세요.';
+  } catch (e) {
+    console.warn(e); tip.textContent = 'PDF를 만들지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.';
+  } finally { btn.disabled = false; btn.textContent = 'PDF로 내려받기'; }
 });
 load().catch(e => { console.warn(e); $('v').innerHTML = '<p class="msg">주보를 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 열어 주세요.</p>'; });
 </script>

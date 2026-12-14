@@ -2470,12 +2470,14 @@ ${newsBox(S)}
 </div>`;
 }
 function outerSheet(S, logo) {
-  return S.swap ? orderPanel(S, 0) + coverPanel(S, 562, logo) : coverPanel(S, 0, logo) + orderPanel(S, 562);
+  // 12-14 목사님: 반으로 접으면 오른쪽 면이 앞장이므로 표지(로고)는 오른쪽이 기본. 예전의 swap 값은 보지 않음
+  return S.coverLeft ? coverPanel(S, 0, logo) + orderPanel(S, 562) : orderPanel(S, 0) + coverPanel(S, 562, logo);
 }
 
-/* ── 헌신·절기예배 한 면: 왼쪽 예배 순서, 오른쪽 표지와 소식 ── */
+/* ── 헌신·절기예배 순서지: 표지와 소식 한 면, 예배 순서 한 면 (A5 두 면).
+   12-14 목사님: A4 앞면에 표지 둘, 뒷면에 순서 둘을 나란히 찍어 양면 인쇄한 뒤 가운데를 자르면 순서지 두 장 ── */
 const TINTS = { apricot: '#f4e3d6', sky: '#deebf3', green: '#e2edd8', autumn: '#f6e3bd', gray: '#e9e6e2' };
-function specialSheet(S, logo) {
+function specialPanels(S, logo) {
   FAM = FAM_OUT;
   const sp = S.sp || {}, rows = (sp.order || []).filter(r => (r.l || r.m || r.r));
   const mid = r => r.m || '';
@@ -2501,7 +2503,7 @@ function specialSheet(S, logo) {
     ? `<img alt="" src="${sp.bgImage}" style="${box};object-fit:cover;border-radius:${p(8)}">`
     : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${BW} ${BH}" aria-hidden="true" style="${box};display:block"><rect width="${BW}" height="${BH}" rx="8" fill="${TINTS[sp.bg] || TINTS.apricot}"></rect></svg>`;
   const tb = spreadBox(sp.title || '', 470, 46, 0.02);
-  const left = `<div style="position:absolute;left:0;top:0;width:561px;height:794px;color:${INK}">
+  const left = `<div style="position:absolute;left:@X@px;top:0;width:561px;height:794px;color:${INK}">
 ${bg}
 <h1 style="position:absolute;left:0;width:561px;top:${p(18)};margin:0;text-align:center;${f(W, (+tb.fs).toFixed(1), 1.2)};color:#3a3a3a;white-space:nowrap">${esc(sp.title)}</h1>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 126.5 150.5" aria-hidden="true" style="position:absolute;left:${p(10.9)};top:${p(48.2)};width:${p(126.5)};height:${p(150.5)};display:block"><rect width="126.5" height="150.5" rx="9" fill="#ffffff"></rect></svg>
@@ -2511,14 +2513,15 @@ ${body}
 </div>
 </div>`;
   const hasQr = S.qrOn && accountText(S.addr);
-  const right = `<div style="position:absolute;left:562px;top:0;width:561px;height:794px;color:${INK}">
+  const right = `<div style="position:absolute;left:@X@px;top:0;width:561px;height:794px;color:${INK}">
 ${dateTag(S, 9.6, 8.6)}
 ${logoBlock(S, logo, 74, 7.5, 35, 14)}
 <div style="position:absolute;left:${p(12)};width:${p(124)};top:${p(hasQr ? 51.5 : 58)};text-align:center;${f(W, 17, 1.3)}">${esc(S.place)}</div>
 ${addrBlock(S, 74, hasQr ? 59.5 : 70, 14.4, 21.5, 57)}
 ${newsBox(S)}
 </div>`;
-  return left + right;
+  const twice = h => h.replace('@X@', '0') + h.replace('@X@', '562');
+  return { cover: twice(right), order: twice(left) };
 }
 
 /* ── 속지 공통 조각 ──
@@ -2602,10 +2605,10 @@ ${S.reading ? `<div style="flex:none;margin-top:8px;border-top:1px solid ${RULE}
 /* ── 종이에 넣고, 넘치면 줄이고 남으면 줄을 더하기 ── */
 function over(el) { return el && el.scrollHeight > el.clientHeight + 1; }
 function drawOuter(sheet, S, logo) {
-  sheet.innerHTML = S.mode === 'special' ? specialSheet(S, logo) : outerSheet(S, logo);
-  const news = sheet.querySelector('[data-fit="news"]'), foot = sheet.querySelector('[data-fit="newsfoot"]');
+  sheet.innerHTML = S.mode === 'special' ? specialPanels(S, logo).cover : outerSheet(S, logo);
+  const all = q => [...sheet.querySelectorAll(q)], newsAll = all('[data-fit="news"]'), footAll = all('[data-fit="newsfoot"]'), news = newsAll[0];   // 순서지는 같은 면이 둘이라 둘 다 맞춤
   let size = 12.3, lh = 1.29, small = false, cut = false;
-  const set = () => { news.style.fontSize = size + 'px'; news.style.lineHeight = lh; if (foot) foot.style.fontSize = Math.min(size, 13) + 'px'; };
+  const set = () => { newsAll.forEach(n => { n.style.fontSize = size + 'px'; n.style.lineHeight = lh; }); footAll.forEach(f => { f.style.fontSize = Math.min(size, 13) + 'px'; }); };
   if (!over(news)) {            // 칸이 남으면: 글자를 14px까지, 줄 사이를 1.4까지 키워 채움
     while (size < 14) { const was = size; size = +(size + 0.3).toFixed(1); set(); if (over(news)) { size = was; set(); break; } }
     while (lh < 1.4) { const was = lh; lh = +(lh + 0.03).toFixed(2); set(); if (over(news)) { lh = was; set(); break; } }
@@ -2617,6 +2620,11 @@ function drawOuter(sheet, S, logo) {
   return { newsSize: size, small, cut, orderCut: !!card && over(card), orderTiny: !!card && +card.dataset.unit < 18 };
 }
 function drawInner(sheet, S) {
+  if (S.mode === 'special') {   // 순서지 뒷면: 예배 순서 둘
+    sheet.innerHTML = specialPanels(S, '').order;
+    const card = sheet.querySelector('[data-fit="sporder"]');
+    return { cut: false, scale: 1, orderCut: !!card && over(card), orderTiny: !!card && +card.dataset.unit < 18 };
+  }
   // 왼쪽: 남는 높이만큼 줄 긋기
   sheet.innerHTML = notePanel(S, 0);
   const area = sheet.querySelector('[data-fit="notelines"]');
