@@ -1053,7 +1053,6 @@ const DAY={
 if(window.CUT27X){ try{ Object.assign(DAY, window.CUT27X({M,L,L2,S,F,man,ark,waves,ground,rain,cloud,beast,dove,altar,bow,rays,hill,well,jar,tent,bush,tree,horse,chariot,wall,wheat,scale,heart,elder,tamb})) }catch(e){ console.error('guide_cut',e) } }
 return DAY })();
 function cuts27(no,a,b){ const D=CUT27[no]; if(!D) return ''; return `<div class="cut4">${D.P.slice(a,b).map((p,i)=>`<div class="cut"><svg viewBox="0 3 100 60">${p}</svg><span class="pen p${(a+i)%2}">${D.CAP[a+i][0]} <em class="sans">${D.CAP[a+i][1]}</em></span></div>`).join('')}</div>` }
-const noArrow=t=>String(t||'').replace(/\s*\*\*→[^*\n]*\*\*(?=\s*(\n|$))/,'');
 function pageL3(p,qt,kw){ const v=qt.v27, q='q'+qOf(p);
   const hasMap=qt.map&&qt.map.emph, hasPic=!hasMap&&qt.img&&qt.img.id;
   const flow=`<p class="b" data-f="today">${qt.guide.today?t27(qt.guide.today).replace(/\s*\n+\s*/g,'<br><i class="pi"></i>'):'<span class="empty">아직 쓰지 않음</span>'}</p>`;
@@ -1074,8 +1073,9 @@ ${word}
 ${cut?`<div class="cut8">${cut}</div>`:''}
 <div class="pn">${pageNo(p)}</div>
 </div>` }
-function pageR3(p,qt,hw){ const q2=Object.assign({},qt,{apply:noArrow(qt.apply)}); const cut=cuts27(p.no,4,8);
-  return pageR27(p,q2,hw).replace('<div class="pg r n27 ','<div class="pg r n27 f3 ').replace('<span class="n">4</span>나의 묵상','<span class="n">3</span>나의 묵상')
+/* 12-15 목사님: 적용 물음 뒤의 "→" 실천 문장은 3단계 지면에도 싣는다(처음 3단계로 바꿀 때는 떼어 냈음) */
+function pageR3(p,qt,hw){ const cut=cuts27(p.no,4,8);
+  return pageR27(p,qt,hw).replace('<div class="pg r n27 ','<div class="pg r n27 f3 ').replace('<span class="n">4</span>나의 묵상','<span class="n">3</span>나의 묵상')
     .replace(/<div class="after">[\s\S]*?<\/div>\n<div class="pn">/,()=>`<p class="prayS" data-f="pray"><span class="k sans">함께 드리는 기도</span>${t27(qt.pray)}</p>\n${cut?`<div class="cut8">${cut}</div>\n`:''}<div class="pn">`) }
 function pageL(p,qt,kw){ return qt&&qt.v27?(f3(p)?pageL3(p,qt,kw):pageL27(p,qt,kw)):pageL0(p,qt) }
 function pageR(p,qt,hw){ return qt&&qt.v27?(f3(p)?pageR3(p,qt,hw):pageR27(p,qt,hw)):pageR0(p,qt,hw) }
