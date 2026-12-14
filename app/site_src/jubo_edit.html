@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>청년부 주보 제작기</title>
+<meta name="claude:search" content="중앙성서교회 청년부 주보를 만드는 도구입니다. 왼쪽 칸에 날짜, 설교자와 기도인도자(이름 단추), 소식, 목장 나눔 질문을 넣거나 붙여넣고 교사모임 자료 PDF를 올리면 오른쪽에 A4 가로 주보가 종이 모양 그대로 미리 보이고, 인쇄하거나 PDF로 저장합니다. 주일예배는 겉지와 속지 4면, 헌신·절기예배는 한 면으로 만들고 헌금계좌 QR을 넣습니다. 교회 주보 자동 제작기, 주보 편집기.">
+<style id="fontcss"></style>
+<style>
+:root{
+  color-scheme:light;
+  --desk:#ECE8E3; --panel:#FFFFFF; --ink:#2B2725; --muted:#6B625D; --line:#DDD5CF;
+  --accent:#C24E1B; --accent-ink:#FFFFFF; --soft:#FBEEE6; --bad:#A1260F;
+  --f-ui:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+  --f-brand:"IBM Plex Sans KR",var(--f-ui);
+  --s:.6;
+  /* 틀: 맨 위 단추 줄 · 왼쪽 입력칸(스크롤) · 오른쪽 책상 위 종이 미리보기(스크롤) */
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--desk);color:var(--ink);font:15px/1.55 var(--f-ui);display:flex;flex-direction:column}
+[hidden]{display:none!important}
+button,input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+body[data-mode="special"] .only-regular,body[data-mode="regular"] .only-special{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-mode="regular">
+
+<style>
+.top{flex:none;display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;padding:10px 18px;background:var(--panel);border-bottom:1px solid var(--line)}
+.top h1{margin:0;font:600 19px/1.2 var(--f-brand);letter-spacing:-.01em}
+.top .sub{color:var(--muted);font-size:13px}
+.top .sp{flex:1}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 14px;cursor:pointer;font-weight:600;font-size:14px;min-height:40px}
+.btn:hover{border-color:#bdb2ab}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);padding:8px 22px;white-space:nowrap}
+.btn.primary:hover{filter:brightness(.95)}
+.btn.arm{background:var(--soft);border-color:var(--accent);color:var(--bad)}
+.btn:disabled{opacity:.55;cursor:default}
+.msg{font-size:13px;color:var(--muted);margin:6px 0 0}
+.msg.bad{color:var(--bad)}
+.top .msg{margin:0;flex-basis:100%}
+</style>
+<header class="top">
+  <h1>청년부 주보 제작기</h1>
+  <span class="sub">중앙성서교회 청년부 · A4 가로</span>
+  <span class="sp"></span>
+  <button type="button" class="btn" id="loadSample">견본 다시 넣기</button>
+  <button type="button" class="btn" id="clearWeek">이번 주 내용 비우기</button>
+  <button type="button" class="btn" id="printBtn">인쇄하기</button>
+  <button type="button" class="btn" id="pdfBtn">PDF 내려받기</button>
+  <p class="msg" id="printMsg" hidden></p>
+</header>
+<style>
+.cbar{flex:none;display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:8px 18px;background:#F7F2EE;border-bottom:1px solid var(--line);font-size:14px}
+.cbar select{width:auto;min-height:38px;padding:6px 10px;font-weight:600}
+.cbar .who{color:var(--muted);font-size:13px}
+.cbar .st{font-size:13px;color:var(--muted)}
+.cbar .st.bad{color:var(--bad);font-weight:600}
+.cbar .st.ok{color:#2f6b3a}
+.cbar .pubst{font-size:13px;padding:3px 9px;border-radius:999px;background:#fff;border:1px solid var(--line)}
+.cbar .pubst.on{border-color:#9fc2a6;color:#2f6b3a}
+.cbar .pubst.stale{border-color:#e0b48e;color:#9a4a12}
+.cbar a{color:var(--accent);font-weight:600;font-size:13.5px}
+#gate{position:fixed;inset:0;z-index:50;background:var(--desk);display:grid;place-items:center;padding:20px}
+#gate .card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:26px 24px;max-width:420px;width:100%;display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 30px -18px rgba(60,45,35,.5)}
+#gate h1{margin:0;font:700 21px/1.3 var(--f-brand)}
+#gate p{margin:0;color:var(--muted);font-size:14px}
+#gate .pw{display:flex;gap:6px}
+#gate .pw input{flex:1}
+#gate details{font-size:13.5px;color:var(--muted)}
+#gate details summary{cursor:pointer}
+#gate details[open]{display:flex;flex-direction:column;gap:8px}
+#edDlg{border:1px solid var(--line);border-radius:16px;padding:20px;max-width:460px;width:calc(100% - 24px)}
+#edDlg::backdrop{background:rgba(40,30,25,.35)}
+#edDlg h2{margin:0 0 6px;font-size:18px}
+#edDlg ul{list-style:none;margin:8px 0;padding:0;display:flex;flex-direction:column;gap:6px}
+#edDlg li{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:14px}
+#edDlg li span{flex:1;min-width:0;overflow-wrap:anywhere}
+#edDlg .add{display:flex;gap:6px;flex-wrap:wrap}
+#edDlg .add input{flex:1 1 180px}
+.pubbox{background:#FCFAF8}
+.pubbox .opt{display:flex;flex-wrap:wrap;gap:6px 14px}
+.pubbox .opt label{display:flex;align-items:center;gap:6px;font-size:14px;min-height:32px}
+.pubbox .opt input{accent-color:var(--accent)}
+.pubprev{white-space:pre-wrap;border:1px dashed var(--line);border-radius:9px;padding:8px 10px;font-size:13.5px;background:#fff;max-height:220px;overflow:auto}
+@media print{.cbar,#gate,#edDlg{display:none!important}}
+</style>
+<div class="cbar" id="cbar">
+  <label class="f" style="flex-direction:row;align-items:center;gap:6px"><span>주보</span><select id="cDate" aria-label="고칠 주보 날짜"></select></label>
+  <button type="button" class="btn sm" id="cNew">새 주보</button>
+  <span class="st" id="cSt">불러오는 중…</span>
+  <span class="sp" style="flex:1"></span>
+  <span class="pubst" id="cPubSt">아직 안 올림</span>
+  <button type="button" class="btn primary" id="cPub">열람 화면에 올리기</button>
+  <button type="button" class="btn sm" id="cUnpub" hidden>내리기</button>
+  <a id="cView" href="jubo.html" target="_blank" rel="noopener">열람 화면 보기 ↗</a>
+  <button type="button" class="btn sm" id="cEditors" hidden>편집자 관리</button>
+  <span class="who" id="cWho"></span>
+  <button type="button" class="btn sm" id="cOut">나가기</button>
+</div>
+<div id="gate">
+  <div class="card">
+    <h1>청년부 주보 편집</h1>
+    <p id="gMsg">주보를 고칠 수 있는 사람만 들어옵니다. 편집 권한을 받은 구글 계정으로 들어가 주세요.</p>
+    <button type="button" class="btn primary" id="gGoogle">구글 계정으로 들어가기</button>
+    <details><summary>CBSR 관리자 비밀번호로 들어가기</summary>
+      <div class="pw"><input type="password" id="gPw" aria-label="관리자 비밀번호" placeholder="관리자 비밀번호" autocomplete="current-password"><button type="button" class="btn" id="gPwGo">들어가기</button></div>
+    </details>
+    <p class="msg" id="gErr" hidden></p>
+    <p><a href="jubo.html">열람 화면으로 가기</a> · <a href="./">CBSR로 돌아가기</a></p>
+  </div>
+</div>
+<dialog id="edDlg">
+  <h2>주보 편집자</h2>
+  <p class="help">여기에 적힌 구글 계정만 주보를 고치고 올릴 수 있습니다. CBSR 관리자는 따로 적지 않아도 됩니다.</p>
+  <ul id="edList"></ul>
+  <div class="add"><input type="text" id="edMail" placeholder="구글 계정 주소" aria-label="더할 구글 계정 주소" autocomplete="off"><input type="text" id="edName" placeholder="이름 (예: 홍길동 집사)" aria-label="이름"><button type="button" class="btn sm" id="edAdd">더하기</button></div>
+  <p class="msg" id="edMsg" hidden></p>
+  <div class="rowbtns" style="margin-top:10px;justify-content:flex-end"><button type="button" class="btn sm" id="edClose">닫기</button></div>
+</dialog>
+
+<style>
+.main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(340px,470px) minmax(0,1fr)}
+.form{overflow-y:auto;background:var(--panel);border-right:1px solid var(--line);padding:14px 18px 40px;display:flex;flex-direction:column;gap:14px}
+.form>*{flex:none}
+.pv{overflow:auto;padding:14px 22px 40px;min-width:0}
+@media (max-width:900px){
+  body{display:block}
+  .main{display:block}
+  .form{border-right:0;border-bottom:1px solid var(--line);overflow:visible}
+  .pv{overflow:visible;padding:14px 16px 32px}
+}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{border:0;background:var(--panel);padding:9px 8px;cursor:pointer;font-weight:600;font-size:14px;line-height:1.3;min-height:48px;color:var(--muted)}
+.seg button small{display:block;font-weight:400;font-size:12px}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.sampleNote{margin:0;background:var(--soft);border:1px solid #F0D2BF;border-radius:10px;padding:9px 12px;font-size:13.5px}
+.step{border:1px solid var(--line);border-radius:14px;padding:14px 14px 16px;display:flex;flex-direction:column;gap:10px}
+.step>h2,.step>summary{margin:0;font:700 16px/1.3 var(--f-ui);display:flex;align-items:center;gap:9px}
+.step>h2 b,.step>summary b{flex:none;width:24px;height:24px;border-radius:50%;background:var(--ink);color:#fff;font-size:13px;display:grid;place-items:center}
+.step>summary{cursor:pointer;list-style:none}
+.step>summary::-webkit-details-marker{display:none}
+.step>summary::after{content:"펼치기";margin-left:auto;font-weight:500;font-size:13px;color:var(--muted)}
+details.step[open]>summary::after{content:"접기"}
+details.step:not([open]){gap:0}
+.help{margin:0;color:var(--muted);font-size:13px;line-height:1.5}
+details.sub{border:1px dashed var(--line);border-radius:11px;padding:10px 12px;display:flex;flex-direction:column;gap:10px;background:#FCFAF8}
+details.sub:not([open]){gap:0}
+details.sub>summary{cursor:pointer;font-weight:600;font-size:14px;list-style:none;display:flex;align-items:center;gap:8px;min-height:28px}
+details.sub>summary::-webkit-details-marker{display:none}
+details.sub>summary::before{content:"+";flex:none;width:20px;height:20px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-weight:500;color:var(--muted);background:#fff}
+details.sub[open]>summary::before{content:"−"}
+details.sub>summary small{font-weight:400;color:var(--muted);margin-left:auto}
+.f{display:flex;flex-direction:column;gap:4px;min-width:0}
+.f>span,.f>label{font-size:13px;font-weight:600;color:#4a423e}
+.f small{font-weight:400;color:var(--muted)}
+input[type=text],input[type=date],input[type=number],textarea,select{width:100%;border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:#fff;min-height:40px}
+textarea{resize:vertical;line-height:1.5}
+input:disabled{background:#f3f0ed;color:#9a918b}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.chk{display:flex;align-items:center;gap:8px;font-size:14px;min-height:32px}
+.chk input{width:18px;height:18px;accent-color:var(--accent);flex:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{display:inline-flex;align-items:stretch;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:#fff}
+.chip button{border:0;background:none;cursor:pointer;font-size:14px;min-height:36px}
+.chip .pick{padding:4px 6px 4px 13px;font-weight:600}
+.chip .del{padding:4px 10px 4px 4px;color:var(--muted);font-size:13px}
+.chip .del:hover{color:var(--bad)}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.chip.on .del{color:#d8cfc9}
+.addname{display:flex;gap:6px}
+.addname input{min-height:36px;padding:5px 10px;font-size:14px}
+.addname .btn{flex:none}
+#orderRows{display:flex;flex-direction:column;gap:5px}
+.orow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr) minmax(0,1.3fr) auto;gap:5px;align-items:center}
+.orow input{padding:6px 7px;min-height:36px;font-size:14px}
+.obtn{display:flex;gap:2px}
+.obtn button{width:26px;height:36px;border:1px solid var(--line);background:#fff;border-radius:7px;cursor:pointer;font-size:13px;padding:0}
+.obtn button:disabled{opacity:.35;cursor:default}
+.ohead{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr) minmax(0,1.3fr) 82px;gap:5px;font-size:12px;color:var(--muted);padding:0 2px}
+@media (max-width:520px){
+  .ohead{display:none}
+  .orow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;grid-template-areas:"l r b" "m m .";padding-bottom:4px;border-bottom:1px dashed var(--line)}
+  .orow input[data-k=l]{grid-area:l}.orow input[data-k=m]{grid-area:m}.orow input[data-k=r]{grid-area:r}.orow .obtn{grid-area:b}
+}
+.rowbtns{display:flex;gap:8px;flex-wrap:wrap}
+.btn.sm{min-height:34px;padding:5px 11px;font-size:13px}
+</style>
+<div class="main">
+<section class="form" aria-label="주보 내용 넣기">
+  <div class="seg" id="modeSeg" role="group" aria-label="예배 종류">
+    <button type="button" data-mode="regular" aria-pressed="true">주일예배<small>겉지 + 속지, 4면</small></button>
+    <button type="button" data-mode="special" aria-pressed="false">헌신·절기예배<small>한 면, 속지 없음</small></button>
+  </div>
+  <p class="sampleNote" id="sampleNote"><span class="only-regular">지금은 <b>12월 13일 주보를 넣어 둔 견본</b>입니다. 속지의 질문 네 개는 교사모임 자료(2-23과) 그대로이고, 요약은 그 자료를 쉬운 말로 줄인 예시입니다.</span><span class="only-special">헌신·절기예배 견본은 <b>5월 17일 교사헌신예배 순서</b>입니다.</span> 새 주보는 위의 "이번 주 내용 비우기"를 누르고 시작하세요.</p>
+
+  <section class="step">
+    <h2><b>1</b>날짜와 말씀</h2>
+    <div class="f only-special"><label for="f-spTitle">예배 이름 <small>맨 위에 크게 나옵니다</small></label><input type="text" id="f-spTitle" placeholder="예: 교사헌신예배, 추수감사주일"></div>
+    <div class="row2">
+      <div class="f"><label for="f-date">날짜</label><input type="date" id="f-date"></div>
+      <div class="f"><label for="f-passage">본문</label><input type="text" id="f-passage" placeholder="예: 잠언 9:9-10"></div>
+    </div>
+    <div class="f"><label for="f-title">설교 제목</label><input type="text" id="f-title" placeholder="예: 어리석은 사람, 지혜로운 사람"></div>
+    <div class="f"><span id="lb-preach">설교자 <small>누르면 "말씀"과 "환영 및 광고"가 함께 바뀝니다</small></span><div class="chips" id="chips-preach" role="group" aria-labelledby="lb-preach"></div>
+      <div class="addname"><input type="text" id="add-preach" aria-label="설교자 이름 더하기" placeholder="새 이름 (예: 홍길동 목사)"><button type="button" class="btn sm" data-add="preach">단추 더하기</button></div></div>
+    <div class="f"><span id="lb-pray">기도인도 <small>이름을 누르면 바뀝니다</small></span><div class="chips" id="chips-pray" role="group" aria-labelledby="lb-pray"></div>
+      <div class="addname"><input type="text" id="add-pray" aria-label="기도인도자 이름 더하기" placeholder="새 이름 (예: 홍길동 집사)"><button type="button" class="btn sm" data-add="pray">단추 더하기</button></div></div>
+    <p class="help only-regular">제목과 본문은 겉지의 "말씀" 줄 아래와 속지 두 면에 함께 들어갑니다.</p>
+    <p class="help only-special">제목은 "설교" 줄, 본문은 "성경봉독" 줄의 가운데에 들어갑니다.</p>
+    <div class="row2 only-special">
+      <div class="f"><label for="f-spLeaderLabel">사회 줄 이름</label><input type="text" id="f-spLeaderLabel" placeholder="사회"></div>
+      <div class="f"><label for="f-spLeader">사회자 <small>비우면 안 나옵니다</small></label><input type="text" id="f-spLeader"></div>
+    </div>
+    <div class="row2 only-special">
+      <div class="f"><label for="f-spBg">바탕색</label><select id="f-spBg"><option value="apricot">살구빛</option><option value="sky">하늘빛</option><option value="green">풀빛</option><option value="autumn">가을빛</option><option value="gray">회색</option></select></div>
+      <div class="f"><label for="f-spBgImage">바탕 그림 <small>있을 때만</small></label><input type="file" id="f-spBgImage" accept="image/png,image/jpeg,image/webp"></div>
+    </div>
+    <div class="rowbtns only-special"><button type="button" class="btn sm" id="spBgReset">바탕 그림 빼기</button></div>
+    <p class="msg" id="spBgMsg" hidden></p>
+  </section>
+
+  <details class="step" id="orderStep">
+    <summary><b>2</b>예배 순서</summary>
+    <p class="help only-regular">설교자(환영 및 광고 포함)와 기도인도자는 위의 이름 단추로 바꿉니다. 나머지 순서가 바뀔 때만 여기서 고치세요.</p>
+    <p class="help only-special">맡은 이 뒤에 괄호로 직분을 쓰면 둘째 줄에 작게 나옵니다. 예: 홍길동 집사 (교육부위원장)</p>
+    <div class="ohead"><span>순서</span><span>가운데</span><span>맡은 이</span><span></span></div>
+    <div id="orderRows"></div>
+    <div class="rowbtns"><button type="button" class="btn sm" id="orderAdd">+ 줄 더하기</button><button type="button" class="btn sm" id="orderReset">기본 순서로</button></div>
+    <label class="chk only-regular"><input type="checkbox" id="f-leaderOn">맨 위에 인도자 줄 넣기</label>
+    <div class="f only-regular"><label for="f-leader">인도자</label><input type="text" id="f-leader"></div>
+    <p class="help">"가운데" 칸은 찬송 장수처럼 점선 사이에 넣을 글이 있을 때만 씁니다.</p>
+  </details>
+
+  <section class="step">
+    <h2><b>3</b>청년부 소식</h2>
+    <div class="f"><label for="f-news">소식 <small>카톡이나 메모에서 복사해 그대로 붙여넣으세요</small></label><textarea id="f-news" rows="12" placeholder="1. 예배 후 2부 순서로 …&#10;&#10;2. …"></textarea></div>
+    <p class="msg" id="newsMsg" hidden></p>
+    <div class="row2">
+      <div class="f"><label for="f-birthdays">생일자 <small>한 줄에 한 명</small></label><textarea id="f-birthdays" rows="3" placeholder="12/8 박상우 형제"></textarea></div>
+      <div class="f"><label for="f-newcomers">새신자 <small>있을 때만</small></label><textarea id="f-newcomers" rows="3"></textarea></div>
+    </div>
+    <p class="msg" id="bdayMsg" hidden></p>
+    <div class="rowbtns"><button type="button" class="btn sm" id="bdayApply" hidden>명단대로 넣기</button></div>
+    <details class="sub" id="rosterBox">
+      <summary>생일 명단 미리 넣어 두기 <small id="rosterCount"></small></summary>
+      <p class="help">출석부 파일을 올리거나 직접 적어 두면, 주보 날짜에 맞춰 그 주 생일자가 위 "생일자" 칸에 알아서 들어갑니다. 생일이 틀리게 적힌 사람은 아래 명단에서 고치면 됩니다. 명단은 편집 권한이 있는 사람만 볼 수 있는 서버 칸에 저장되고, 열람 화면에는 절대 나가지 않습니다. 태어난 해는 저장하지 않습니다.</p>
+      <div class="f"><label for="f-rosterFile">출석부 파일 올리기 <small>엑셀(.xlsx) · "이름"과 "생년월일" 칸을 찾아 읽습니다</small></label><input type="file" id="f-rosterFile" accept=".xlsx,.xls,.csv,.txt"></div>
+      <div class="f"><label for="f-roster">생일 명단 <small>한 줄에 한 명 · 예: 12/8 박상우 형제</small></label><textarea id="f-roster" rows="8" placeholder="12/8 박상우 형제&#10;12/10 심연경 자매"></textarea></div>
+      <p class="msg" id="rosterMsg" hidden></p>
+      <label class="chk"><input type="checkbox" id="f-bdayAuto">주보 날짜에 맞춰 그 주 생일자를 자동으로 넣기</label>
+      <div class="f"><label for="f-bdayRange">어느 한 주의 생일을 넣을까요</label><select id="f-bdayRange"><option value="past">주일까지 지난 한 주 (월요일~주일)</option><option value="next">주일부터 다음 한 주 (주일~토요일)</option></select></div>
+      <div class="rowbtns"><button type="button" class="btn sm" id="rosterClear">명단 비우기</button></div>
+    </details>
+    <p class="help">줄 바꿈과 들여쓰기는 넣은 그대로 나옵니다. 글이 길면 글자를 알아서 줄입니다. ♥는 자동으로 붙습니다.</p>
+  </section>
+
+  <section class="step only-regular">
+    <h2><b>4</b>속지 · 목장 나눔</h2>
+    <p class="help">교사모임 자료의 "묵상을 위한 질문과 적용" 1~4번이 그대로 들어갑니다. 1·2번은 본문 확인, 3·4번은 묵상과 나눔 자리입니다.</p>
+    <div class="f"><label for="f-lesson">교사모임 자료 올리기 <small>PDF · 질문 4개를 알아서 가져옵니다</small></label><input type="file" id="f-lesson" accept=".pdf,application/pdf,.txt,text/plain"></div>
+    <p class="msg" id="lessonMsg" hidden></p>
+    <div class="f"><label for="sharePaste">또는 질문을 복사해 붙여넣기 <small>번호째 그대로</small></label><textarea id="sharePaste" rows="4" placeholder="1. …&#10;2. …&#10;3. …&#10;4. …"></textarea></div>
+    <div class="rowbtns"><button type="button" class="btn sm" id="shareApply">아래 칸에 나눠 담기</button></div>
+    <p class="msg" id="shareMsg" hidden></p>
+    <div class="f"><label for="f-summary">설교 요약 <small>청년들이 혼자 읽어도 알 수 있게, 네댓 문장</small></label><textarea id="f-summary" rows="6"></textarea></div>
+    <div class="f"><label for="f-q1">질문 1 <small>본문 확인</small></label><textarea id="f-q1" rows="2"></textarea></div>
+    <div class="f"><label for="f-q2">질문 2 <small>본문 확인</small></label><textarea id="f-q2" rows="2"></textarea></div>
+    <div class="f"><label for="f-s1">질문 3 <small>묵상과 나눔</small></label><textarea id="f-s1" rows="2"></textarea></div>
+    <div class="f"><label for="f-s2">질문 4 <small>묵상과 나눔</small></label><textarea id="f-s2" rows="2"></textarea></div>
+    <div class="f"><label for="f-reading">이번 주 통독 범위 <small>넣으면 맨 아래에 한 줄로 나옵니다</small></label><input type="text" id="f-reading" placeholder="예: 월 창 1–3 · 화 창 4–7 · …"></div>
+  </section>
+
+  <details class="step">
+    <summary><b class="only-regular">5</b><b class="only-special">4</b>자주 안 바뀌는 것</summary>
+    <div class="f only-regular"><label for="f-motto">교회 표어 <small>머리말 맨 윗줄에 작게</small></label><input type="text" id="f-motto"></div>
+    <div class="f only-regular"><label for="f-motto2">청년부 표어 <small>머리말 아래 한 줄로 크게</small></label><input type="text" id="f-motto2"></div>
+    <div class="f"><label for="f-place">표지 예배 안내</label><input type="text" id="f-place"></div>
+    <div class="f"><label for="f-addr">표지 주소·연락처·헌금계좌</label><textarea id="f-addr" rows="3"></textarea></div>
+    <label class="chk"><input type="checkbox" id="f-qrOn">헌금계좌 옆에 계좌번호 QR 넣기</label>
+    <p class="msg" id="qrNote"></p>
+    <div class="f"><label for="f-logoText">로고 아래 글 <small>비우면 안 나옵니다</small></label><input type="text" id="f-logoText"></div>
+    <div class="f"><label for="f-logo">로고 그림 바꾸기 <small>더 선명한 불꽃 그림이 있을 때</small></label><input type="file" id="f-logo" accept="image/png,image/jpeg,image/webp"></div>
+    <div class="rowbtns"><button type="button" class="btn sm" id="logoReset">처음 그림으로</button></div>
+    <p class="msg" id="logoMsg" hidden></p>
+    <label class="chk only-regular"><input type="checkbox" id="f-swap">표지를 오른쪽에 두기 (접으면 로고가 앞장)</label>
+    <label class="chk only-regular"><input type="checkbox" id="f-openOn">"붙잡은 말씀 나누기" 넣기</label>
+    <label class="chk only-regular"><input type="checkbox" id="f-prayOn">"함께 기도" 넣기</label>
+    <div class="f only-regular"><label for="f-h-open">안내 글 · 붙잡은 말씀 나누기 <small>비우면 안 나옵니다</small></label><input type="text" id="f-h-open"></div>
+    <div class="f only-regular"><label for="f-h-check">안내 글 · 본문 확인</label><input type="text" id="f-h-check"></div>
+    <div class="f only-regular"><label for="f-h-share">안내 글 · 묵상과 나눔</label><input type="text" id="f-h-share"></div>
+    <div class="f only-regular"><label for="f-h-pray">안내 글 · 함께 기도</label><input type="text" id="f-h-pray"></div>
+    <div class="f only-regular"><label for="f-lineGap">말씀 노트 줄 간격</label><select id="f-lineGap"><option value="26">좁게</option><option value="30">보통</option><option value="34">넓게</option></select></div>
+  </details>
+
+  <section class="step pubbox">
+    <h2><b>✓</b>열람 화면(휴대폰)에 보일 것</h2>
+    <p class="help">"열람 화면에 올리기"를 누르면 아래 설정대로 걸러서 올라갑니다. 생일 명단은 어떤 경우에도 올라가지 않고, 그 주 생일자만 보입니다.</p>
+    <div class="f"><span>청년부 소식 · 새신자</span>
+      <div class="opt" role="radiogroup" aria-label="소식 보이기">
+        <label><input type="radio" name="pubNews" value="hide">숨기기</label>
+        <label><input type="radio" name="pubNews" value="mask">이름만 가리기 <small>(예: 박○○ 형제)</small></label>
+        <label><input type="radio" name="pubNews" value="show">그대로 보이기</label>
+      </div></div>
+    <div class="f"><span>헌금계좌 <small>표지의 "헌금계좌" 줄과 QR</small></span>
+      <div class="opt" role="radiogroup" aria-label="헌금계좌 보이기">
+        <label><input type="radio" name="pubAcc" value="hide">숨기기</label>
+        <label><input type="radio" name="pubAcc" value="show">보이기</label>
+      </div></div>
+    <div class="f" id="newsPubBox"><label for="f-newsPub">열람 화면용 소식 <small>비워 두면 위 설정대로 자동으로 만듭니다. 이름을 직접 고쳐 쓰고 싶을 때만</small></label><textarea id="f-newsPub" rows="4"></textarea></div>
+    <div class="f"><span>열람 화면에 나갈 소식 미리보기</span><div class="pubprev" id="pubPrev"></div></div>
+  </section>
+</section>
+
+<style>
+.pvhead{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin-bottom:12px}
+.pvhead h2{margin:0;font:700 16px/1.3 var(--f-ui)}
+.tabs{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}
+.tabs button{border:0;background:none;padding:7px 13px;cursor:pointer;font-size:13.5px;font-weight:600;color:var(--muted);min-height:36px}
+.tabs button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.hint{margin:0;font-size:13px;color:var(--muted);flex-basis:100%;max-width:70em}
+.stage{display:flex;flex-direction:column;gap:22px;align-items:flex-start}
+body[data-mode="regular"] .stage[data-view="outer"] #wrap2,body[data-mode="regular"] .stage[data-view="inner"] #wrap1{display:none}
+.cap{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 6px;font-size:13.5px}
+.cap b{font-size:14.5px}
+.cap span{color:var(--muted)}
+.warn{margin:0 0 6px;font-size:13px;color:var(--muted)}
+.warn .bad{color:var(--bad);font-weight:600}
+.paper{position:relative;width:calc(1123px*var(--s));height:calc(794px*var(--s));background:#fff;box-shadow:0 1px 2px rgba(60,45,35,.18),0 10px 28px -14px rgba(60,45,35,.45);overflow:hidden}
+.paper::after{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:1px dashed rgba(60,45,35,.22);pointer-events:none}
+.sheet{position:absolute;left:0;top:0;width:1123px;height:794px;background:#fff;overflow:hidden;transform:scale(var(--s));transform-origin:0 0}
+@page{size:A4 landscape;margin:0}
+@media print{
+  html,body{height:auto;background:#fff;display:block}
+  .top,.form,.pvhead,.cap,.warn{display:none!important}
+  .main{display:block}
+  .pv{padding:0;overflow:visible}
+  .stage{display:block}
+  body[data-mode="regular"] .stage #wrap1,body[data-mode="regular"] .stage #wrap2{display:block!important}
+  #wrap2{break-before:page;page-break-before:always}
+  .paper{width:297mm;height:210mm;box-shadow:none}
+  .paper::after{display:none}
+  .sheet{transform:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+<section class="pv" aria-label="미리보기">
+  <div class="pvhead">
+    <h2>미리보기</h2>
+    <div class="tabs only-regular" id="viewTabs" role="group" aria-label="보여 줄 면">
+      <button type="button" data-view="all" aria-pressed="true">둘 다</button>
+      <button type="button" data-view="outer" aria-pressed="false">겉지</button>
+      <button type="button" data-view="inner" aria-pressed="false">속지</button>
+    </div>
+    <p class="hint only-regular" id="printHow">"인쇄하기"를 누른 뒤 양면 인쇄와 "짧은 쪽으로 넘김"을 고르면, 종이 한 장을 반으로 접어 4면 주보가 됩니다. 용지(A4 가로)와 여백은 자동으로 맞춰집니다(크롬·엣지 권장). 점선은 접는 자리이고 인쇄되지 않습니다.</p>
+    <p class="hint only-regular" id="pdfHow">"PDF 내려받기"를 누르면 겉지와 속지 두 쪽이 한 파일로 저장됩니다. 인쇄할 때 실제 크기 · 양면(짧은 쪽으로 넘김)으로 맞추면 반으로 접어 4면 주보가 됩니다. 점선은 접는 자리이고 파일에는 나오지 않습니다.</p>
+    <p class="hint only-special">헌신·절기예배 주보는 한 면만 인쇄합니다. 양면 설정은 필요 없고, 가운데 점선에서 반으로 접습니다.</p>
+  </div>
+  <div class="stage" id="stage" data-view="all">
+    <div id="wrap1">
+      <p class="cap"><b class="only-regular">겉지</b><b class="only-special">한 면</b><span id="side1">왼쪽 표지 · 오른쪽 예배 순서·소식</span></p>
+      <p class="warn" id="warn1" hidden></p>
+      <div class="paper"><div class="sheet" id="sheet1"></div></div>
+    </div>
+    <div id="wrap2" class="only-regular">
+      <p class="cap"><b>속지</b><span>왼쪽 말씀 노트 · 오른쪽 목장 나눔 (겉지 뒷면에 인쇄)</span></p>
+      <p class="warn" id="warn2" hidden></p>
+      <div class="paper"><div class="sheet" id="sheet2"></div></div>
+    </div>
+  </div>
+</section>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script src="jubo_draw.js"></script>
+<script>
+/* ───────── 입력칸과 미리보기 잇기 ───────── */
+const $ = id => document.getElementById(id);
+const KEY = 'flame-jubo-v1';   // 예전(파일 하나짜리) 제작기가 이 브라우저에 남긴 내용. 처음 한 번 서버로 옮길 때만 읽음
+const LOGO = JUBO_LOGO;
+const row = (l, m, r) => ({ l, m, r });
+/* 헌신·절기예배의 빈 틀 */
+const SP_TEMPLATE = [
+  row('경배와찬양', '', '기드온찬양팀'), row('신앙고백', '사도신경', '다같이'), row('찬송', '', '다같이'), row('기도인도', '', ''),
+  row('교회소식', '', '사회자'), row('성경봉독', '', ''), row('설교', '', ''), row('기도', '', '설교자'),
+  row('봉헌', '', '다같이'), row('봉헌기도', '', ''), row('찬송', '', '다같이'), row('축도', '', '이우근 담임목사')
+];
+/* 헌신·절기예배 견본: 2026년 5월 17일 교사헌신예배 순서 */
+const SP_SAMPLE = {
+  title: '교사헌신예배', leaderLabel: '사회', leader: '이삭 목사', bg: 'apricot', bgImage: '', sample: true,
+  order: [
+    row('경배와찬양', '', '기드온찬양팀'), row('신앙고백', '사도신경', '다같이'), row('찬송', '499장', '다같이'),
+    row('기도인도', '', '차승훈 집사 (교육부위원장)'), row('교회소식', '', '사회자'), row('시상', '모범교사 시상', '이우근 목사'),
+    row('소개', '교육부서 소개', '고민수 장로 (교육위원장)'), row('특송', '나는 하나님의 사람이에요', '전체 교사'),
+    row('성경봉독', '고린도전서 11:1-2', '이현정 청년 (초등부 교사)'), row('설교', '나를 본받는 자가 되라', '이우근 목사'),
+    row('기도', '', '설교자'), row('봉헌', '323장', '다같이'), row('봉헌기도', '', '전주현 집사 (초등부 교사)'),
+    row('찬송', '516장', '다같이'), row('축도', '', '이우근 목사')
+  ]
+};
+const BASE = {
+  mode: 'regular',
+  date: '', leaderOn: false, leader: '이삭 목사',
+  order: [
+    row('사도신경', '', '다같이'), row('찬양 및 기도', '', '기드온 찬양팀'), row('기도인도', '', ''),
+    row('환영 및 광고', '', '이삭 목사'), row('성경봉독', '', '다같이'), row('찬양', '', '할렐루야 찬양대'),
+    row('말씀', '', '이삭 목사'), row('찬양 및 결단기도', '', '기드온 찬양팀'), row('축도', '', '이우근 담임목사')
+  ],
+  prayNames: ['박지선 집사', '정승오 집사'],
+  preachNames: ['이삭 목사', '허석 목사', '이우근 담임목사'],
+  sp: SP_SAMPLE,
+  title: '', passage: '', news: '', birthdays: '', newcomers: '',
+  summary: '', q1: '', q2: '', s1: '', s2: '', reading: '',
+  motto: '"복음들고 세상으로"(마가복음 16:15)',
+  motto2: '"거침없이, 담대하게!"(행 28:31)',
+  place: '주일 2시 중앙성서교회 본당',
+  addr: '서울특별시 은평구 연서로 27길 10 중앙성서교회\nTel : 02-382-1341~4, Fax : 0382-1345\n헌금계좌 : 하나은행 580-910008-91405 / 중앙성서교회',
+  qrOn: true, swap: false, logo: '', logoText: '중앙성서교회 청년부', lineGap: 30,
+  roster: '', bdayAuto: true, bdayRange: 'past', bdayAutoText: '',   // 생일 명단(한 줄에 한 명 "월/일 이름 호칭"), 그 주 생일자 자동 넣기
+  openOn: true, prayOn: true,
+  help: Object.assign({}, HELP),
+  pub: { news: 'hide', account: 'hide' }, newsPub: '',   // 열람 화면에 보일 것(소식 속 이름·헌금계좌는 목사님이 정할 때까지 숨김)
+  sample: false, v: 5
+};
+const OLD_HELP_SHARE = '먼저 한 줄씩 적은 뒤, 한 사람 2분 안에 나눕니다.';
+const OLD_MOTTO = '"구하라 그리하면 너희에게 주실 것이요 찾으라 그리하면 찾아낼 것이요 문을 두드리라" (마 7:7)';
+/* 견본: 2026년 12월 13일 주보 내용. 속지의 질문 네 개는 교사모임 자료(2-23과) 그대로, 요약은 그 자료를 쉬운 말로 줄인 예시 */
+const SAMPLE = {
+  date: '2026-12-13', title: '어리석은 사람, 지혜로운 사람', passage: '잠언 9:9-10',
+  news: '1. 예배 후 2부 순서로 성탄 발표회 연습이 있습니다\n\n2. 세라핌 청년 기도회가 매주 화요일에 진행됩니다!\n    청년분들의 따뜻한 발걸음이 함께했으면 좋겠습니다\n\n3. 기드온 멤버를 모집합니다!\n    많은 관심 부탁드립니다♡ / 문의 : 박상우 형제\n\n4. 정승오 집사 ♥ 강민아 집사 결혼\n    일시 : 12/19(토) 오후 5시 40분, 교회 출발 오후 4시 50분\n    장소 : DMC타워웨딩 3층 라피네홀(마포구 성암로 189)',
+  birthdays: '12/8 박상우 형제\n12/10 심연경 자매', newcomers: '',
+  summary: '잠언 9장에서 지혜와 미련한 여인은 똑같은 말로 사람을 부릅니다. 들리는 말은 같아도 끝은 생명과 죽음으로 갈립니다. 그래서 무엇을 듣느냐가 중요합니다. 참 지혜는 여호와를 경외하는 것, 곧 크신 하나님께 기준을 두는 것입니다. 성경으로 하나님을 알아 가고, 내 생각이 아니라 말씀을 따르는 삶입니다.',
+  q1: '지혜로운 여인과 미련한 여인은 모두 어디에서 사람들을 부릅니까?(7:12; 8:2-3)',
+  q2: '지혜로운 여인과 미련한 여인은 어떤 사람을 부릅니까? 그 내용은 어떻게 다릅니까?(9:4-6, 16-17)',
+  s1: '잠언은 무엇이 지혜의 근본이라고 말하나요? 나의 삶에서 그것은 어떻게 드러나나요?',
+  s2: '이번 주 지혜를 얻기 위해 해야 할 것을 적어 보고, 구체적으로 실천해 봅시다.',
+  reading: '', sample: true
+};
+/* 처음 판의 견본 글. 손대지 않은 채 남아 있으면 새 견본으로 바꿔 준다 */
+const OLD_SAMPLE = {
+  summary: '잠언 9장에서 지혜와 어리석음은 똑같이 사람을 부릅니다. 둘을 가르는 것은 아는 것이 많고 적음이 아니라, 가르침을 들었을 때의 태도입니다. 지혜로운 사람은 교훈을 받으면 더 지혜로워집니다. 그리고 그 지혜는 여호와를 경외하는 데서 시작됩니다.',
+  q1: '지혜 있는 사람에게 교훈을 더하면 어떻게 된다고 말합니까? (9절)',
+  q2: '본문은 지혜의 근본이 무엇이라고 말합니까? (10절)',
+  s1: '지혜는 여호와를 경외하는 데서 시작된다고 합니다. 나에게 하나님을 경외한다는 것은 어떤 모습입니까?',
+  s2: '최근에 들은 충고 가운데 받아들이기 어려웠던 말이 있습니까? 이번 주에 그 말을 어떻게 다시 들어 보겠습니까?'
+};
+const WEEKLY = ['title', 'passage', 'news', 'birthdays', 'newcomers', 'summary', 'q1', 'q2', 's1', 's2', 'reading', 'newsPub'];
+const clone = o => JSON.parse(JSON.stringify(o));
+const PRAY = /기도인도|대표기도/, PREACH = /말씀|설교/, READ = /성경봉독/;
+function withSample() {
+  const s = Object.assign(clone(BASE), clone(SAMPLE));
+  s.order.find(r => PRAY.test(r.l)).r = '박지선 집사';
+  return s;
+}
+let S = withSample();
+/* 저장해 둔 내용(서버에서 받은 것이나 예전 브라우저 저장분)을 지금 판의 모양으로 맞춤 */
+function normalize(saved) {
+  let S = withSample();
+  try {
+  if (saved && typeof saved === 'object' && Array.isArray(saved.order)) {
+    S = Object.assign(clone(BASE), saved);
+    S.help = Object.assign(clone(BASE.help), saved.help || {});
+    S.sp = Object.assign(clone(BASE.sp), saved.sp || {});
+    if (!Array.isArray(S.sp.order)) S.sp.order = clone(BASE.sp.order);
+    if (!Array.isArray(S.prayNames)) S.prayNames = clone(BASE.prayNames);
+    if (!Array.isArray(S.preachNames)) S.preachNames = clone(BASE.preachNames);
+    if (S.mode !== 'special') S.mode = 'regular';
+    if (S.sample) Object.keys(OLD_SAMPLE).forEach(k => { if (S[k] === OLD_SAMPLE[k]) S[k] = SAMPLE[k]; });
+    if (!(saved.v >= 2)) {   // 2판: 대표기도 → 기도인도, 성가대 → 찬양대, 새 표어
+      S.order.forEach(r => { r.l = String(r.l || '').replace(/대표기도/g, '기도인도').replace(/성가대/g, '찬양대'); r.r = String(r.r || '').replace(/성가대/g, '찬양대'); });
+      if (!S.motto || S.motto === OLD_MOTTO) S.motto = BASE.motto;
+    }
+    if (!(saved.v >= 3)) {   // 3판: 찬양대찬양 → 찬양, 청년부 표어 함께 적기
+      S.order.forEach(r => { if (/^찬양대\s*찬양$/.test(String(r.l || '').trim())) r.l = '찬양'; });
+      if (saved.motto2 == null) S.motto2 = BASE.motto2;
+    }
+    if (!(saved.v >= 4)) {   // 4판: 목장 나눔의 시간 안내를 없앰 (안내 글의 "2분 안에"도, 손대지 않았을 때만)
+      delete S.times; delete S.showTimes;
+      if (S.help.share === OLD_HELP_SHARE) S.help.share = HELP.share;
+    }
+    if (!(saved.v >= 5) && saved.logo) S.logoText = '';   // 5판: 직접 올린 로고 그림을 쓰던 경우엔 이름 글자를 덧붙이지 않음
+    S.v = 5;
+  }
+  } catch (e) { }
+  if (!S.pub || typeof S.pub !== 'object') S.pub = {};
+  S.pub = Object.assign({ news: 'hide', account: 'hide' }, S.pub);
+  return S;
+}
+function save() { if (window.CLOUD) CLOUD.dirty(); }   // 서버에 날짜별로 저장(아래 CLOUD). 고친 뒤 잠시 멈추면 올라감
+const special = () => S.mode === 'special';
+const curOrder = () => (special() ? S.sp.order : S.order);
+
+/* ── 입력칸 ── */
+const TEXT = ['date', 'title', 'passage', 'leader', 'news', 'birthdays', 'newcomers', 'summary', 'q1', 'q2', 's1', 's2', 'reading', 'motto', 'motto2', 'place', 'addr', 'logoText'];
+const CHECK = ['leaderOn', 'swap', 'openOn', 'prayOn', 'qrOn', 'bdayAuto'];
+const HELPS = ['open', 'check', 'share', 'pray'];
+const SPTEXT = { spTitle: 'title', spLeaderLabel: 'leaderLabel', spLeader: 'leader' };
+function fillForm() {
+  document.body.dataset.mode = S.mode;
+  document.querySelectorAll('#modeSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === S.mode));
+  HELPS.forEach(k => { $('f-h-' + k).value = S.help[k] == null ? '' : S.help[k]; });
+  TEXT.forEach(k => { $('f-' + k).value = S[k] || ''; });
+  syncSermonFields();
+  CHECK.forEach(k => { $('f-' + k).checked = !!S[k]; });
+  Object.keys(SPTEXT).forEach(id => { $('f-' + id).value = S.sp[SPTEXT[id]] || ''; });
+  $('f-spBg').value = S.sp.bg || 'apricot';
+  $('f-lineGap').value = String(S.lineGap || 30);
+  $('f-roster').value = S.roster || ''; $('f-bdayRange').value = S.bdayRange === 'next' ? 'next' : 'past'; rosterCount();
+  $('sampleNote').hidden = special() ? !S.sp.sample : !S.sample;
+  $('f-leader').disabled = !S.leaderOn;
+  if (special()) $('orderStep').open = true;
+  drawOrderRows(); drawChips(); qrNote();
+}
+/* 헌신·절기예배에서는 '설교 제목' 칸 = "설교" 줄의 가운데 글, '본문' 칸 = "성경봉독" 줄의 가운데 글 */
+const SPF = { title: PREACH, passage: READ };
+function syncSermonFields() {
+  Object.keys(SPF).forEach(k => {
+    const el = $('f-' + k);
+    if (!special()) { el.disabled = false; el.value = S[k] || ''; return; }
+    const r = rowFor(SPF[k]);
+    el.disabled = !r; el.value = r ? (r.m || '') : '';
+  });
+}
+function drawOrderRows() {
+  const list = curOrder();
+  $('orderRows').innerHTML = list.map((r, i) => `<div class="orow" data-i="${i}">
+<input id="o-l-${i}" data-k="l" aria-label="${i + 1}번째 순서 이름" placeholder="순서" value="${esc(r.l)}">
+<input id="o-m-${i}" data-k="m" aria-label="${i + 1}번째 가운데 글" placeholder="(선택)" value="${esc(r.m)}">
+<input id="o-r-${i}" data-k="r" aria-label="${i + 1}번째 맡은 이" placeholder="맡은 이" value="${esc(r.r)}">
+<span class="obtn"><button type="button" data-a="up" aria-label="위로" ${i ? '' : 'disabled'}>↑</button><button type="button" data-a="down" aria-label="아래로" ${i < list.length - 1 ? '' : 'disabled'}>↓</button><button type="button" data-a="del" aria-label="이 줄 지우기">×</button></span>
+</div>`).join('');
+}
+$('orderRows').addEventListener('input', e => {
+  const el = e.target.closest('.orow'); if (!el || !e.target.dataset.k) return;
+  curOrder()[+el.dataset.i][e.target.dataset.k] = e.target.value; drawChips(); syncSermonFields(); changed();
+});
+$('orderRows').addEventListener('click', e => {
+  const b = e.target.closest('button[data-a]'); if (!b) return;
+  const list = curOrder(), i = +b.closest('.orow').dataset.i, a = b.dataset.a;
+  if (a === 'del') list.splice(i, 1);
+  if (a === 'up' && i > 0) list.splice(i - 1, 0, list.splice(i, 1)[0]);
+  if (a === 'down' && i < list.length - 1) list.splice(i + 1, 0, list.splice(i, 1)[0]);
+  drawOrderRows(); drawChips(); syncSermonFields(); changed();
+});
+$('orderAdd').addEventListener('click', () => { const list = curOrder(); list.push(row('', '', '')); drawOrderRows(); changed(); const last = $('o-l-' + (list.length - 1)); if (last) last.focus(); });
+$('orderReset').addEventListener('click', () => {
+  if (special()) S.sp.order = clone(SP_TEMPLATE); else S.order = clone(BASE.order);
+  drawOrderRows(); drawChips(); syncSermonFields(); changed();
+});
+
+/* 이름 단추: 설교자와 기도인도자 */
+const CHIP = { preach: { list: 'preachNames', re: PREACH, also: /환영|광고/ }, pray: { list: 'prayNames', re: PRAY } };   // 설교자와 '환영 및 광고'는 한 세트
+const rowFor = re => curOrder().find(r => re.test(r.l || ''));
+function setRole(kind, name) {
+  const c = CHIP[kind], main = rowFor(c.re);
+  if (main) main.r = name;
+  if (c.also) curOrder().forEach(r => { if (c.also.test(r.l || '')) r.r = name; });
+}
+function drawChips() {
+  Object.keys(CHIP).forEach(kind => {
+    const c = CHIP[kind], r = rowFor(c.re), now = r ? (r.r || '').trim() : null;
+    const box = $('chips-' + kind);
+    if (!r) { box.innerHTML = `<span class="help">예배 순서에 ${kind === 'pray' ? '"기도인도"' : '"말씀"이나 "설교"'} 줄이 없습니다.</span>`; return; }
+    box.innerHTML = S[c.list].map((name, i) => `<span class="chip${name === now ? ' on' : ''}"><button type="button" class="pick" data-kind="${kind}" data-i="${i}" aria-pressed="${name === now}">${esc(name)}</button><button type="button" class="del" data-kind="${kind}" data-i="${i}" aria-label="${esc(name)} 단추 지우기">×</button></span>`).join('')
+      + (now && !S[c.list].includes(now) ? `<span class="help">지금: ${esc(now)}</span>` : '');
+  });
+}
+document.querySelector('.form').addEventListener('click', e => {
+  const b = e.target.closest('.chip button, button[data-add]'); if (!b) return;
+  if (b.dataset.add) {
+    const kind = b.dataset.add, c = CHIP[kind], inp = $('add-' + kind), name = inp.value.trim();
+    if (!name) { inp.focus(); return; }
+    if (!S[c.list].includes(name)) S[c.list].push(name);
+    setRole(kind, name);
+    inp.value = ''; drawOrderRows(); drawChips(); changed(); return;
+  }
+  const c = CHIP[b.dataset.kind], i = +b.dataset.i;
+  if (b.classList.contains('del')) S[c.list].splice(i, 1);
+  else setRole(b.dataset.kind, S[c.list][i]);
+  drawOrderRows(); drawChips(); changed();
+});
+['preach', 'pray'].forEach(kind => $('add-' + kind).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); document.querySelector(`button[data-add="${kind}"]`).click(); } }));
+
+TEXT.forEach(k => $('f-' + k).addEventListener('input', e => {
+  if (special() && SPF[k]) {   // 그 줄의 가운데 글을 바로 고침
+    const list = curOrder(), i = list.findIndex(r => SPF[k].test(r.l || ''));
+    if (i >= 0) { list[i].m = e.target.value; const cell = $('o-m-' + i); if (cell) cell.value = e.target.value; }
+  } else S[k] = e.target.value;
+  if (k === 'addr') qrNote();
+  if (k === 'date') autoBirthdays();
+  changed();
+}));
+CHECK.forEach(k => $('f-' + k).addEventListener('change', e => { S[k] = e.target.checked; $('f-leader').disabled = !S.leaderOn; qrNote(); if (k === 'bdayAuto') autoBirthdays(); changed(); }));
+$('f-lineGap').addEventListener('change', e => { S.lineGap = +e.target.value || 30; changed(); });
+HELPS.forEach(k => $('f-h-' + k).addEventListener('input', e => { S.help[k] = e.target.value; changed(); }));
+Object.keys(SPTEXT).forEach(id => $('f-' + id).addEventListener('input', e => { S.sp[SPTEXT[id]] = e.target.value; changed(); }));
+$('f-spBg').addEventListener('change', e => { S.sp.bg = e.target.value; changed(); });
+document.querySelectorAll('#modeSeg button').forEach(b => b.addEventListener('click', () => { S.mode = b.dataset.mode; fillForm(); fitScale(); changed(); }));
+function qrNote() {
+  const t = accountText(S.addr);
+  note('qrNote', !S.qrOn ? '' : t ? 'QR에 담기는 글: ' + t + ' (휴대폰 카메라로 비추면 이 글이 뜨고, 복사할 수 있습니다)' : '위 칸에서 "헌금계좌 : 은행 계좌번호" 줄을 찾지 못해 QR을 넣지 않았습니다.', S.qrOn && !t);
+}
+
+/* 소식을 붙여넣을 때 '생일자'·'새신자' 줄이 있으면 아래 칸으로 나눠 담기 */
+function splitNews(text) {
+  const lines = text.replace(/\r/g, '').split('\n'), out = { news: [], birthdays: [], newcomers: [] };
+  let cur = 'news';
+  for (const line of lines) {
+    const t = line.trim();
+    const m = /^(?:[♥♡*※▶\-·]\s*)?(생일자|생일|새신자|새가족)\s*[:：]?\s*(.*)$/.exec(t);
+    if (m && m[2].length < 40 && (cur !== 'news' || !/^\d/.test(t))) {
+      cur = /생일/.test(m[1]) ? 'birthdays' : 'newcomers';
+      if (m[2]) out[cur].push(m[2]);
+      continue;
+    }
+    if (cur === 'news') out.news.push(line); else if (t) out[cur].push(...t.split(/\s{3,}/).map(s => s.trim()).filter(Boolean));
+  }
+  while (out.news.length && !out.news[out.news.length - 1].trim()) out.news.pop();
+  return out;
+}
+$('f-news').addEventListener('paste', e => {
+  const text = (e.clipboardData || window.clipboardData).getData('text');
+  if (!text || !/(생일자|새신자|새가족)/.test(text)) return;
+  const el = e.target;
+  if (el.value.trim() && !(el.selectionStart === 0 && el.selectionEnd === el.value.length)) return; // 빈 칸이거나 전체를 바꿀 때만
+  e.preventDefault();
+  const r = splitNews(text);
+  S.news = r.news.join('\n'); S.birthdays = r.birthdays.join('\n'); S.newcomers = r.newcomers.join('\n');
+  fillForm(); changed();
+  note('newsMsg', '붙여넣은 글에서 생일자·새신자를 아래 칸으로 나눠 담았습니다.');
+});
+
+/* ───────── 생일 명단: 미리 넣어 두면 날짜에 맞춰 그 주 생일자가 자동으로 들어감 ─────────
+   명단은 "월/일 이름 호칭" 한 줄에 한 명. 태어난 해는 버리고 월·일만 둠. 서버의 편집자 전용 칸(juboConf/common)에만 저장되고 열람 화면에는 나가지 않음 */
+function monthDay(v, year) {
+  if (v === '' || v == null) return null;
+  const ok = (m, d) => (m >= 1 && m <= 12 && d >= 1 && d <= 31 ? { m, d } : null);
+  if (typeof v === 'number') {
+    if (v >= 10000101 && v <= 99991231) return ok(Math.floor(v / 100) % 100, v % 100);            // 19951223
+    if (v > 0 && v < 100000) {                                                                     // 엑셀 날짜 번호
+      const dt = new Date(Date.UTC(1899, 11, 30) + Math.floor(v) * 86400000);
+      if (dt.getUTCFullYear() >= 1900 && dt.getUTCFullYear() <= year) return ok(dt.getUTCMonth() + 1, dt.getUTCDate());
+    }
+    if (v >= 101 && v <= 991231) return ok(Math.floor(v / 100) % 100, v % 100);                    // 951223, 050312
+    return null;
+  }
+  const t = String(v).trim(); let m;
+  if ((m = /^(\d{4})\s*[-./]\s*(\d{1,2})\s*[-./]\s*(\d{1,2})\.?$/.exec(t))) return ok(+m[2], +m[3]);   // 1995-12-23
+  if ((m = /^(\d{2})\s*[-./]\s*(\d{1,2})\s*[-./]\s*(\d{1,2})\.?$/.exec(t))) return ok(+m[2], +m[3]);   // 95.12.23
+  if ((m = /^(\d{1,2})\s*[\/.\-]\s*(\d{1,2})\.?$/.exec(t))) return ok(+m[1], +m[2]);                 // 12/23
+  if ((m = /^(\d{4})(\d{2})(\d{2})$/.exec(t))) return ok(+m[2], +m[3]);
+  if ((m = /^(\d{2})(\d{2})(\d{2})$/.exec(t))) return ok(+m[2], +m[3]);
+  return null;
+}
+const TITLE = { 남: '형제', 남자: '형제', M: '형제', m: '형제', 여: '자매', 여자: '자매', F: '자매', f: '자매' };
+const thisYear = () => +(S.date || '').slice(0, 4) || new Date().getFullYear();
+/* 명단 한 줄 → { m, d, label }. 날짜는 줄 어디에 있어도 되고(12/8, 1995-12-23, 12월 8일), 남·여는 형제·자매로 바꿈 */
+function rosterLine(line) {
+  let t = line.replace(/^[\s♥♡*·•\-]+/, '').trim(); if (!t) return null;
+  t = t.replace(/(\d{4})\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})\s*일?/, '$1-$2-$3').replace(/(\d{1,2})\s*월\s*(\d{1,2})\s*일?/, '$1/$2').replace(/(\d{2,4})\.\s+(\d{1,2})\.\s+(\d{1,2})\.?/, '$1.$2.$3');
+  let md = null; const rest = [];
+  for (const tok of t.split(/[\s,;]+/).filter(Boolean)) {
+    if (!md && /^\d/.test(tok) && /[\/.\-]|^\d{6}$|^\d{8}$/.test(tok) && (md = monthDay(tok, thisYear()))) continue;
+    if (/^\d{1,3}\.?$/.test(tok) || /^[●○◯✓v✔]$/.test(tok)) continue;        // 번호, 출석 표시
+    rest.push(TITLE[tok] || tok);
+  }
+  return md && rest.length ? { m: md.m, d: md.d, label: rest.join(' ') } : { bad: line.trim() };
+}
+function parseRoster(text) {
+  const list = [], bad = [];
+  String(text || '').replace(/\r/g, '').split('\n').forEach(l => { const r = rosterLine(l); if (!r) return; if (r.bad) bad.push(r.bad); else list.push(r); });
+  list.sort((a, b) => a.m - b.m || a.d - b.d);
+  return { list, bad };
+}
+const rosterText = (list, bad) => list.map(p => `${p.m}/${p.d} ${p.label}`).concat(bad || []).join('\n');
+function rosterCount() {
+  const r = parseRoster(S.roster);
+  $('rosterCount').textContent = r.list.length ? r.list.length + '명' : '아직 없음';
+  return r;
+}
+/* 표(엑셀·CSV의 줄과 칸) → 명단. "이름"과 "생년월일(생일)" 칸을 찾아 읽음 */
+function tableToRoster(rows) {
+  const cell = v => String(v == null ? '' : v).replace(/\s+/g, '');
+  const hi = rows.slice(0, 30).findIndex(r => r.some(c => /^(이름|성명)$/.test(cell(c))) && r.some(c => /생년월일|생일/.test(cell(c))));
+  if (hi < 0) return null;
+  const H = rows[hi].map(cell), col = re => H.findIndex(h => re.test(h));
+  const cn = col(/^(이름|성명)$/), cb = col(/생년월일|생일/), cg = col(/성별/), ct = col(/호칭|직분/);
+  const list = [];
+  rows.slice(hi + 1).forEach(r => {
+    const name = String(r[cn] == null ? '' : r[cn]).trim(), md = monthDay(r[cb], thisYear());
+    if (!name || !md) return;
+    const title = (ct >= 0 && String(r[ct] || '').trim()) || TITLE[String(cg >= 0 ? r[cg] || '' : '').trim()] || '';
+    list.push({ m: md.m, d: md.d, label: name + (title ? ' ' + title : '') });
+  });
+  return list;
+}
+/* 엑셀(.xlsx) 파일 읽기: 압축을 풀어 시트의 줄과 칸만 꺼냄 (바깥 도구 없이, 인터넷 없이도 됨) */
+async function readXlsx(buf) {
+  const u8 = new Uint8Array(buf), dv = new DataView(buf), td = new TextDecoder();
+  let e = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 66000); i--) if (u8[i] === 0x50 && u8[i + 1] === 0x4b && u8[i + 2] === 5 && u8[i + 3] === 6) { e = i; break; }
+  if (e < 0) throw new Error('not-xlsx');
+  const files = {}; let off = dv.getUint32(e + 16, true);
+  for (let n = dv.getUint16(e + 10, true); n > 0 && off + 46 <= u8.length && dv.getUint32(off, true) === 0x02014b50; n--) {
+    const nlen = dv.getUint16(off + 28, true);
+    files[td.decode(u8.subarray(off + 46, off + 46 + nlen))] = { method: dv.getUint16(off + 10, true), size: dv.getUint32(off + 20, true), at: dv.getUint32(off + 42, true) };
+    off += 46 + nlen + dv.getUint16(off + 30, true) + dv.getUint16(off + 32, true);
+  }
+  const get = async name => {
+    const f = files[name]; if (!f) return '';
+    const start = f.at + 30 + dv.getUint16(f.at + 26, true) + dv.getUint16(f.at + 28, true), raw = u8.subarray(start, start + f.size);
+    if (f.method === 0) return td.decode(raw);
+    if (f.method !== 8 || typeof DecompressionStream !== 'function') throw new Error('unzip');
+    return td.decode(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+  };
+  const xml = t => new DOMParser().parseFromString(t, 'application/xml');
+  const names = Object.keys(files).filter(n => /^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort((a, b) => parseInt(a.slice(18), 10) - parseInt(b.slice(18), 10));
+  if (!names.length) throw new Error('not-xlsx');
+  const sst = [], ss = await get('xl/sharedStrings.xml');
+  if (ss) for (const si of Array.from(xml(ss).getElementsByTagName('si'))) sst.push(Array.from(si.getElementsByTagName('t')).filter(x => x.parentNode.nodeName !== 'rPh').map(x => x.textContent).join(''));
+  const sheets = [];
+  for (const n of names) {
+    const rows = [];
+    for (const row of Array.from(xml(await get(n)).getElementsByTagName('row'))) {
+      const out = [];
+      for (const c of Array.from(row.getElementsByTagName('c'))) {
+        let ci = 0; for (const ch of (c.getAttribute('r') || '').replace(/\d+/g, '')) ci = ci * 26 + ch.charCodeAt(0) - 64;
+        ci = ci ? ci - 1 : out.length;
+        const t = c.getAttribute('t'), v = c.getElementsByTagName('v')[0];
+        if (t === 's') out[ci] = v ? sst[+v.textContent] || '' : '';
+        else if (t === 'inlineStr') out[ci] = Array.from(c.getElementsByTagName('t')).map(x => x.textContent).join('');
+        else if (v) out[ci] = t === 'str' || t === 'b' || t === 'e' || isNaN(+v.textContent) ? v.textContent : +v.textContent;
+      }
+      rows.push(Array.from(out, x => (x == null ? '' : x)));
+    }
+    sheets.push(rows);
+  }
+  return sheets;
+}
+/* 파일에서 읽은 사람을 명단에 더함: 이미 있는 이름은 그대로 둠(고쳐 둔 생일을 덮어쓰지 않음) */
+function addToRoster(found) {
+  const cur = parseRoster(S.roster), key = p => p.label.split(' ')[0], have = new Set(cur.list.map(key));
+  const fresh = found.filter(p => !have.has(key(p)) && have.add(key(p)));
+  S.roster = rosterText(parseRoster(rosterText(cur.list.concat(fresh))).list, cur.bad);
+  $('f-roster').value = S.roster; rosterCount();
+  return { added: fresh.length, kept: found.length - fresh.length };
+}
+$('f-rosterFile').addEventListener('change', async e => {
+  const file = e.target.files && e.target.files[0]; if (!file) return;
+  try {
+    let found = null;
+    if (/\.xls$/i.test(file.name)) { note('rosterMsg', '옛 엑셀(.xls) 파일은 읽지 못합니다. 엑셀에서 "다른 이름으로 저장 → Excel 통합 문서(.xlsx)"로 바꿔 올려 주세요.', true); e.target.value = ''; return; }
+    if (/\.xlsx$/i.test(file.name)) { for (const rows of await readXlsx(await file.arrayBuffer())) { found = tableToRoster(rows); if (found && found.length) break; } }
+    else { const text = await file.text(); found = tableToRoster(text.replace(/\r/g, '').split('\n').map(l => l.split(/\t|,/))) || parseRoster(text).list; }
+    if (!found || !found.length) note('rosterMsg', '이 파일에서 "이름"과 "생년월일" 칸을 찾지 못했습니다. 명단 칸에 직접 적어 주세요.', true);
+    else {
+      const r = addToRoster(found);
+      note('rosterMsg', `파일에서 생일이 적힌 ${found.length}명을 읽었습니다. ` + (r.kept ? `새 이름 ${r.added}명을 더하고, 이미 있던 ${r.kept}명은 그대로 두었습니다.` : `${r.added}명을 명단에 넣었습니다.`) + ' 틀린 생일은 명단에서 바로 고치면 됩니다.');
+      autoBirthdays(); changed();
+    }
+  } catch (err) {
+    note('rosterMsg', '파일을 읽지 못했습니다. 암호가 걸려 있거나 엑셀(.xlsx) 파일이 아닌 것 같습니다. 명단 칸에 직접 적어 주세요.', true);
+  }
+  e.target.value = '';
+});
+/* 명단을 손으로 고치면: 칸을 벗어날 때 날짜순으로 정리하고(태어난 해는 버림) 그 주 생일자를 다시 넣음 */
+$('f-roster').addEventListener('change', e => {
+  const r = parseRoster(e.target.value);
+  S.roster = rosterText(r.list, r.bad); e.target.value = S.roster; rosterCount();
+  note('rosterMsg', r.bad.length ? `날짜를 읽지 못한 줄이 ${r.bad.length}개 있어 맨 아래에 두었습니다. "12/8 이름 형제"처럼 적어 주세요.` : (r.list.length ? `명단 ${r.list.length}명을 날짜순으로 정리했습니다.` : ''), !!r.bad.length);
+  autoBirthdays(); changed();
+});
+$('f-bdayRange').addEventListener('change', e => { S.bdayRange = e.target.value; autoBirthdays(); changed(); });
+/* 주보 날짜가 든 한 주의 생일자 */
+function weekBirthdays() {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(S.date || ''); if (!m) return null;
+  const base = Date.UTC(+m[1], +m[2] - 1, +m[3]), list = parseRoster(S.roster).list, lines = [];
+  const day = i => { const t = new Date(base + (S.bdayRange === 'next' ? i : i - 6) * 86400000); return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate() }; };
+  const leap = y => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  let count = 0;
+  const add = (mm, dd) => { const who = list.filter(p => p.m === mm && p.d === dd); if (who.length) { lines.push(`${mm}/${dd} ` + who.map(p => p.label).join(', ')); count += who.length; } };
+  for (let i = 0; i < 7; i++) { const t = day(i); add(t.m, t.d); if (t.m === 2 && t.d === 28 && !leap(t.y)) add(2, 29); }   // 평년에는 2월 29일 생일을 2월 28일 주에
+  const a = day(0), b = day(6);
+  return { text: lines.join('\n'), count, range: `${a.m}/${a.d}~${b.m}/${b.d}` };
+}
+/* 그 주 생일자를 '생일자' 칸에 넣기. 손으로 고친 글은 덮어쓰지 않고, 단추를 눌렀을 때만 바꿈 */
+function autoBirthdays(force) {
+  const btn = $('bdayApply');
+  if (!(S.roster || '').trim() || (!S.bdayAuto && !force)) { btn.hidden = true; note('bdayMsg', ''); return; }
+  const w = weekBirthdays(); if (!w) return;
+  const cur = (S.birthdays || '').trim(), last = (S.bdayAutoText || '').trim();
+  if (force || !cur || cur === last || cur === w.text) {
+    S.birthdays = w.text; S.bdayAutoText = w.text; $('f-birthdays').value = w.text; btn.hidden = true;
+    note('bdayMsg', w.count ? `명단에서 ${w.range} 생일 ${w.count}명을 넣었습니다. 이번 주만 다르게 하려면 위 칸에서 고치세요.` : `명단에는 ${w.range}에 생일인 사람이 없습니다.`);
+  } else {
+    btn.hidden = false;
+    note('bdayMsg', `생일자 칸은 직접 적은 글이라 그대로 두었습니다. 명단으로는 ${w.range}에 ` + (w.count ? `${w.count}명입니다.` : '생일인 사람이 없습니다.'));
+  }
+}
+$('bdayApply').addEventListener('click', () => { autoBirthdays(true); changed(); });
+
+/* 속지 내용을 한꺼번에 넣기
+   · 교사모임 자료의 "묵상을 위한 질문과 적용" 1~4번 → 질문 1~4 (그대로)
+   · 말머리를 붙인 글: 요약 / 질문 1~4 / 적용 1·2 / 나눔 1·2 / 본문: / 통독:
+   wrapped=true 는 PDF처럼 줄이 중간에서 끊긴 글 (끊긴 줄을 다시 이어 붙임) */
+function parseShare(text, wrapped) {
+  const lines = text.replace(/\r/g, '').split('\n').map(l => l.trim());
+  const out = {}, NUM = ['q1', 'q2', 's1', 's2'];
+  const qHead = lines.findIndex(l => /묵상을\s*위한\s*질문|질문과\s*적용/.test(l));
+  const join = (a, b, key) => {
+    if (!a) return b;
+    if (wrapped) return a + (/[가-힣]$/.test(a) && /^[가-힣]/.test(b) ? '' : ' ') + b;
+    return a + (key === 'summary' ? ' ' : '\n') + b;
+  };
+  const label = t => {
+    let m;
+    if ((m = /^(?:설교\s*)?요약\s*[:：.]?\s*(.*)$/.exec(t))) return ['summary', m[1]];
+    if ((m = /^(?:본문\s*)?(?:확인\s*)?질문\s*([1-4])\s*[:：.)]?\s*(.*)$/.exec(t))) return [NUM[m[1] - 1], m[2]];
+    if ((m = /^(?:묵상\s*)?(?:나눔|적용|묵상)\s*(?:질문\s*)?([12])\s*[:：.)]?\s*(.*)$/.exec(t))) return ['s' + m[1], m[2]];
+    if ((m = /(?:^|\s)(?:성경구절|본문)\s*[:：]\s*(\S.*)$/.exec(t))) return ['passage', m[1]];
+    if ((m = /^(?:이번\s*주\s*)?통독\s*[:：]\s*(.+)$/.exec(t))) return ['reading', m[1]];
+    return null;
+  };
+  let cur = null;
+  lines.forEach((t, i) => {
+    if (!t) return;
+    if (i === qHead) { cur = null; return; }
+    if (/^-\s*\d+\s*-$/.test(t)) return;                         // 쪽 번호
+    if (/과\s*핵심\s*$/.test(t) && qHead >= 0) { cur = 'key'; out.key = []; return; }
+    if (cur === 'key') {                                           // 핵심 세 줄 (요약 초안으로 씀)
+      if (/^[^\w가-힣\s"'“‘(\[]\s*/.test(t) && !/^\d/.test(t)) { out.key.push(t.replace(/^[^\w가-힣\s"'“‘(\[]\s*/, '')); return; }
+      if (t.length > 14 && out.key.length) { out.key[out.key.length - 1] = join(out.key[out.key.length - 1], t); return; }
+      cur = null;
+    }
+    const inQ = qHead < 0 || i > qHead;
+    const n = inQ && /^([1-4])\s*[.)]\s*(.+)$/.exec(t);
+    if (n) { cur = NUM[n[1] - 1]; out[cur] = n[2]; return; }
+    const hit = label(t);
+    if (hit && (qHead < 0 || i > qHead || hit[0] === 'passage')) { cur = hit[0] === 'passage' && qHead >= 0 && i < qHead ? null : hit[0]; out[hit[0]] = hit[1] || ''; return; }
+    if (cur && cur !== 'key' && inQ) out[cur] = join(out[cur], t, cur);
+  });
+  if (out.key && !out.key.length) delete out.key;
+  return out;
+}
+function applyShare(r, msgId, from) {
+  const qs = ['q1', 'q2', 's1', 's2'].filter(k => r[k]);
+  const other = ['summary', 'reading'].filter(k => r[k]);
+  if (!qs.length && !other.length && !r.key) { note(msgId, from === 'pdf' ? '이 파일에서 "묵상을 위한 질문과 적용"의 1~4번 질문을 찾지 못했습니다. 질문을 복사해 위 칸에 붙여넣어 주세요.' : '질문을 찾지 못했습니다. 교사모임 자료의 1~4번 질문을 번호째 붙여넣거나, 줄 앞에 요약 / 질문 1 같은 말머리를 붙여 주세요.', true); return false; }
+  qs.concat(other).forEach(k => { S[k] = r[k]; });
+  const said = [];
+  if (qs.length) said.push('질문 ' + qs.length + '개를 그대로 넣었습니다.');
+  if (r.passage) {
+    const same = r.passage.replace(/\s/g, '') === (S.passage || '').replace(/\s/g, '');
+    if (!S.passage || (from === 'paste' && !same)) { S.passage = r.passage; said.push('본문도 넣었습니다.'); }
+    else if (!same) said.push('자료의 본문(' + r.passage + ')이 주보 본문(' + S.passage + ')과 다릅니다. 확인해 주세요.');
+  }
+  if (r.key && !r.summary) {
+    if (!S.summary.trim()) { S.summary = r.key.join(' '); said.push('요약 칸에는 자료의 "핵심"을 넣어 두었습니다. 청년들이 읽기 쉽게 다듬어 주세요.'); }
+    else said.push('요약은 그대로 두었습니다.');
+  }
+  fillForm(); changed(); note(msgId, said.join(' ') || '아래 칸에 나눠 담았습니다.');
+  return true;
+}
+$('shareApply').addEventListener('click', () => {
+  if (applyShare(parseShare($('sharePaste').value, false), 'shareMsg', 'paste')) $('sharePaste').value = '';
+});
+
+/* 교사모임 자료 PDF에서 글자 읽기 */
+async function pdfLines(file) {
+  const CDN = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+  if (!window.pdfjsLib) { await loadScript(CDN + 'pdf.min.js'); await loadScript(CDN + 'pdf.worker.min.js'); }
+  const doc = await window.pdfjsLib.getDocument({ data: await file.arrayBuffer(), disableFontFace: true, useSystemFonts: true }).promise;
+  const out = [];
+  for (let n = 1; n <= doc.numPages; n++) {
+    const tc = await (await doc.getPage(n)).getTextContent();
+    const items = tc.items.filter(i => i.str && i.str.length).map(i => ({ x: i.transform[4], y: i.transform[5], w: i.width || 0, h: Math.abs(i.transform[3]) || 10, s: i.str }));
+    items.sort((a, b) => (Math.abs(b.y - a.y) > 3 ? b.y - a.y : a.x - b.x));
+    let line = null; const rows = [];
+    for (const it of items) { if (!line || Math.abs(line.y - it.y) > 3) { line = { y: it.y, parts: [] }; rows.push(line); } line.parts.push(it); }
+    for (const L of rows) {
+      L.parts.sort((a, b) => a.x - b.x);
+      let s = '', end = null;
+      for (const pt of L.parts) { if (end !== null && pt.x - end > pt.h * 0.2 && !/\s$/.test(s) && !/^\s/.test(pt.s)) s += ' '; s += pt.s; end = pt.x + pt.w; }
+      s = s.replace(/\s+/g, ' ').trim(); if (s) out.push(s);
+    }
+  }
+  return out;
+}
+$('f-lesson').addEventListener('change', async e => {
+  const file = e.target.files && e.target.files[0]; if (!file) return;
+  note('lessonMsg', '자료를 읽는 중입니다…');
+  try {
+    let text;
+    if (/\.pdf$/i.test(file.name) || file.type === 'application/pdf') text = (await pdfLines(file)).join('\n');
+    else text = await file.text();
+    applyShare(parseShare(text, true), 'lessonMsg', 'pdf');
+  } catch (err) {
+    note('lessonMsg', '파일을 읽지 못했습니다. 인터넷에 연결되어 있는지 확인하거나, 질문을 복사해 아래 칸에 붙여넣어 주세요.', true);
+  }
+  e.target.value = '';
+});
+function note(id, msg, bad) { const el = $(id); el.textContent = msg; el.className = 'msg' + (bad ? ' bad' : ''); el.hidden = !msg; }
+
+/* 그림 올리기: 로고, 헌신·절기예배 바탕 그림 */
+function readImage(file, max, type, done, fail) {
+  if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type)) { fail(); return; }
+  const rd = new FileReader();
+  rd.onload = () => {
+    const img = new Image();
+    img.onload = () => { // 너무 큰 그림은 줄여서 담기
+      const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      done(c.toDataURL(type || (file.type === 'image/jpeg' ? 'image/jpeg' : 'image/png'), 0.88));
+    };
+    img.onerror = fail;
+    img.src = rd.result;
+  };
+  rd.readAsDataURL(file);
+}
+$('f-logo').addEventListener('change', e => {
+  const file = e.target.files && e.target.files[0]; if (!file) return;
+  readImage(file, 1200, null, url => { S.logo = url; note('logoMsg', '로고 그림을 바꿨습니다.'); changed(); }, () => note('logoMsg', 'PNG나 JPG 그림 파일을 골라 주세요.', true));
+});
+$('logoReset').addEventListener('click', () => { S.logo = ''; $('f-logo').value = ''; note('logoMsg', '처음 불꽃 그림으로 되돌렸습니다.'); changed(); });
+$('f-spBgImage').addEventListener('change', e => {
+  const file = e.target.files && e.target.files[0]; if (!file) return;
+  readImage(file, 1500, 'image/jpeg', url => { S.sp.bgImage = url; note('spBgMsg', '바탕 그림을 넣었습니다. 왼쪽 면 전체에 깔립니다.'); changed(); }, () => note('spBgMsg', 'PNG나 JPG 그림 파일을 골라 주세요.', true));
+});
+$('spBgReset').addEventListener('click', () => { S.sp.bgImage = ''; $('f-spBgImage').value = ''; note('spBgMsg', '바탕 그림을 빼고 바탕색으로 되돌렸습니다.'); changed(); });
+
+/* 비우기 · 견본 */
+let armed = null;
+function confirmBtn(btn, label, run) {
+  btn.addEventListener('click', () => {
+    if (armed === btn) { armed = null; btn.textContent = label; btn.classList.remove('arm'); run(); return; }
+    if (armed) { armed.textContent = armed.dataset.label; armed.classList.remove('arm'); }
+    armed = btn; btn.dataset.label = label; btn.textContent = '한 번 더 누르면 ' + label; btn.classList.add('arm');
+    setTimeout(() => { if (armed === btn) { armed = null; btn.textContent = label; btn.classList.remove('arm'); } }, 4000);
+  });
+}
+confirmBtn($('clearWeek'), '이번 주 내용 비우기', () => {
+  WEEKLY.forEach(k => { S[k] = ''; });
+  if (special()) {   // 견본이면 빈 틀로, 직접 짠 순서면 줄은 두고 제목·본문·찬송 장수·기도인도자만 비움
+    S.sp.title = '';
+    if (S.sp.sample) S.sp.order = clone(SP_TEMPLATE);
+    else S.sp.order.forEach(r => { if (PREACH.test(r.l) || READ.test(r.l) || /^\d+\s*장$/.test((r.m || '').trim())) r.m = ''; if (PRAY.test(r.l)) r.r = ''; });
+    S.sp.sample = false;
+  } else { S.order.forEach(r => { if (PRAY.test(r.l)) r.r = ''; }); S.sample = false; }
+  S.bdayAutoText = ''; fillForm(); fillPub(); autoBirthdays(); changed();   // 서버 판: 날짜는 그대로(다른 날짜 주보를 덮지 않게). 새 날짜는 위의 '새 주보'로
+});
+confirmBtn($('rosterClear'), '명단 비우기', () => { S.roster = ''; $('f-roster').value = ''; rosterCount(); note('rosterMsg', '생일 명단을 비웠습니다. 생일자 칸의 글은 그대로입니다.'); autoBirthdays(); changed(); });
+confirmBtn($('loadSample'), '견본 다시 넣기', () => {
+  const keep = { date: S.date, mode: S.mode, logo: S.logo, logoText: S.logoText, roster: S.roster, bdayAuto: S.bdayAuto, bdayRange: S.bdayRange, pub: S.pub, swap: S.swap, qrOn: S.qrOn, help: S.help, motto: S.motto, motto2: S.motto2, place: S.place, addr: S.addr, prayNames: S.prayNames, preachNames: S.preachNames };
+  S = Object.assign(withSample(), keep); S.date = S.date || comingSunday(); fillForm(); fillPub(); autoBirthdays(); changed();
+});
+
+/* ── 미리보기 ── */
+const sheet1 = $('sheet1'), sheet2 = $('sheet2');
+let timer = 0;
+function changed() { save(); clearTimeout(timer); timer = setTimeout(draw, 90); }
+function draw() {
+  const logo = S.logo || LOGO;
+  const a = drawOuter(sheet1, S, logo), b = special() ? null : drawInner(sheet2, S);
+  const m1 = [], m2 = [];
+  if (a.cut) m1.push(['bad', '소식이 칸보다 깁니다. 아랫부분이 잘리니 글을 줄여 주세요.']);
+  else if (a.small) m1.push(['', '소식이 길어 글자를 조금 줄였습니다.']);
+  if (a.orderCut) m1.push(['bad', '예배 순서가 흰 칸보다 깁니다. 아랫부분이 잘리니 줄을 줄이거나 가운데 글을 짧게 해 주세요.']);
+  else if (a.orderTiny) m1.push(['', '예배 순서가 많아 글자를 줄였습니다.']);
+  if (b && b.cut) m2.push(['bad', '목장 나눔 글이 길어 아랫부분이 잘립니다. 요약이나 질문을 줄여 주세요.']);
+  else if (b && b.scale < 1) m2.push(['', '목장 나눔 글이 길어 글자를 조금 줄였습니다.']);
+  const show = (el, arr) => { el.innerHTML = arr.map(([c, t]) => `<span class="${c}">${esc(t)}</span>`).join(''); el.hidden = !arr.length; };
+  show($('warn1'), m1); show($('warn2'), m2);
+  $('side1').textContent = special() ? '왼쪽 예배 순서 · 오른쪽 표지와 소식' : S.swap ? '왼쪽 예배 순서·소식 · 오른쪽 표지' : '왼쪽 표지 · 오른쪽 예배 순서·소식';
+}
+function fitScale() {
+  const w = $('stage').clientWidth - 2;
+  const s = Math.max(0.2, Math.min(1.25, w / 1123));
+  document.documentElement.style.setProperty('--s', s.toFixed(4));
+}
+window.addEventListener('resize', fitScale);
+document.querySelectorAll('#viewTabs button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#viewTabs button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  $('stage').dataset.view = b.dataset.view;
+}));
+
+/* ── 인쇄 · PDF ── */
+async function makePdf() {
+  return juboPdf(special() ? [sheet1] : [sheet1, sheet2]);
+}
+$('printBtn').addEventListener('click', () => { clearTimeout(timer); draw(); window.print(); });
+$('pdfBtn').addEventListener('click', async () => {
+  const btn = $('pdfBtn'), label = btn.textContent;
+  clearTimeout(timer); draw();
+  btn.disabled = true; btn.textContent = 'PDF 만드는 중…'; note('printMsg', '');
+  try {
+    juboDownload(await makePdf(), juboFileName(S.date, 'pdf'));
+    note('printMsg', special() ? 'PDF를 내려받았습니다. 한 면만 인쇄하면 됩니다.' : 'PDF를 내려받았습니다. 인쇄할 때 양면, 짧은 쪽 넘김으로 맞춰 주세요.');
+  } catch (err) {
+    note('printMsg', 'PDF를 만들지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요. (' + ((err && err.message) || '알 수 없는 문제') + ')', true);
+  } finally { btn.disabled = false; btn.textContent = label; }
+});
+
+/* ── 시작 ── */
+if (!S.date) S.date = comingSunday();
+fillForm(); autoBirthdays(); fitScale(); draw();
+juboFonts().then(() => { fitScale(); draw(); }).catch(() => { });
+
+</script>
+<script>
+/* ───────── 서버 저장 (2026-12-14 CBSR에 붙임) ─────────
+   juboEdit/{날짜}  편집자만: 그 주 주보의 전체 내용(생일 명단 빼고)
+   juboConf/common  편집자만: 생일 명단, 이름 단추, 열람 화면 설정처럼 주마다 같은 것
+   jubo/{날짜}      누구나 읽음: 열람 화면용(소식 이름·헌금계좌를 설정대로 거른 것, 생일 명단 없음)
+   누가 편집자인지는 서버 규칙(firestore.rules)이 정함: CBSR 관리자이거나 juboEditors/{구글 주소}에 적힌 사람 */
+const COMMON = ['roster', 'bdayAuto', 'bdayRange', 'prayNames', 'preachNames', 'pub'];
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+/* 소식 속 사람 이름 가리기: "박상우 형제" → "박○○ 형제". 호칭이 붙은 이름만 찾으므로 미리보기로 꼭 확인 */
+const TITLES = '형제|자매|집사|권사|장로|목사|전도사|강도사|간사|선교사|사모|선생님|교수';
+const NOT_NAME = /^(담임|부목|원로|협동|모범|전체|우리|모든|여러|담당|교육|청년|초등부|중등부|고등부|유치부|교회|각|새|전|현|前|現)$/;
+function maskNames(t) {
+  return String(t || '').replace(new RegExp('(^|[^가-힣])([가-힣])([가-힣]{1,3})(\\s?)(' + TITLES + ')', 'g'), (all, pre, a, b, sp, title) =>
+    NOT_NAME.test(a + b) ? all : pre + a + '○'.repeat(b.length) + sp + title);
+}
+function publicNews(S) {
+  const pol = (S.pub || {}).news || 'hide';
+  if (pol === 'hide') return { news: '', newcomers: '' };
+  if ((S.newsPub || '').trim()) return { news: S.newsPub, newcomers: pol === 'mask' ? maskNames(S.newcomers) : S.newcomers };
+  return pol === 'mask' ? { news: maskNames(S.news), newcomers: maskNames(S.newcomers) } : { news: S.news, newcomers: S.newcomers };
+}
+/* 열람 화면에 올릴 것만 골라 담음. 생일 명단·이름 단추·편집 설정은 넣지 않음 */
+function publicOf(S) {
+  const acc = ((S.pub || {}).account || 'hide') === 'show';
+  const N = publicNews(S);
+  const P = {
+    v: 1, mode: S.mode, date: S.date, title: S.title, passage: S.passage, leaderOn: S.leaderOn, leader: S.leader,
+    order: clone(S.order), news: N.news, newcomers: N.newcomers, birthdays: S.birthdays,
+    summary: S.summary, q1: S.q1, q2: S.q2, s1: S.s1, s2: S.s2, reading: S.reading,
+    motto: S.motto, motto2: S.motto2, place: S.place,
+    addr: acc ? S.addr : String(S.addr || '').split('\n').filter(l => !/계좌/.test(l)).join('\n'),
+    qrOn: acc && !!S.qrOn, swap: S.swap, logo: S.logo || '', logoText: S.logoText, lineGap: S.lineGap,
+    openOn: S.openOn, prayOn: S.prayOn, help: clone(S.help)
+  };
+  if (S.mode === 'special') P.sp = { title: S.sp.title, leaderLabel: S.sp.leaderLabel, leader: S.sp.leader, bg: S.sp.bg, bgImage: S.sp.bgImage || '', order: clone(S.sp.order) };
+  return P;
+}
+const hashOf = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+
+window.CLOUD = (() => {
+  let db = null, auth = null, cur = null, timer = 0, busy = null, commonJson = '', list = [], pubHash = '', isAdmin = false, ready = false;
+  const st = (t, c) => { const el = $('cSt'); el.textContent = t; el.className = 'st' + (c ? ' ' + c : ''); };
+  const gErr = t => { const el = $('gErr'); el.textContent = t || ''; el.hidden = !t; el.className = 'msg bad'; };
+  const nowName = () => { const u = auth && auth.currentUser; return u ? (u.displayName || (u.email || '').split('@')[0] || '관리자') : ''; };
+  const ts = () => firebase.firestore.FieldValue.serverTimestamp();
+  const fmtAt = t => { try { const d = t && t.toDate ? t.toDate() : null; return d ? `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` : ''; } catch (e) { return ''; } };
+  function weekly(S) { const o = clone(S); COMMON.forEach(k => delete o[k]); return o; }
+  function commonOf(S) { const o = {}; COMMON.forEach(k => { o[k] = S[k]; }); return o; }
+
+  async function init() {
+    const cfg = window.CBSR_FIREBASE_CONFIG;
+    if (!cfg || !window.firebase) throw new Error('서버에 닿지 않습니다. 인터넷 연결을 확인해 주세요.');
+    if (!firebase.apps.length) firebase.initializeApp(cfg);
+    auth = firebase.auth(); db = firebase.firestore();
+    if (cfg.emulator) { auth.useEmulator('http://127.0.0.1:9099'); db.useEmulator('127.0.0.1', 8080); }
+    try { await auth.getRedirectResult(); } catch (e) { gErr('구글로 들어가지 못했습니다. (' + (e.code || e.message) + ')'); }
+    auth.onAuthStateChanged(u => { enter(u).catch(e => { console.warn(e); gErr('불러오지 못했습니다. (' + (e.code || e.message) + ')'); }); });
+  }
+  async function enter(u) {
+    ready = false;
+    if (!u || u.isAnonymous) { $('gate').hidden = false; return; }
+    $('gMsg').textContent = '확인하는 중…';
+    let common;
+    try { common = await db.doc('juboConf/common').get(); }
+    catch (e) {
+      $('gate').hidden = false;
+      $('gMsg').textContent = '주보를 고칠 수 있는 사람만 들어옵니다. 편집 권한을 받은 구글 계정으로 들어가 주세요.';
+      gErr(/permission/.test(e.code || '') ? `이 계정(${u.email || '관리자'})에는 주보 편집 권한이 없습니다. 목사님께 이 주소를 알려 드리고 "편집자"로 더해 달라고 하세요.` : '서버에 닿지 않습니다. (' + (e.code || e.message) + ')');
+      return;
+    }
+    try { isAdmin = (await db.doc('admins/' + u.uid).get()).exists; } catch (e) { isAdmin = false; }
+    $('cEditors').hidden = !isAdmin;
+    $('cWho').textContent = u.email || nowName();
+    commonJson = common.exists ? String(common.data().d || '') : '';
+    await refreshList();
+    const want = new URLSearchParams(location.search).get('d');
+    const cs = comingSunday();
+    let local = null; if (!list.length) { try { local = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { } }
+    const pick = DATE_RE.test(want || '') ? want : list.some(x => x.id === cs) ? cs : (list[0] && list[0].id) || (local && DATE_RE.test(local.date || '') ? local.date : cs);
+    await open(pick, true);
+    $('gate').hidden = true; gErr('');
+  }
+  async function refreshList() {
+    const q = await db.collection('juboEdit').where(firebase.firestore.FieldPath.documentId(), '>=', comingSunday(Date.now() - 400 * 86400000)).orderBy(firebase.firestore.FieldPath.documentId()).get();   // 지난 1년 남짓(내림차순은 따로 색인이 있어야 해서 오름차순으로 받아 뒤집음)
+    list = q.docs.map(d => ({ id: d.id, pubAt: d.data().pubAt || null, pubHash: d.data().pubHash || '', at: d.data().at || null })).reverse();
+    drawList();
+  }
+  function drawList() {
+    const ids = list.map(x => x.id); if (cur && !ids.includes(cur)) ids.unshift(cur);
+    ids.sort().reverse();
+    $('cDate').innerHTML = ids.map(id => { const x = list.find(y => y.id === id); return `<option value="${id}"${id === cur ? ' selected' : ''}>${id.replace(/-/g, '.')}${x && x.pubAt ? ' · 올림' : x ? '' : ' · 새로'}</option>`; }).join('');
+  }
+  /* 한 주보 열기. 없는 날짜면 가장 가까운 지난 주보의 틀(순서·표어 등)을 가져와 새로 만듦 */
+  async function open(date, first) {
+    await flush();
+    let saved = null;
+    const snap = await db.doc('juboEdit/' + date).get();
+    let fresh = false, migrated = false;
+    if (snap.exists) { try { saved = JSON.parse(snap.data().d || 'null'); } catch (e) { saved = null; } pubHash = snap.data().pubHash || ''; }
+    else {
+      fresh = true; pubHash = '';
+      const prev = list.find(x => x.id < date) || list[list.length - 1];
+      if (prev) { const p = await db.doc('juboEdit/' + prev.id).get(); try { saved = JSON.parse(p.data().d || 'null'); } catch (e) { } }
+      else if (first) { try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { } if (saved && saved.date === date) migrated = true; }   // 예전 제작기(이 브라우저)의 내용을 처음 한 번 그대로 옮김
+    }
+    let c = {}; try { c = JSON.parse(commonJson || '{}') || {}; } catch (e) { }
+    if (!commonJson && saved) COMMON.forEach(k => { if (saved[k] != null) c[k] = saved[k]; });   // 예전 판: 명단이 한 묶음에 함께 있었음
+    S = normalize(Object.assign({}, saved || withSample(), c));
+    if (fresh && saved && !migrated) {   // 새 주보: 주마다 바뀌는 칸은 비우고, 날짜를 맞춤
+      WEEKLY.forEach(k => { S[k] = ''; }); S.newsPub = '';
+      S.order.forEach(r => { if (PRAY.test(r.l)) r.r = ''; });
+      S.sample = false; S.bdayAutoText = '';
+      if (S.mode === 'special') { S.sp.title = ''; S.sp.sample = false; }
+    }
+    S.date = date; cur = date;
+    fillForm(); fillPub(); autoBirthdays(); fitScale(); draw();
+    drawList(); pubState();
+    ready = true;
+    if (migrated) { st('이 브라우저에 있던 주보를 가져왔습니다. 서버에 저장합니다.'); dirty(); }
+    else if (fresh) { st('새 주보입니다. 고치면 저장됩니다.'); } else st('저장되어 있음' + (snap.data().at ? ' · ' + fmtAt(snap.data().at) : ''), 'ok');
+    history.replaceState(null, '', '?d=' + date);
+  }
+  function dirty() {
+    if (!ready) return;
+    st('고치는 중…'); pubState(); updatePrev();
+    clearTimeout(timer); timer = setTimeout(() => { saveNow().catch(() => { }); }, 1500);
+  }
+  async function saveNow() {
+    clearTimeout(timer);
+    if (busy) { await busy.catch(() => { }); }
+    busy = (async () => {
+      if (!DATE_RE.test(S.date || '')) { st('날짜를 넣어야 저장됩니다.', 'bad'); throw new Error('no-date'); }
+      const key = S.date, d = JSON.stringify(weekly(S)), c = JSON.stringify(commonOf(S));
+      if (key !== cur && list.some(x => x.id === key)) { st(`${key.replace(/-/g, '.')} 주보가 이미 있어서 저장하지 않았습니다. 날짜를 되돌리거나, 위에서 그 주보를 골라 고쳐 주세요.`, 'bad'); throw new Error('no-date'); }
+      if (d.length > 880000) { st('그림이 너무 커서 저장하지 못했습니다. 로고나 바탕 그림을 작은 것으로 바꿔 주세요.', 'bad'); throw new Error('too-big'); }
+      st('저장하는 중…');
+      const B = db.batch();
+      B.set(db.doc('juboEdit/' + key), { d, at: ts(), by: nowName().slice(0, 40) }, { merge: true });
+      if (c !== commonJson) B.set(db.doc('juboConf/common'), { d: c, at: ts() });
+      await B.commit();
+      commonJson = c;
+      if (key !== cur) { cur = key; history.replaceState(null, '', '?d=' + key); pubHash = (list.find(x => x.id === key) || {}).pubHash || ''; }
+      if (!list.some(x => x.id === key)) { list.push({ id: key, pubAt: null, pubHash: '' }); list.sort((a, b) => a.id < b.id ? 1 : -1); }
+      drawList(); pubState();
+      const t = new Date(); st(`저장됨 · ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`, 'ok');
+    })();
+    try { await busy; } catch (e) {
+      if (!/no-date|too-big/.test(e.message || '')) st('저장하지 못했습니다. 인터넷 연결을 확인해 주세요. (' + (e.code || e.message) + ')', 'bad');
+      throw e;
+    } finally { busy = null; }
+  }
+  async function flush() { if (timer && ready) { clearTimeout(timer); timer = 0; await saveNow().catch(() => { }); } }
+  function pubState() {
+    const x = list.find(y => y.id === S.date), el = $('cPubSt');
+    const on = !!(x && x.pubAt), same = on && hashOf(JSON.stringify(publicOf(S))) === (x.pubHash || pubHash);
+    el.textContent = !on ? '아직 안 올림' : same ? '열람 화면에 올라가 있음' + (fmtAt(x.pubAt) ? ' · ' + fmtAt(x.pubAt) : '') : '올린 뒤 고친 것이 있음';
+    el.className = 'pubst' + (on ? same ? ' on' : ' stale' : '');
+    $('cUnpub').hidden = !on;
+    $('cPub').textContent = on && !same ? '고친 것 다시 올리기' : '열람 화면에 올리기';
+    $('cView').href = 'jubo.html?d=' + (S.date || '');
+  }
+  async function publish() {
+    const btn = $('cPub'); btn.disabled = true;
+    try {
+      await saveNow();
+      const P = publicOf(S), d = JSON.stringify(P), h = hashOf(d);
+      if (d.length > 880000) { st('그림이 너무 커서 올리지 못했습니다.', 'bad'); return; }
+      const B = db.batch();
+      B.set(db.doc('jubo/' + S.date), { d, at: ts() });
+      B.set(db.doc('juboEdit/' + S.date), { pubAt: ts(), pubHash: h }, { merge: true });
+      await B.commit();
+      pubHash = h;
+      const x = list.find(y => y.id === S.date); if (x) { x.pubHash = h; x.pubAt = firebase.firestore.Timestamp.now(); }
+      drawList(); pubState(); st('열람 화면에 올렸습니다.', 'ok');
+    } catch (e) { if (!/no-date|too-big/.test(e.message || '')) st('올리지 못했습니다. (' + (e.code || e.message) + ')', 'bad'); }
+    finally { btn.disabled = false; }
+  }
+  async function unpublish() {
+    try {
+      const B = db.batch();
+      B.delete(db.doc('jubo/' + S.date));
+      B.set(db.doc('juboEdit/' + S.date), { pubAt: null, pubHash: '' }, { merge: true });
+      await B.commit();
+      const x = list.find(y => y.id === S.date); if (x) { x.pubAt = null; x.pubHash = ''; }
+      drawList(); pubState(); st('열람 화면에서 내렸습니다.', 'ok');
+    } catch (e) { st('내리지 못했습니다. (' + (e.code || e.message) + ')', 'bad'); }
+  }
+  /* 편집자 관리(관리자만) */
+  async function drawEditors() {
+    const ul = $('edList'); ul.innerHTML = '<li><span>불러오는 중…</span></li>';
+    try {
+      const q = await db.collection('juboEditors').get();
+      ul.innerHTML = q.docs.length ? q.docs.map(d => `<li><span><b>${esc(d.data().name || '')}</b> ${esc(d.id)}</span><button type="button" class="btn sm" data-del="${esc(d.id)}">빼기</button></li>`).join('') : '<li><span>아직 없습니다.</span></li>';
+    } catch (e) { ul.innerHTML = `<li><span>불러오지 못했습니다. (${esc(e.code || e.message)})</span></li>`; }
+  }
+  function bind() {
+    $('gGoogle').addEventListener('click', async () => {
+      gErr('');
+      const pv = new firebase.auth.GoogleAuthProvider(); pv.setCustomParameters({ prompt: 'select_account' });
+      try { await auth.signInWithPopup(pv); }
+      catch (e) { if (/popup-blocked|operation-not-supported|popup-closed/.test(e.code || '')) { if (!/popup-closed/.test(e.code)) auth.signInWithRedirect(pv); } else gErr('들어가지 못했습니다. (' + (e.code || e.message) + ')'); }
+    });
+    const pw = async () => {
+      gErr('');
+      try { await auth.signInWithEmailAndPassword(window.CBSR_ADMIN_EMAIL, $('gPw').value); $('gPw').value = ''; }
+      catch (e) { gErr(/wrong-password|invalid-credential|invalid-login/.test(e.code || '') ? '비밀번호가 맞지 않습니다.' : '들어가지 못했습니다. (' + (e.code || e.message) + ')'); }
+    };
+    $('gPwGo').addEventListener('click', pw);
+    $('gPw').addEventListener('keydown', e => { if (e.key === 'Enter') pw(); });
+    $('cOut').addEventListener('click', async () => { await flush(); await auth.signOut(); });
+    $('cDate').addEventListener('change', e => { open(e.target.value).catch(err => st('열지 못했습니다. (' + (err.code || err.message) + ')', 'bad')); });
+    $('cNew').addEventListener('click', () => {
+      const cs = comingSunday(), next = list.some(x => x.id === cs) ? comingSunday(new Date(Date.parse(list[0].id + 'T12:00:00') + 7 * 86400000)) : cs;
+      open(next).catch(err => st('만들지 못했습니다. (' + (err.code || err.message) + ')', 'bad'));
+    });
+    $('cPub').addEventListener('click', publish);
+    let armU = 0;
+    $('cUnpub').addEventListener('click', () => {
+      const b = $('cUnpub');
+      if (armU) { clearTimeout(armU); armU = 0; b.textContent = '내리기'; unpublish(); return; }
+      b.textContent = '한 번 더 누르면 내림'; armU = setTimeout(() => { armU = 0; b.textContent = '내리기'; }, 4000);
+    });
+    $('cEditors').addEventListener('click', () => { $('edDlg').showModal(); drawEditors(); });
+    $('edClose').addEventListener('click', () => $('edDlg').close());
+    $('edAdd').addEventListener('click', async () => {
+      const mail = $('edMail').value.trim().toLowerCase(), name = $('edName').value.trim().slice(0, 40), m = $('edMsg');
+      m.hidden = false; m.className = 'msg';
+      if (!/^[^@\s/]+@[^@\s/]+\.[^@\s/]+$/.test(mail)) { m.textContent = '구글 계정 주소를 바르게 적어 주세요.'; m.className = 'msg bad'; return; }
+      try { await db.doc('juboEditors/' + mail).set({ name, at: ts() }); $('edMail').value = ''; $('edName').value = ''; m.textContent = '더했습니다. 그 사람이 이 화면에서 구글 계정으로 들어오면 됩니다.'; drawEditors(); }
+      catch (e) { m.textContent = '더하지 못했습니다. (' + (e.code || e.message) + ')'; m.className = 'msg bad'; }
+    });
+    $('edList').addEventListener('click', async e => {
+      const b = e.target.closest('button[data-del]'); if (!b) return;
+      if (b.dataset.arm !== '1') { b.dataset.arm = '1'; b.textContent = '한 번 더'; return; }
+      try { await db.doc('juboEditors/' + b.dataset.del).delete(); drawEditors(); } catch (err) { b.textContent = '안 됨'; }
+    });
+    window.addEventListener('beforeunload', e => { if (timer) { saveNow().catch(() => { }); e.preventDefault(); e.returnValue = ''; } });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
+  }
+  return { start() { bind(); init().catch(e => { $('gate').hidden = false; gErr(e.message); }); }, dirty, saveNow, pubState };
+})();
+
+/* 열람 화면 설정 칸 */
+function fillPub() {
+  const pub = S.pub || {};
+  document.querySelectorAll('input[name=pubNews]').forEach(r => { r.checked = r.value === (pub.news || 'hide'); });
+  document.querySelectorAll('input[name=pubAcc]').forEach(r => { r.checked = r.value === (pub.account || 'hide'); });
+  $('f-newsPub').value = S.newsPub || '';
+  updatePrev();
+}
+function updatePrev() {
+  const pol = (S.pub || {}).news || 'hide', N = publicNews(S);
+  $('newsPubBox').hidden = pol === 'hide';
+  $('pubPrev').textContent = pol === 'hide' ? '(소식과 새신자는 열람 화면에 나오지 않습니다)' : [N.news, N.newcomers ? '새신자\n' + N.newcomers : ''].filter(x => (x || '').trim()).join('\n\n') || '(소식이 비어 있습니다)';
+}
+document.querySelectorAll('input[name=pubNews]').forEach(r => r.addEventListener('change', () => { S.pub.news = r.value; updatePrev(); changed(); }));
+document.querySelectorAll('input[name=pubAcc]').forEach(r => r.addEventListener('change', () => { S.pub.account = r.value; changed(); }));
+$('f-newsPub').addEventListener('input', e => { S.newsPub = e.target.value; updatePrev(); changed(); });
+fillPub();
+CLOUD.start();
+</script>
+</body>
+</html>
