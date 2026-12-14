@@ -64,6 +64,7 @@
 
   /* 맨 위 알림 띠 */
   const bar = () => {
+    if (/[?&]preview=1\b/.test(location.search)) return;   // 제작기 안의 미리보기 창에는 띠를 넣지 않음
     const el = document.createElement('div'); el.id = 'demoBar';
     el.style.cssText = 'position:relative;z-index:8;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 12px;padding:8px 12px;background:#2f4a6b;color:#fff;font-size:13.5px;line-height:1.45;text-align:center';
     const edit = /jubo_edit\.html$/.test(location.pathname);

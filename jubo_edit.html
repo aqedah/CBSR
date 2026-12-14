@@ -42,22 +42,47 @@ body[data-mode="special"] .only-regular,body[data-mode="regular"] .only-special{
 .msg{font-size:13px;color:var(--muted);margin:6px 0 0}
 .msg.bad{color:var(--bad)}
 .top .msg{margin:0;flex-basis:100%}
+.menuwrap{position:relative}
+.menu{position:absolute;top:calc(100% + 6px);left:0;z-index:40;min-width:200px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:6px;box-shadow:0 12px 30px -12px rgba(60,45,35,.45);display:flex;flex-direction:column}
+.menu.right{left:auto;right:0}
+.menu[hidden]{display:none}
+.menu button,.menu a{display:flex;align-items:center;min-height:42px;padding:8px 12px;border:0;background:none;border-radius:9px;font:inherit;font-size:14.5px;color:var(--ink);text-align:left;text-decoration:none;cursor:pointer;white-space:nowrap}
+.menu button:hover,.menu a:hover{background:var(--soft)}
+.menu button[hidden],.menu a[hidden]{display:none}
+.menu hr{border:0;border-top:1px solid var(--line);margin:5px 4px}
+.menu .who{padding:4px 12px 0;color:var(--muted);font-size:12.5px;overflow-wrap:anywhere;white-space:normal}
+.menu .who:empty{display:none}
+@media (max-width:560px){.top{padding:8px 12px;gap:8px}.top h1{font-size:17px}.top .sub{display:none}.top .btn{padding:6px 11px;min-height:38px}.menu{left:auto;right:0}}
 </style>
 <header class="top">
   <h1>청년부 주보 제작기</h1>
   <span class="sub">중앙성서교회 청년부 · A4 가로</span>
   <span class="sp"></span>
-  <button type="button" class="btn" id="loadSample">견본 다시 넣기</button>
-  <button type="button" class="btn" id="clearWeek">내용 비우기</button>
-  <button type="button" class="btn" id="printBtn">인쇄하기</button>
-  <button type="button" class="btn" id="pdfBtn">PDF 내려받기</button>
+  <div class="menuwrap"><button type="button" class="btn" data-menu="outMenu" aria-haspopup="true" aria-expanded="false">인쇄·PDF <span aria-hidden="true">▾</span></button>
+    <div class="menu" id="outMenu" hidden>
+      <button type="button" id="printBtn">인쇄하기</button>
+      <button type="button" id="pdfBtn">PDF 내려받기</button>
+    </div></div>
+  <div class="menuwrap"><button type="button" class="btn" data-menu="moreMenu" aria-haspopup="true" aria-expanded="false"><span aria-hidden="true">⋯</span> 더보기</button>
+    <div class="menu right" id="moreMenu" hidden>
+      <a id="cView" href="jubo.html" target="_blank" rel="noopener">열람 화면 보기 ↗</a>
+      <button type="button" id="cUnpub" hidden>열람 화면에서 내리기</button>
+      <hr>
+      <button type="button" id="namesBtn">이름 단추 관리</button>
+      <button type="button" id="loadSample">견본 다시 넣기</button>
+      <button type="button" id="clearWeek">내용 비우기</button>
+      <hr>
+      <button type="button" id="cEditors" hidden>편집자 관리</button>
+      <span class="who" id="cWho"></span>
+      <button type="button" id="cOut">나가기</button>
+    </div></div>
   <p class="msg" id="printMsg" hidden></p>
 </header>
 <style>
 .cbar{flex:none;display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:8px 18px;background:#F7F2EE;border-bottom:1px solid var(--line);font-size:14px}
 .cbar select{width:auto;min-height:38px;padding:6px 10px;font-weight:600}
-.weeks{display:flex;gap:6px;flex-wrap:wrap}
-.weeks button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:104px;min-height:52px;padding:6px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;font:inherit;color:var(--ink);cursor:pointer;text-align:left}
+.weeks{display:flex;gap:6px}
+.weeks button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:92px;min-height:46px;padding:5px 11px;border:1px solid var(--line);border-radius:12px;background:#fff;font:inherit;color:var(--ink);cursor:pointer;text-align:left}
 .weeks button b{font-size:14.5px}.weeks button small{font-size:12px;color:var(--muted);white-space:nowrap}
 .weeks button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}.weeks button[aria-pressed=true] small{color:rgba(255,255,255,.8)}
 .weeks button.other{border-style:dashed}
@@ -66,9 +91,32 @@ body[data-mode="special"] .only-regular,body[data-mode="regular"] .only-special{
 .cbar .st{font-size:13px;color:var(--muted)}
 .cbar .st.bad{color:var(--bad);font-weight:600}
 .cbar .st.ok{color:#2f6b3a}
-.cbar .pubst{font-size:13px;padding:3px 9px;border-radius:999px;background:#fff;border:1px solid var(--line)}
-.cbar .pubst.on{border-color:#9fc2a6;color:#2f6b3a}
-.cbar .pubst.stale{border-color:#e0b48e;color:#9a4a12}
+.cbar .pubst{font-size:13px;color:var(--muted)}
+.cbar .pubst::before{content:"· ";color:var(--muted);font-weight:400}
+.cbar .pubst.on{color:#2f6b3a}
+.cbar .pubst.stale{color:#9a4a12;font-weight:600}
+.pubgrp{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;justify-content:flex-end}
+.stline{margin:0;display:flex;gap:5px;flex-wrap:wrap;align-items:baseline}
+.pubbtns{display:flex;gap:8px;align-items:center}
+.only-phone{display:none}
+.cbar .btn.primary:disabled{background:#fff;color:#2f6b3a;border-color:#9fc2a6;opacity:1}
+@media (max-width:900px){
+  .only-phone{display:inline-flex;align-items:center;justify-content:center}
+  .cbar{padding:8px 12px}
+  .weeks{flex:1 1 100%}
+  .weeks button{flex:1 1 0;min-width:0;padding:5px 8px}
+  .weeks button small{overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .pubgrp{position:fixed;left:0;right:0;bottom:0;z-index:20;flex-direction:column;align-items:stretch;gap:5px;padding:7px 12px calc(8px + env(safe-area-inset-bottom));background:rgba(247,242,238,.97);border-top:1px solid var(--line);box-shadow:0 -6px 18px -12px rgba(60,45,35,.5)}
+  .stline{justify-content:center;font-size:12.5px}
+  .pubbtns{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:6px}
+  .pubbtns .btn{min-height:44px;padding:6px 10px;white-space:nowrap}
+  .pubbtns .btn.primary{padding:6px 10px}
+  .pubbtns .lg{display:none}
+  body{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+  #undoBar{bottom:calc(104px + env(safe-area-inset-bottom))}
+  body[data-pane=form] .pv{position:fixed;left:-20000px;top:0;width:100vw}   /* 숨기되 그려진 채로 둠(PDF와 칸 맞춤이 종이를 재어서 만듦) */
+  body[data-pane=paper] .form{display:none}
+}
 .cbar a{color:var(--accent);font-weight:600;font-size:13.5px}
 #gate{position:fixed;inset:0;z-index:50;background:var(--desk);display:grid;place-items:center;padding:20px}
 #gate .card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:26px 24px;max-width:420px;width:100%;display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 30px -18px rgba(60,45,35,.5)}
@@ -81,7 +129,17 @@ body[data-mode="special"] .only-regular,body[data-mode="regular"] .only-special{
 #gate details[open]{display:flex;flex-direction:column;gap:8px}
 #edDlg{border:1px solid var(--line);border-radius:16px;padding:20px;max-width:460px;width:calc(100% - 24px)}
 #edDlg::backdrop{background:rgba(40,30,25,.35)}
-#prDlg{border:1px solid var(--line);border-radius:16px;padding:20px;max-width:440px;width:calc(100% - 24px)}
+#prDlg,#askDlg{border:1px solid var(--line);border-radius:16px;padding:20px;max-width:440px;width:calc(100% - 24px)}
+#askDlg::backdrop,#pvDlg::backdrop{background:rgba(40,30,25,.4)}
+#askDlg h2{margin:0 0 8px;font-size:18px}
+#askDlg p{margin:0 0 4px;font-size:14.5px;line-height:1.55;white-space:pre-line}
+#askDlg .prbtns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
+#pvDlg{border:0;border-radius:18px;padding:0;width:min(430px,calc(100% - 16px));height:min(860px,calc(100% - 24px));overflow:hidden}
+#pvDlg[open]{display:flex;flex-direction:column}
+#pvDlg .pvtop{flex:none;display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:10px 12px 10px 16px;border-bottom:1px solid var(--line);font-size:14.5px}
+#pvDlg .pvtop span{grid-column:1;font-size:12.5px;color:var(--muted);line-height:1.4}
+#pvDlg .pvtop button{grid-column:2;grid-row:1 / span 2}
+#pvFrame{flex:1;width:100%;border:0;background:#f6f1ec}
 #prDlg::backdrop{background:rgba(40,30,25,.35)}
 #undoBar{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:12px;max-width:calc(100% - 24px);background:#2B2725;color:#fff;border-radius:14px;padding:10px 12px 10px 16px;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 #undoBar[hidden]{display:none}
@@ -125,21 +183,21 @@ body[data-mode="special"] .only-regular,body[data-mode="regular"] .only-special{
 .bulk input[type=date]{width:auto;min-height:36px;padding:4px 8px}
 .bulk .est{font-size:13.5px;color:var(--muted)}
 .bulk progress{width:100%;height:10px}
-@media print{.cbar,#gate,#edDlg,#arcDlg,#prDlg,#undoBar,#arcBox{display:none!important}}
+@media print{.cbar,#gate,#edDlg,#arcDlg,#prDlg,#askDlg,#pvDlg,#undoBar,#arcBox{display:none!important}body{padding-bottom:0!important}}
 </style>
 <div class="cbar" id="cbar">
   <div class="weeks" id="cWeeks" role="group" aria-label="고칠 주보"></div>
   <select id="cDate" hidden aria-hidden="true"></select><button type="button" id="cNew" hidden></button>
   <button type="button" class="btn sm" id="cArc">다른 날짜 · 보관함</button>
-  <span class="st" id="cSt">불러오는 중…</span>
   <span class="sp" style="flex:1"></span>
-  <span class="pubst" id="cPubSt">아직 안 올림</span>
-  <button type="button" class="btn primary" id="cPub">열람 화면에 올리기</button>
-  <button type="button" class="btn sm" id="cUnpub" hidden>내리기</button>
-  <a id="cView" href="jubo.html" target="_blank" rel="noopener">열람 화면 보기 ↗</a>
-  <button type="button" class="btn sm" id="cEditors" hidden>편집자 관리</button>
-  <span class="who" id="cWho"></span>
-  <button type="button" class="btn sm" id="cOut">나가기</button>
+  <div class="pubgrp" id="pubGrp">
+    <p class="stline"><span class="st" id="cSt">불러오는 중…</span><span class="pubst" id="cPubSt">아직 안 올림</span></p>
+    <div class="pubbtns">
+      <button type="button" class="btn sm only-phone" id="paneBtn">종이 확인</button>
+      <button type="button" class="btn sm" id="pvPubBtn">열람 미리보기</button>
+      <button type="button" class="btn primary" id="cPub">열람 화면에 올리기</button>
+    </div>
+  </div>
 </div>
 <div id="gate">
   <div class="card">
@@ -173,6 +231,8 @@ body[data-mode="special"] .only-regular,body[data-mode="regular"] .only-special{
 </dialog>
 <div id="arcBox" aria-hidden="true" style="position:fixed;left:-30000px;top:0;width:1123px;pointer-events:none"><div id="arcS1" style="position:relative;width:1123px;height:794px;background:#fff;overflow:hidden"></div><div id="arcS2" style="position:relative;width:1123px;height:794px;background:#fff;overflow:hidden"></div></div>
 <div id="undoBar" role="status" hidden><span id="undoMsg"></span><button type="button" class="btn sm" id="undoGo">되돌리기</button></div>
+<dialog id="askDlg"><h2 id="askT"></h2><p id="askB"></p><div class="prbtns"><button type="button" class="btn" id="askNo">취소</button><button type="button" class="btn" id="askAlt" hidden></button><button type="button" class="btn primary" id="askOk"></button></div></dialog>
+<dialog id="pvDlg"><div class="pvtop"><b>열람 화면 미리보기</b><span>지금 올리면 청년들 휴대폰에 이렇게 보입니다. 이름이 가려졌는지 확인하세요.</span><button type="button" class="btn sm" id="pvX">닫기</button></div><iframe id="pvFrame" title="열람 화면 미리보기"></iframe></dialog>
 <dialog id="prDlg">
   <h2>인쇄하기 전에</h2>
   <p>휴대폰·태블릿의 인쇄 화면은 종이가 <b>세로</b>로 뜹니다. 그대로 찍으면 주보가 종이 위쪽에 작게 나옵니다.</p>
@@ -208,7 +268,10 @@ body[data-mode="special"] .only-regular,body[data-mode="regular"] .only-special{
 .seg button{border:0;background:var(--panel);padding:9px 8px;cursor:pointer;font-weight:600;font-size:14px;line-height:1.3;min-height:48px;color:var(--muted)}
 .seg button small{display:block;font-weight:400;font-size:12px}
 .seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
-.sampleNote{margin:0;background:var(--soft);border:1px solid #F0D2BF;border-radius:10px;padding:9px 12px;font-size:13.5px}
+.sampleNote{margin:0;background:var(--soft);border:1px solid #F0D2BF;border-radius:10px;padding:8px 12px;font-size:13.5px}
+.sampleNote summary{cursor:pointer;list-style:none}.sampleNote summary::-webkit-details-marker{display:none}.sampleNote summary u{color:var(--accent);margin-left:4px}
+.sampleNote p{margin:6px 0 0}
+.sampleNote[hidden]{display:none}
 .step{border:1px solid var(--line);border-radius:14px;padding:14px 14px 16px;display:flex;flex-direction:column;gap:10px}
 .step>h2,.step>summary{margin:0;font:700 16px/1.3 var(--f-ui);display:flex;align-items:center;gap:9px}
 .step>h2 b,.step>summary b{flex:none;width:24px;height:24px;border-radius:50%;background:var(--ink);color:#fff;font-size:13px;display:grid;place-items:center}
@@ -244,6 +307,9 @@ input:disabled{background:#f3f0ed;color:#9a918b}
 .chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
 .chip.on .del{color:#d8cfc9}
 .addname{display:flex;gap:6px}
+body:not(.names-edit) .addname,body:not(.names-edit) .chip .del{display:none}
+body:not(.names-edit) .chip .pick{padding-right:12px}
+.linkbtn{border:0;background:none;padding:2px 4px;font:inherit;font-size:12.5px;color:var(--accent);text-decoration:underline;cursor:pointer}
 .addname input{min-height:36px;padding:5px 10px;font-size:14px}
 .addname .btn{flex:none}
 #orderRows{display:flex;flex-direction:column;gap:5px}
@@ -278,10 +344,14 @@ body.nojubo .stage,body.nojubo .pvhead .tabs,body.nojubo .pvhead .hint{display:n
   </div>
   <p class="help only-special" style="margin:6px 2px 0">순서지 양식에는 말씀 노트와 목장 나눔이 없습니다. 목장 나눔 질문을 넣으려면 "주일예배"를 고르세요.</p>
   <p class="msg" id="modeMsg" hidden></p>
-  <p class="sampleNote" id="sampleNote"><span class="only-regular">지금은 <b>12월 13일 주보를 넣어 둔 견본</b>입니다. 속지의 질문 네 개는 교사모임 자료(2-23과) 그대로이고, 요약은 그 자료를 쉬운 말로 줄인 예시입니다.</span><span class="only-special">헌신·절기예배 견본은 <b>5월 17일 교사헌신예배 순서</b>입니다.</span> 새 주보는 위의 "이번 주 내용 비우기"를 누르고 시작하세요.</p>
+  <details class="sampleNote" id="sampleNote"><summary><b>견본 주보가 들어 있습니다.</b> <u>설명 보기</u></summary><p><span class="only-regular">지금은 <b>12월 13일 주보를 넣어 둔 견본</b>입니다. 속지의 질문 네 개는 교사모임 자료(2-23과) 그대로이고, 요약은 그 자료를 쉬운 말로 줄인 예시입니다.</span><span class="only-special">헌신·절기예배 견본은 <b>5월 17일 교사헌신예배 순서</b>입니다.</span> 새 주보를 만들 때는 위에서 "다음 주"나 원하는 날짜를 고르면 됩니다. 이 견본을 지우려면 "더보기"의 "내용 비우기"를 누르세요.</p></details>
 
   <section class="step">
-    <h2><b>1</b>날짜와 말씀</h2>
+    <h2><b>1</b>맡은 이와 말씀</h2>
+    <div class="f"><span id="lb-pray">기도인도 <small>이름을 누르면 바뀝니다</small> <button type="button" class="linkbtn" data-names>이름 관리</button></span><div class="chips" id="chips-pray" role="group" aria-labelledby="lb-pray"></div>
+      <div class="addname"><input type="text" id="add-pray" aria-label="기도인도자 이름 더하기" placeholder="새 이름 (예: 홍길동 집사)"><button type="button" class="btn sm" data-add="pray">단추 더하기</button></div></div>
+    <div class="f"><span id="lb-preach">설교자 <small>누르면 "말씀"과 "환영 및 광고"가 함께 바뀝니다</small></span><div class="chips" id="chips-preach" role="group" aria-labelledby="lb-preach"></div>
+      <div class="addname"><input type="text" id="add-preach" aria-label="설교자 이름 더하기" placeholder="새 이름 (예: 홍길동 목사)"><button type="button" class="btn sm" data-add="preach">단추 더하기</button></div></div>
     <div class="f only-special ocrbox"><label for="f-spOcr">순서지 사진으로 채우기 <small>따로 만든 순서지 그림을 올리면 예배 이름·사회·순서를 읽어 넣습니다</small></label><input type="file" id="f-spOcr" accept="image/png,image/jpeg,image/webp">
       <p class="msg" id="spOcrMsg" hidden></p></div>
     <div class="f only-special"><label for="f-spTitle">예배 이름 <small>맨 위에 크게 나옵니다</small></label><input type="text" id="f-spTitle" placeholder="예: 교사헌신예배, 추수감사주일"></div>
@@ -290,10 +360,6 @@ body.nojubo .stage,body.nojubo .pvhead .tabs,body.nojubo .pvhead .hint{display:n
       <div class="f"><label for="f-passage">본문</label><input type="text" id="f-passage" placeholder="예: 잠언 9:9-10"></div>
     </div>
     <div class="f"><label for="f-title">설교 제목</label><input type="text" id="f-title" placeholder="예: 어리석은 사람, 지혜로운 사람"></div>
-    <div class="f"><span id="lb-preach">설교자 <small>누르면 "말씀"과 "환영 및 광고"가 함께 바뀝니다</small></span><div class="chips" id="chips-preach" role="group" aria-labelledby="lb-preach"></div>
-      <div class="addname"><input type="text" id="add-preach" aria-label="설교자 이름 더하기" placeholder="새 이름 (예: 홍길동 목사)"><button type="button" class="btn sm" data-add="preach">단추 더하기</button></div></div>
-    <div class="f"><span id="lb-pray">기도인도 <small>이름을 누르면 바뀝니다</small></span><div class="chips" id="chips-pray" role="group" aria-labelledby="lb-pray"></div>
-      <div class="addname"><input type="text" id="add-pray" aria-label="기도인도자 이름 더하기" placeholder="새 이름 (예: 홍길동 집사)"><button type="button" class="btn sm" data-add="pray">단추 더하기</button></div></div>
     <p class="help only-regular">제목과 본문은 겉지의 "말씀" 줄 아래와 속지 두 면에 함께 들어갑니다.</p>
     <p class="help only-special">제목은 "설교" 줄, 본문은 "성경봉독" 줄의 가운데에 들어갑니다.</p>
     <div class="row2 only-special">
@@ -309,7 +375,7 @@ body.nojubo .stage,body.nojubo .pvhead .tabs,body.nojubo .pvhead .hint{display:n
   </section>
 
   <details class="step" id="orderStep">
-    <summary><b>2</b>예배 순서</summary>
+    <summary><b>2</b>예배 순서 <small id="orderSum" style="font-weight:400;color:var(--muted)"></small></summary>
     <p class="help only-regular">설교자(환영 및 광고 포함)와 기도인도자는 위의 이름 단추로 바꿉니다. 나머지 순서가 바뀔 때만 여기서 고치세요.</p>
     <p class="help only-special">맡은 이 뒤에 괄호로 직분을 쓰면 둘째 줄에 작게 나옵니다. 예: 홍길동 집사 (교육부위원장)</p>
     <div class="ohead"><span>순서</span><span>가운데</span><span>맡은 이</span><span></span></div>
@@ -398,7 +464,7 @@ body.nojubo .stage,body.nojubo .pvhead .tabs,body.nojubo .pvhead .hint{display:n
         <label><input type="radio" name="pubAcc" value="hide">숨기기</label>
         <label><input type="radio" name="pubAcc" value="show">보이기</label>
       </div></div>
-    <div class="f" id="newsPubBox"><label for="f-newsPub">열람 화면용 소식 <small>비워 두면 위 설정대로 자동으로 만듭니다. 이름을 직접 고쳐 쓰고 싶을 때만</small></label><textarea id="f-newsPub" rows="4"></textarea></div>
+    <div class="f" id="newsPubBox"><label class="chk"><input type="checkbox" id="newsPubOn">열람 화면에는 소식을 따로 적기 <small>이름을 직접 고쳐 쓰고 싶을 때만</small></label><div id="newsPubArea" hidden><label for="f-newsPub" style="font-size:13px;color:var(--muted)">열람 화면용 소식 · 여기에 적은 글이 종이 주보의 소식 대신 나갑니다</label><textarea id="f-newsPub" rows="4"></textarea></div></div>
     <div class="f"><span>열람 화면에 나갈 소식 미리보기</span><div class="pubprev" id="pubPrev"></div></div>
   </section>
 </section>
@@ -594,7 +660,10 @@ const HELPS = ['open', 'check', 'share', 'pray'];
 const SPTEXT = { spTitle: 'title', spLeaderLabel: 'leaderLabel', spLeader: 'leader' };
 function fillForm() {
   document.body.dataset.mode = S.mode;
-  if (armed !== $('clearWeek')) $('clearWeek').textContent = dayWord() + ' 내용 비우기';
+  $('clearWeek').textContent = dayWord() + ' 내용 비우기';
+  $('orderSum').textContent = '· ' + curOrder().length + '줄 · 바뀔 때만 펼쳐 고치기';
+  if (!special() && fillForm.mode === 'special') $('orderStep').open = false;   // 주일예배로 돌아오면 다시 접어 둠
+  fillForm.mode = S.mode;
   document.querySelectorAll('#modeSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === S.mode));
   HELPS.forEach(k => { $('f-h-' + k).value = S.help[k] == null ? '' : S.help[k]; });
   TEXT.forEach(k => { $('f-' + k).value = S[k] || ''; });
@@ -1078,6 +1147,30 @@ $('f-spOcr').addEventListener('change', async e => {
 });
 $('spBgReset').addEventListener('click', () => { S.sp.bgImage = ''; $('f-spBgImage').value = ''; note('spBgMsg', '바탕 그림을 빼고 바탕색으로 되돌렸습니다.'); changed(); });
 
+/* 펼침 메뉴(인쇄·PDF, 더보기) */
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-menu]'), openId = t && t.dataset.menu;
+  document.querySelectorAll('.menu').forEach(m => { const show = m.id === openId && m.hidden; m.hidden = !show; const b = document.querySelector(`[data-menu="${m.id}"]`); if (b) b.setAttribute('aria-expanded', show); });
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.menu').forEach(m => { m.hidden = true; }); });
+/* 한 번 묻는 확인 창. 고른 것에 따라 'ok' | 'alt' | null */
+function ask(o) {
+  return new Promise(done => {
+    const d = $('askDlg'); $('askT').textContent = o.title; $('askB').textContent = o.body || '';
+    $('askOk').textContent = o.ok; $('askNo').textContent = o.no || '취소';
+    $('askAlt').hidden = !o.alt; $('askAlt').textContent = o.alt || '';
+    const end = v => { d.onclose = null; if (d.open) d.close(); done(v); };
+    $('askOk').onclick = () => end('ok'); $('askAlt').onclick = () => end('alt'); $('askNo').onclick = () => end(null); d.onclose = () => done(null);
+    if (d.showModal) d.showModal(); else done(window.confirm(o.title + '\n' + (o.body || '')) ? 'ok' : null);
+  });
+}
+/* 휴대폰: 내용 입력 ↔ 종이 확인 */
+function setPane(p) { if (document.body.dataset.pane === p) return; document.body.dataset.pane = p; $('paneBtn').textContent = p === 'paper' ? '내용 입력' : '종이 확인'; if (p === 'paper') { fitScale(); draw(); } window.scrollTo(0, 0); }
+document.body.dataset.pane = 'form';
+$('paneBtn').addEventListener('click', () => setPane(document.body.dataset.pane === 'paper' ? 'form' : 'paper'));
+/* 이름 단추의 ×와 새 이름 칸은 '이름 관리'를 눌렀을 때만 */
+function namesEdit(on) { document.body.classList.toggle('names-edit', on); $('namesBtn').textContent = on ? '이름 단추 관리 끝내기' : '이름 단추 관리'; document.querySelectorAll('[data-names]').forEach(b => { b.textContent = on ? '관리 끝내기' : '이름 관리'; }); }
+document.addEventListener('click', e => { if (!e.target.closest('#namesBtn,[data-names]')) return; const on = !document.body.classList.contains('names-edit'); namesEdit(on); if (on) { setPane('form'); $('chips-pray').scrollIntoView({ block: 'center', behavior: 'smooth' }); } });
 /* 되돌리기: 내용을 크게 바꾸는 일(비우기, 견본 넣기, 순서 줄 지우기, 붙여넣어 나눠 담기) 바로 앞 모습을 잠깐 들고 있다가 돌려놓음 */
 const keepUndo = () => ({ date: S.date, S: clone(S) });
 let undoT = 0, undoWhole = false;
@@ -1109,7 +1202,8 @@ function confirmBtn(btn, label, run) {   // label은 글 또는 그때그때 글
   });
 }
 const clearLabel = () => dayWord() + ' 내용 비우기';
-confirmBtn($('clearWeek'), clearLabel, () => {
+$('clearWeek').addEventListener('click', async () => {
+  if (await ask({ title: dayWord() + ' 주보의 내용을 비울까요?', body: '이 날짜에 적은 제목, 본문, 소식, 질문이 비워집니다. 설교자와 고정 순서, 설정은 그대로 둡니다.\n비운 뒤 바로는 "비우기 취소"로 되돌릴 수 있습니다.', ok: '내용 비우기' }) !== 'ok') return;
   const back = keepUndo();
   WEEKLY.forEach(k => { S[k] = ''; });
   if (special()) {   // 견본이면 빈 틀로, 직접 짠 순서면 줄은 두고 제목·본문·찬송 장수·기도인도자만 비움
@@ -1122,7 +1216,8 @@ confirmBtn($('clearWeek'), clearLabel, () => {
   offerUndo(dayWord() + ' 내용을 비웠습니다.', '비우기 취소', () => { S = back.S; }, true);   // 서버 판: 날짜는 그대로(다른 날짜 주보를 덮지 않게). 새 날짜는 위의 '새 주보'로
 });
 confirmBtn($('rosterClear'), '명단 비우기', () => { S.roster = ''; $('f-roster').value = ''; rosterCount(); note('rosterMsg', '생일 명단을 비웠습니다. 생일자 칸의 글은 그대로입니다.'); autoBirthdays(); changed(); });
-confirmBtn($('loadSample'), '견본 다시 넣기', () => {
+$('loadSample').addEventListener('click', async () => {
+  if (await ask({ title: dayWord() + ' 주보를 견본 내용으로 바꿀까요?', body: '지금 적어 둔 내용 대신 견본 주보가 들어갑니다.\n바꾼 뒤 바로는 "견본 넣기 취소"로 되돌릴 수 있습니다.', ok: '견본으로 바꾸기' }) !== 'ok') return;
   const back = keepUndo();
   const keep = { date: S.date, mode: S.mode, logo: S.logo, logoText: S.logoText, roster: S.roster, bdayAuto: S.bdayAuto, pub: S.pub, coverLeft: S.coverLeft, qrOn: S.qrOn, help: S.help, motto: S.motto, motto2: S.motto2, place: S.place, addr: S.addr, prayNames: S.prayNames, preachNames: S.preachNames };
   S = Object.assign(withSample(), keep); S.date = S.date || comingSunday(); fillForm(); fillPub(); autoBirthdays(); changed();
@@ -1167,22 +1262,25 @@ async function makePdf() {
    누르기 전에 '방향을 가로로' 고르라고 알려 주고, 처음부터 가로로 된 PDF로 받는 길도 함께 둠 */
 const TOUCH_PRINT = /Android|iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 0 && !/Windows/.test(navigator.userAgent)) || (window.matchMedia && matchMedia('(pointer:coarse)').matches);
 const missing = () => { const m = []; if (special()) { if (!(S.sp.title || '').trim()) m.push('예배 이름'); } else { if (!(S.title || '').trim()) m.push('설교 제목'); if (!(S.passage || '').trim()) m.push('본문'); } return m; };
-let okBlank = 0;   // 빈 칸이 있으면 한 번 알리고, 8초 안에 다시 누르면 그대로 진행
-function blankStop(what) {
-  const m = missing(); if (!m.length || Date.now() - okBlank < 8000) { okBlank = 0; return false; }
-  okBlank = Date.now(); note('printMsg', '아직 빈 칸: ' + m.join(', ') + '. 그대로 ' + what + ' 한 번 더 누르세요.', true); return true;
+const goBlank = () => { setPane('form'); const id = special() ? 'f-spTitle' : !(S.title || '').trim() ? 'f-title' : 'f-passage', el = $(id); el.scrollIntoView({ block: 'center' }); el.focus({ preventScroll: true }); };
+/* 빈 칸이 있으면 한 번 물음. 멈춰야 하면 true */
+async function blankStop(doing, okLabel) {
+  const m = missing(); if (!m.length) return false;
+  const r = await ask({ title: '아직 빈 칸이 있습니다: ' + m.join(', '), body: '그대로 ' + doing + ' 그 칸이 빈 채로 나갑니다.', ok: okLabel, alt: '빈 칸으로 가기' });
+  if (r === 'alt') goBlank();
+  return r !== 'ok';
 }
 const doPrint = () => { clearTimeout(timer); draw(); window.print(); };
 if (TOUCH_PRINT) $('printHow').textContent = '휴대폰·태블릿에서는 인쇄 화면이 세로 종이로 뜹니다. 인쇄 화면에서 방향을 "가로"로 바꾸면 종이에 꽉 차게 나옵니다. 양면 인쇄와 "짧은 쪽으로 넘김"을 고르면, 반으로 접어 4면 주보가 됩니다. 점선은 접는 자리이고 인쇄되지 않습니다.';
-$('printBtn').addEventListener('click', () => { if (blankStop('인쇄하려면')) return; if (!TOUCH_PRINT) return doPrint(); const d = $('prDlg'); if (d.showModal) d.showModal(); else doPrint(); });
+$('printBtn').addEventListener('click', async () => { if (await blankStop('인쇄하면', '그대로 인쇄')) return; if (!TOUCH_PRINT) return doPrint(); const d = $('prDlg'); if (d.showModal) d.showModal(); else doPrint(); });
 $('prGo').addEventListener('click', () => { $('prDlg').close(); setTimeout(doPrint, 60); });
 $('prPdf').addEventListener('click', () => { $('prDlg').close(); $('pdfBtn').click(); });
 $('prX').addEventListener('click', () => $('prDlg').close());
 $('pdfBtn').addEventListener('click', async () => {
-  if (blankStop('받으려면')) return;
+  if (await blankStop('PDF로 받으면', '그대로 받기')) return;
   const btn = $('pdfBtn'), label = btn.textContent;
   clearTimeout(timer); draw();
-  btn.disabled = true; btn.textContent = 'PDF 만드는 중…'; note('printMsg', '');
+  btn.disabled = true; btn.textContent = 'PDF 만드는 중…'; note('printMsg', 'PDF를 만드는 중입니다…');
   try {
     juboDownload(await makePdf(), juboFileName(S.date, 'pdf'));
     note('printMsg', special() ? 'PDF를 내려받았습니다. 양면(짧은 쪽 넘김)으로 인쇄한 뒤 가운데를 자르면 순서지 두 장이 됩니다.' : 'PDF를 내려받았습니다. 인쇄할 때 양면, 짧은 쪽 넘김으로 맞춰 주세요.');
@@ -1382,10 +1480,12 @@ window.CLOUD = (() => {
   function pubState() {
     const x = list.find(y => y.id === S.date), el = $('cPubSt');
     const on = !!(x && x.pubAt), same = on && hashOf(JSON.stringify(publicOf(S))) === (x.pubHash || pubHash);
-    el.textContent = !on ? '아직 안 올림' : same ? '열람 화면에 올라가 있음' + (fmtAt(x.pubAt) ? ' · ' + fmtAt(x.pubAt) : '') : '올린 뒤 고친 것이 있음';
+    el.textContent = !on ? '아직 안 올림' : same ? '올라가 있음' + (fmtAt(x.pubAt) ? ' ' + fmtAt(x.pubAt) : '') : '올린 뒤 고친 것이 있음(아직 안 올라감)';
     el.className = 'pubst' + (on ? same ? ' on' : ' stale' : '');
     $('cUnpub').hidden = !on;
-    $('cPub').textContent = on && !same ? '고친 것 다시 올리기' : '열람 화면에 올리기';
+    $('cPub').innerHTML = on && same ? '<span class="lg">열람 화면에 </span>올라가 있음' : on ? '고친 것 <span class="lg">다시 </span>올리기' : '<span class="lg">열람 화면에 </span>올리기';
+    $('cPub').dataset.same = on && same ? '1' : '';   // 올린 것과 같으면 누를 일이 없음
+    $('cPub').disabled = (on && same) || document.body.classList.contains('nojubo');
     $('cView').href = 'jubo.html?d=' + (S.date || '');
   }
   async function publish() {
@@ -1403,7 +1503,7 @@ window.CLOUD = (() => {
       const x = list.find(y => y.id === S.date); if (x) { x.pubHash = h; x.pubAt = firebase.firestore.Timestamp.now(); }
       drawList(); pubState(); st('열람 화면에 올렸습니다.', 'ok');
     } catch (e) { if (!/no-date|too-big/.test(e.message || '')) st('올리지 못했습니다. (' + (e.code || e.message) + ')', 'bad'); }
-    finally { btn.disabled = false; }
+    finally { btn.disabled = false; pubState(); }
   }
   async function unpublish() {
     try {
@@ -1445,22 +1545,16 @@ window.CLOUD = (() => {
     });
     $('cWeeks').addEventListener('click', e => { const b = e.target.closest('button[data-d]'); if (b && b.dataset.d !== cur) open(b.dataset.d).catch(err => st('열지 못했습니다. (' + (err.code || err.message) + ')', 'bad')); });
     $('arcGo').addEventListener('click', () => { const v = $('arcDate').value; if (!DATE_RE.test(v)) { $('arcDate').focus(); return; } $('arcDlg').close(); open(comingSunday(Date.parse(v + 'T12:00:00'))).catch(err => st('열지 못했습니다. (' + (err.code || err.message) + ')', 'bad')); });
-    let armP = 0;   // 빈칸이 있으면 한 번 알려 주고, 다시 누르면 올림
-    $('cPub').addEventListener('click', () => {
-      const miss = [];
-      if (special()) { if (!(S.sp.title || '').trim()) miss.push('예배 이름'); }
-      else { if (!(S.title || '').trim()) miss.push('설교 제목'); if (!(S.passage || '').trim()) miss.push('본문'); }
-      if (!miss.length || armP) { clearTimeout(armP); armP = 0; publish(); return; }
-      st('아직 빈 칸: ' + miss.join(', ') + '. 그래도 올리려면 한 번 더 누르세요.', 'bad');
-      $('cPub').textContent = '빈 칸이 있어도 올리기';
-      armP = setTimeout(() => { armP = 0; pubState(); }, 8000);
+    $('cPub').addEventListener('click', async () => { if (await blankStop('올리면', '그대로 올리기')) return; publish(); });
+    $('cUnpub').addEventListener('click', async () => {
+      if (await ask({ title: dayWord() + ' 주보를 열람 화면에서 내릴까요?', body: '청년들이 보는 화면에서 이 주보가 사라집니다. 적어 둔 내용은 그대로 남고, 다시 올릴 수 있습니다.', ok: '내리기' }) === 'ok') unpublish();
     });
-    let armU = 0;
-    $('cUnpub').addEventListener('click', () => {
-      const b = $('cUnpub');
-      if (armU) { clearTimeout(armU); armU = 0; b.textContent = '내리기'; unpublish(); return; }
-      b.textContent = '한 번 더 누르면 내림'; armU = setTimeout(() => { armU = 0; b.textContent = '내리기'; }, 4000);
+    $('pvPubBtn').addEventListener('click', () => {   // 올리기 전에, 청년들에게 보일 모습(이름 가림 포함)을 열람 화면 그대로 보여 줌
+      try { localStorage.setItem('jubo-preview', JSON.stringify(publicOf(S))); } catch (e) { st('미리보기를 만들지 못했습니다.', 'bad'); return; }
+      $('pvFrame').src = 'jubo.html?preview=1' + (window.JUBO_DEMO_Q || '') + '&t=' + Date.now();
+      $('pvDlg').showModal();
     });
+    $('pvX').addEventListener('click', () => { $('pvDlg').close(); $('pvFrame').src = 'about:blank'; });
     $('cEditors').addEventListener('click', () => { $('edDlg').showModal(); drawEditors(); });
     $('edClose').addEventListener('click', () => $('edDlg').close());
     $('edAdd').addEventListener('click', async () => {
@@ -1629,7 +1723,7 @@ function showNone(p) {
   $('noJuboEdit').hidden = !lock;
   document.body.classList.toggle('nojubo', lock);
   $('noPv').hidden = !lock; $('noPvText').textContent = NONE ? `${S.date.replace(/-/g, '.')} · ${NONE}` : '';
-  $('cPub').disabled = lock;
+  $('cPub').disabled = lock || $('cPub').dataset.same === '1';
 }
 $('noJuboEdit').addEventListener('click', () => { S.noneEdit = true; showNone({ kind: 'none', note: NONE }); changed(); });
 function cbwpLoad(date) {
@@ -1691,6 +1785,7 @@ function fillPub() {
   updatePrev();
 }
 function updatePrev() {
+  const hasPub = !!(S.newsPub || '').trim(); if (hasPub) $('newsPubOn').checked = true; $('newsPubArea').hidden = !$('newsPubOn').checked;
   $('newsPubNote').hidden = !((S.newsPub || '').trim() && ((S.pub || {}).news || 'hide') !== 'hide');
   const pol = (S.pub || {}).news || 'hide', N = publicNews(S);
   $('newsPubBox').hidden = pol === 'hide';
@@ -1698,8 +1793,13 @@ function updatePrev() {
 }
 document.querySelectorAll('input[name=pubNews]').forEach(r => r.addEventListener('change', () => { S.pub.news = r.value; updatePrev(); changed(); }));
 document.querySelectorAll('input[name=pubAcc]').forEach(r => r.addEventListener('change', () => { S.pub.account = r.value; changed(); }));
-$('newsPubSee').addEventListener('click', () => { const el = $('f-newsPub'); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.focus({ preventScroll: true }); });
-$('newsPubSame').addEventListener('click', () => { const before = S.newsPub; S.newsPub = ''; $('f-newsPub').value = ''; updatePrev(); changed(); offerUndo('열람 화면에도 같은 소식이 나가게 했습니다.', '취소', () => { S.newsPub = before; }); });
+$('newsPubOn').addEventListener('change', e => {
+  if (e.target.checked) { $('newsPubArea').hidden = false; $('f-newsPub').focus(); return; }
+  const before = S.newsPub; S.newsPub = ''; $('f-newsPub').value = ''; updatePrev(); changed();
+  if ((before || '').trim()) offerUndo('열람 화면에도 종이 주보와 같은 소식이 나가게 했습니다.', '취소', () => { S.newsPub = before; });
+});
+$('newsPubSee').addEventListener('click', () => { setPane('form'); const el = $('f-newsPub'); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.focus({ preventScroll: true }); });
+$('newsPubSame').addEventListener('click', () => { const before = S.newsPub; S.newsPub = ''; $('f-newsPub').value = ''; $('newsPubOn').checked = false; updatePrev(); changed(); offerUndo('열람 화면에도 같은 소식이 나가게 했습니다.', '취소', () => { S.newsPub = before; }); });
 $('f-newsPub').addEventListener('input', e => { S.newsPub = e.target.value; updatePrev(); changed(); });
 fillPub();
 CLOUD.start();
