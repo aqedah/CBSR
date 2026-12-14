@@ -1138,7 +1138,7 @@ window.CLOUD = (() => {
     const want = new URLSearchParams(location.search).get('d');
     const cs = comingSunday();
     let local = null; if (!list.length) { try { local = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { } }
-    const pick = DATE_RE.test(want || '') ? want : list.some(x => x.id === cs) ? cs : (list[0] && list[0].id) || (local && DATE_RE.test(local.date || '') ? local.date : cs);
+    const pick = DATE_RE.test(want || '') ? want : list.length ? cs : (local && DATE_RE.test(local.date || '') ? local.date : cs);   // 12-14 목사님: 주일이 지나면 다음 주일 주보로 새로 시작(주마다 바뀌는 칸은 비우고, 기드온 본문·고정 순서자는 그대로)
     await open(pick, true);
     $('gate').hidden = true; gErr('');
   }
@@ -1156,6 +1156,7 @@ window.CLOUD = (() => {
   }
   function drawList() {
     const ids = list.map(x => x.id); if (cur && !ids.includes(cur)) ids.unshift(cur);
+    for (let i = 0; i < 6; i++) { const d = comingSunday(Date.now() + i * 7 * 86400000); if (!ids.includes(d)) ids.push(d); }   // 앞으로 여섯 주일은 미리 골라 열 수 있게(12-14 목사님)
     ids.sort().reverse();
     $('cDate').innerHTML = ids.map(id => { const x = list.find(y => y.id === id); return `<option value="${id}"${id === cur ? ' selected' : ''}>${id.replace(/-/g, '.')}${x && x.pubAt ? ' · 올림' : x ? '' : ' · 새로'}</option>`; }).join('');
   }
@@ -1180,6 +1181,13 @@ window.CLOUD = (() => {
       S.order.forEach(r => { if (PRAY.test(r.l)) r.r = ''; });
       S.sample = false; S.bdayAutoText = '';
       if (S.mode === 'special') { S.sp.title = ''; S.sp.sample = false; }
+    }
+    const fest = festival(date);
+    const untouched = !fresh && !pubHash && S.mode === 'regular' && !['summary', 'news', 'q1', 'q2', 's1', 's2'].some(k => (S[k] || '').trim());
+    if ((fresh && saved && !migrated) || (fest && untouched)) {   // 새 주보는 그날에 맞는 예배로: 절기 주일이면 헌신·절기예배 빈 틀, 아니면 주일예배
+      S.mode = fest ? 'special' : 'regular';
+      if (fest) S.sp = Object.assign(S.sp || {}, { title: fest + ' 예배', sample: false, order: clone(SP_TEMPLATE) });
+      const pr = rowFor(PREACH); S.preachAuto = pr ? pr.r || '' : '';   // 지난 주에서 따라온 설교자는 기드온·설교 계획이 있으면 바꿔 넣음
     }
     S.date = date; cur = date;
     fillForm(); fillPub(); autoBirthdays(); fitScale(); draw();
@@ -1423,6 +1431,13 @@ async function autoReading() {
    칸: date · wtype · passage(본문) · sermonTitle(제목, 빈 칸일 수 있음) · preacher · updatedAt
    주소 틀은 config.js의 CBSR_CBWP_DOC({date} 자리에 날짜). 문서가 없거나(404) 받지 못하면 아무 말 없이 넘어감 */
 const CBWP = {};
+/* 절기 주일: 성탄주일 = 12월 25일이거나 그 앞의 주일(12/19–12/25). 이날 새 주보는 헌신·절기예배 틀로 엶 (12-14 목사님: 2026-12-20 성탄주일) */
+function festival(date) {
+  const m = /^\d{4}-12-(\d\d)$/.exec(date || ''); if (!m) return '';
+  return +m[1] >= 19 && +m[1] <= 25 ? '성탄주일' : '';
+}
+/* 기드온 문서에 설교자가 아직 없을 때 쓰는 설교자 계획 (12-14 목사님) */
+const PREACH_PLAN = { '2026-12-27': '허석 목사' };
 function cbwpLoad(date) {
   const tpl = window.CBSR_CBWP_DOC; if (!tpl || !DATE_RE.test(date || '')) return Promise.resolve(null);
   if (!(date in CBWP)) CBWP[date] = fetch(tpl.replace('{date}', date), { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => {
@@ -1433,22 +1448,31 @@ function cbwpLoad(date) {
   return CBWP[date];
 }
 async function autoCbwp() {
-  if (special()) return false;
-  const hit = await cbwpLoad(S.date); if (!hit || hit.date !== S.date) return false;
-  const last = S.cbwpAuto || {}, said = [];
-  ['passage', 'title'].forEach(k => {
-    const v = String(hit[k] || '').trim(); if (!v) return;
-    const cur = (S[k] || '').trim();
-    if ((!cur || cur === (last[k] || '').trim()) && cur !== v) { S[k] = v; $('f-' + k).value = v; said.push(k === 'title' ? '제목' : '본문'); }
-  });
-  S.cbwpAuto = { passage: String(hit.passage || ''), title: String(hit.title || '') };
-  if (said.length) { CLOUD.say('CBWP 기드온 예배에서 ' + said.join('과 ') + '을 가져왔습니다.', 'ok'); return true; }
+  const d = S.date, hit0 = await cbwpLoad(d); if (S.date !== d) return false;
+  const hit = hit0 && hit0.date === d ? hit0 : null, said = [];
+  if (hit) {
+    const last = S.cbwpAuto || {};
+    ['passage', 'title'].forEach(k => {   // 헌신·절기예배에서는 "성경봉독"·"설교" 줄의 가운데 글
+      const v = String(hit[k] || '').trim(); if (!v) return;
+      const r = special() ? rowFor(SPF[k]) : null; if (special() && !r) return;
+      const cur = ((r ? r.m : S[k]) || '').trim();
+      if ((!cur || cur === (last[k] || '').trim()) && cur !== v) { if (r) r.m = v; else S[k] = v; $('f-' + k).value = v; said.push(k === 'title' ? '제목' : '본문'); }
+    });
+    S.cbwpAuto = { passage: String(hit.passage || ''), title: String(hit.title || '') };
+  }
+  const who = String((hit && hit.preacher) || PREACH_PLAN[d] || '').trim(), pr = rowFor(PREACH);
+  if (who && pr) {
+    const now = (pr.r || '').trim();
+    if ((!now || now === (S.preachAuto || '').trim()) && now !== who) { setRole('preach', who); if (!S.preachNames.includes(who)) S.preachNames.push(who); said.push('설교자'); }
+    S.preachAuto = who;
+  }
+  if (said.length) { drawOrderRows(); drawChips(); CLOUD.say((hit ? 'CBWP 기드온 예배' : '설교 계획') + '에서 ' + said.join('·') + '을(를) 가져왔습니다.', 'ok'); return true; }
   return false;
 }
 /* 편집 화면을 열어 둔 동안에도 기드온 설교 작업대에서 고친 본문·제목을 따라감 (12-14 목사님).
    1분마다, 그리고 이 창으로 돌아올 때 그 주일 문서를 다시 읽음. 주보에서 손으로 고친 칸은 그대로 둠 */
 async function cbwpRefresh() {
-  if (document.visibilityState !== 'visible' || special() || !DATE_RE.test(S.date || '') || !window.CBSR_CBWP_DOC) return;
+  if (document.visibilityState !== 'visible' || !DATE_RE.test(S.date || '') || !window.CBSR_CBWP_DOC) return;
   const d = S.date; delete CBWP[d];
   if (await autoCbwp() && S.date === d) { syncSermonFields(); changed(); }
 }
