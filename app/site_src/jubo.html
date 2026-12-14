@@ -33,8 +33,9 @@ button,select{font:inherit;color:inherit}
 .bar .rt,.bar .lt{display:flex;gap:6px;align-items:center}
 .bar .today{flex:none;display:flex;align-items:center;min-height:38px;padding:6px 13px;border-radius:999px;background:#2f6b4f;border:1px solid #2f6b4f;color:#fff;font-weight:700;font-size:13.5px;text-decoration:none}
 .bar .today[hidden]{display:none}
-@media (max-width:460px){.bar .wide{display:none}.bar .pdf,.bar .arcb{padding:6px 11px}.bar .today{padding:6px 9px;font-size:13px}.bar .lt{gap:2px}}
+@media (max-width:460px){.bar .wide{display:none}.bar .pdf,.bar .arcb{padding:6px 11px}.bar .today{padding:6px 10px;font-size:13px}.bar .rt{gap:4px}}
 .bar h1{position:absolute;left:50%;transform:translateX(-50%);pointer-events:none;margin:0;white-space:nowrap;font-size:16.5px;font-weight:700;text-align:center;letter-spacing:-.01em}
+@media (max-width:460px){.bar h1{position:static;transform:none;flex:1;text-align:left;margin-left:2px;pointer-events:auto}}
 .bar .pdf{flex:none;border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:999px;padding:6px 14px;font-weight:700;font-size:14px;min-height:38px;cursor:pointer}
 .bar .pdf:disabled{opacity:.6}
 .bar .arcb{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font-weight:600;font-size:13.5px;min-height:38px;cursor:pointer}
@@ -128,9 +129,9 @@ button,select{font:inherit;color:inherit}
 </head>
 <body>
 <header class="bar">
-  <div class="lt"><a class="back" href="./">‹ CBSR</a><a class="today" id="todayBtn" href="jubo.html">이번 주</a></div>
+  <a class="back" href="./">‹ CBSR</a>
   <h1>청년부 주보</h1>
-  <div class="rt"><button type="button" class="arcb" id="arcBtn" aria-label="역대 주보">역대<span class="wide"> 주보</span></button>
+  <div class="rt"><a class="today" id="todayBtn" href="jubo.html">이번 주</a><button type="button" class="arcb" id="arcBtn" aria-label="역대 주보">역대<span class="wide"> 주보</span></button>
   <button type="button" class="pdf" id="pdfBtn" disabled>PDF</button></div>
 </header>
 <main class="wrap" id="v"><p class="msg">주보를 불러오는 중…</p></main>
