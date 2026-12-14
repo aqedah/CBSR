@@ -517,6 +517,27 @@ html,body,.pg,.pg *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .pg.n27 .abl{margin-left:-.28em;margin-right:-.06em} .pg.n27 .abr{margin-left:-.06em;margin-right:-.28em}
 .pg.n27 .two .c1{flex:0 0 72mm}
 .pg.n27 .two .c2 .map{width:100%}
+/* 12-15: 1권 3단계 지면(.f3) */
+.pg.n27.f3 .two.flow{border:0;padding:0;margin:.6mm 0 1mm;gap:3.5mm;background:none}
+.pg.n27.f3 .two.flow .c1{flex:0 0 74mm}
+.pg.n27.f3 .box.flw{border:0;padding:0;margin:0;background:none}
+.pg.n27.f3 .box.flw p.b{margin:0}
+.pg.f3 p.b .pi{display:inline-block;width:1em}
+.pg.n27.f3 .scn{gap:.6mm;margin-left:1.6mm}
+.pg.n27.f3 .scn i{font-size:7.3pt;padding:0 .7mm}
+.pg.f3 .cut8{position:absolute;left:var(--pl);right:var(--pr);bottom:10mm}
+.pg.f3 .cut4{display:flex;gap:1.6mm;background:#f1f3ee;border-radius:2mm;padding:1.8mm 1.5mm 1.3mm}
+.pg.f3 .cut{flex:1 1 0;min-width:0}
+.pg.f3 .cut svg{display:block;width:100%;height:13.2mm}
+.pg.f3 .cut span.pen{display:block;text-align:center;color:#444;white-space:nowrap;letter-spacing:-.02em;margin-top:1.5mm;height:3.4mm;line-height:3.4mm}
+.pg.f3 .cut span.pen.p0{font-family:"Natseon","Nanum Pen Script",cursive;font-size:7.8pt}
+.pg.f3 .cut span.pen.p1{font-family:"Sarang","Nanum Pen Script",cursive;font-size:6.9pt;-webkit-text-stroke:.13pt #444}
+.pg.f3 .cut span.pen em{font-style:normal;font-size:6.2pt;color:#888;-webkit-text-stroke:0}
+.pg.f3 .prayS{font-size:8.3pt;line-height:1.4;color:#444;margin:1.2mm 0 0;text-align:justify}
+.pg.f3 .prayS .k{font-weight:700;color:var(--main);margin-right:.8mm}
+/* 만화 손글씨: 그리운X국한박 낯선손글·사랑스러운(눈누가 올려 둔 웹글꼴을 받아 씀, 글꼴 파일은 저장소에 두지 않음) */
+@font-face{font-family:"Natseon";src:url(https://cdn.jsdelivr.net/gh/Project-Noonnu/2607161334@main/x/GriunXHangeulAForeignHand-Regular.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Sarang";src:url(https://cdn.jsdelivr.net/gh/Project-Noonnu/2607161334@main/x/GriunXHangeulSarangseureoun-Regular.woff2) format("woff2");font-display:swap}
 #f27 .tokrow{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0 6px} #f27 .tokrow button{font-size:11px;padding:1px 6px} body.m27 .o27{display:none!important} body:not(.m27) #f27{display:none} #b27{margin-left:6px;font-size:11px}
 </style>
 </head>
@@ -762,6 +783,9 @@ function terrainTiles(lon0,lon1,lat0,lat1,px){ if(window.TDBG) console.log('bbox
   t.push(under, main);
   t.push('</g>'); return t.join('');
 }
+const FRAME3=[1];
+const f3=p=>!!p&&!ED.trial&&FRAME3.includes(qOf(p))&&!/[?&]frame=5/.test(location.search);
+const F3CAP=!/[?&]frame=5/.test(location.search); /* 12-14 목사님: 지도 설명의 '개략도' 삭제(예전 틀로 볼 때만 남음) */
 function svgMap(m,wmm,hTarget){
   const names=s=>s.split(/[,，]/).map(x=>x.trim()).filter(Boolean);
   const rsplit=t=>String(t||'').split(/→|->|,/).map(x=>x.trim()).filter(Boolean);
@@ -832,7 +856,7 @@ function svgMap(m,wmm,hTarget){
   });
   o.push('</svg>');
   const pd=PLAY.length?` data-play="${encodeURIComponent(JSON.stringify(PLAY))}" data-mspec="${encodeURIComponent(JSON.stringify(m))}"`:'';
-  return `<div class="map"${pd}>${o.join('')}<div class="cap sans">${esc(m.cap||'')}${m.cap?' · ':''}개략도</div></div>`;
+  return `<div class="map"${pd}>${o.join('')}<div class="cap sans">${esc(m.cap||'')}${F3CAP?'':(m.cap?' · ':'')+'개략도'}</div></div>`;
 }
 
 /* ── 펼침면 ── */
@@ -902,8 +926,156 @@ function hyBox(qt){ const h=qt&&qt.hymn; if(!h||!h.no) return ''; return `<span 
 const QR26={"319": "fe8963fc12e1d06e949ebb754a65dba956aec17d2d07faaaafe0115e008bfaffcd242b1fca986bc2b065d4baf329414e28d1fddaa611b9b06cc3a666081566dd1ec8abe00a5afa9a3cb951fc807bc447fb446bb0454f13bac79fcdd348686e89431f048c94bfee56ed0", "326": "fea963fc10e1d06e8c9ebb75fa65dba8d6aec15d2d07faaaafe0195e008beaffcfe72b1fed836bc37311d4b0aca9410812d1ff1f1e11ba882cc3237e0815271d1ec3f9e00a3aca9a3ce951fc8057c447fbc46bb04e4f13badf9fcdd348686e8ec31f046c94bfefd6ed0", "333": "fed67bfc14c2506e97cabb755ba5dba591aec1347907faaaafe01e2f00b760525c0313fc6de9884d4baf7e18a658863efce91e4f6344e02470b29b4a79d340084ba58bd8e870ad8644277bfe00444c7ffb0a6b5052e519ba488fbdd6cbe66ebd164b049953afef31f10", "340": "fee8a3fc1250106eb910bb74d9e5dba64aaec1723107faaaafe0056600a34b392ba49ad8cfd965fa29b25a88b2b530a869cd8d28def2373814201397cf0ba1acd9fdec6e327259140c74cdfd0070dc77fb7caa30477710ba2e5fd5d2d9af6eac4d2704b31a8fedca9c8", "347": "fea163fc1321d06e949ebb75ea65dbaad6aec15d2d07faaaafe0175e008be2ffcc262b1fd9ecebc2e921d4b9e9294118b2d1fd9ade11ad116cc3aeee0814649d1ecc81e00a290a9a3fa051fc8043c447fb646bb0444f13baaf9fcdd308686e90c31f04e894bfefd6ed0", "354": "fe5df3fc10de106e90d6bb747345dba656aec15dbd07faaaafe0035e0096bc250641307269e3143cb9c86263f2e0658c812e000a4a83edbdbe8aa36e08106c143a669b3b66485a9a39e5bcfa004a745ff99baa5052951eba330f85d6f797ae8c0a3b0411b02fecf6ed0", "361": "fe6e7bfc1199106eb8a6bb75bba5dbada72ec146a107faaaafe0164200be6de3e4e993fc59c9d3212a1013a66d588646fd5fc448e59f811070b29ba91465a0e5fd66f9d8e9533b5d2ae5a0fb807c4c7ff927eb90575312bac08fbdd6d08beebafbfd04a153afeca72a0"}; /* 11-21 체험판 주일 인도자 QR(?ldr26=날) — guide27/qr.py 참고 */
 function qrBox(p){ const Q=ED.trial?QR26:QR27; if(!p||!Q[p.no]) return ''; return `<div class="qr27">${qrSvg(Q[p.no])}<span>소그룹 인도자</span></div>` }
 /* ── 2027 새 틀(11-20) — qt.v27 = {scenes, marks:[{tool,rep,text}], looks:[{ck,tool,text}], god:[인용, 물음]}; 나머지 칸은 옛 칸을 같이 씀 ── */
-function pageL(p,qt,kw){ return qt&&qt.v27?pageL27(p,qt,kw):pageL0(p,qt) }
-function pageR(p,qt,hw){ return qt&&qt.v27?pageR27(p,qt,hw):pageR0(p,qt,hw) }
+/* 12-15 목사님: 1권부터 하루를 3단계로(① 오늘의 흐름 ② 성경 읽기 ③ 나의 묵상). 눈여겨볼 것·성경 전체로·해설은 지면에 싣지 않고(원고에는 그대로 둠), 지도·그림은 오늘의 흐름 오른쪽, 기도문은 오늘의 기도 아래 작은 글씨, 쪽 아래에는 이야기 그림 여덟 컷(있는 날만).
+   되돌리기: FRAME3을 []로 바꾸면 예전 5단계 지면이 그대로 나옴. 주소에 ?frame=5 를 붙이면 그 화면에서만 예전 틀로 봄. */
+const CUT27=(function(){
+const M='#4a4a4a', L='color-mix(in srgb,var(--main) 13%,#fff)', L2='color-mix(in srgb,var(--main) 26%,#fff)';
+const S=`fill="none" stroke="${M}" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"`;
+const F=(f)=>`fill="${f}" stroke="${M}" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"`;
+const ROBE='M-8 30 L-6 10 Q0 5 6 10 L8 30 Z';
+// 사람: o={arm, robe, beard(기본 1), veil(여자), fill}
+const man=(x,y,s,o)=>{o=o||{};const beard=o.beard!==0&&!o.veil;return `<g transform="translate(${x} ${y}) scale(${s||1})">
+${o.veil?`<path d="M-8.5 -2 Q-9 -10 0 -10 Q9 -10 8.5 -2 L10 14 Q0 9 -10 14Z" ${F(L2)}/>`:''}
+${o.robe===''?'':`<path d="${o.robe||ROBE}" ${F(o.fill||L2)}/>`}
+<circle cx="0" cy="0" r="7" ${F('#fff')}/>
+${beard?`<path d="M-6.6 1.5 Q0 15 6.6 1.5 Q0 5.5 -6.6 1.5Z" fill="${M}"/>`:`<path d="M-2 3.2 Q0 4.6 2 3.2" ${S}/>`}
+${o.veil?`<path d="M-7 -1 Q0 -8 7 -1" ${S}/>`:`<path d="M-7 -1.5 Q0 -10.5 7 -1.5 Q0 -5 -7 -1.5Z" fill="${M}"/>`}
+<circle cx="-2.4" cy="-.6" r=".8" fill="${M}"/><circle cx="2.4" cy="-.6" r=".8" fill="${M}"/>
+${o.arm||''}</g>`};
+const noah=(x,y,s,arm,rob,nb)=>man(x,y,s,{arm,robe:rob==='M0 0'?'':rob,beard:nb?0:1});
+const ark=(x,y,s,win)=>`<g transform="translate(${x} ${y}) scale(${s||1})">
+<path d="M-27 0 Q0 2 27 0 Q25 13 13 13 H-13 Q-25 13 -27 0Z" ${F(L2)}/>
+<path d="M-17 0 V-8 Q-17 -9 -16 -9 H16 Q17 -9 17 -8 V0" ${F('#fff')}/>
+<path d="M-21 -9 Q0 -21 21 -9 Z" ${F(L2)}/>
+${win===0?'':`<rect x="-3" y="-7" width="6" height="5" rx="1" fill="${L}" stroke="${M}" stroke-width=".8"/>`}
+<path d="M-22 5 Q0 7 22 5" stroke="${M}" stroke-width=".6" fill="none"/></g>`;
+const waves=(y,f)=>`<path d="M-2 ${y} q6 -4 12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 V70 H-2Z" fill="${f||L}" stroke="${M}" stroke-width="1"/>`;
+const ground=`<path d="M3 54 q24 -1.5 47 0 t47 0" ${S}/>`;
+const rain=(n,dy)=>Array.from({length:n},(_,i)=>`<path d="M${6+i*(92/n)} ${14+(i%3)*6+(dy||0)} l-3 8" ${S}/>`).join('');
+const cloud=(x,y,s,f)=>`<g transform="translate(${x} ${y}) scale(${s||1})"><path d="M-22 6 q-8 -2 -4 -9 q4 -6 12 -3 q5 -8 14 -4 q9 -5 15 2 q9 1 7 8 q-1 6 -8 6 Z" ${F(f||L2)}/></g>`;
+// 네발짐승: kind 'sheep' | 'long'(목 긴) | 'ram' | 'camel'
+const beast=(x,y,s,kind)=>{ const legs=`<path d="M-6 0 V7 M-2 0 V7 M3 0 V7 M7 0 V7" ${S}/>`;
+  if(kind==='camel') return `<g transform="translate(${x} ${y}) scale(${s||1})"><path d="M-8 2 V13 M-4 2 V13 M4 2 V13 M8 2 V13" ${S}/><path d="M-11 2 Q-12 -6 -5 -6 Q-2 -14 2 -6 Q10 -8 11 0 Q11 4 6 4 H-7 Q-11 5 -11 2Z" ${F(L2)}/><path d="M9 -3 Q13 -10 13 -17 L17 -17 Q17 -7 12 1Z" ${F(L2)}/><path d="M11 -21 Q11 -24 15 -23 L21 -21 Q23 -19 20 -17 H13 Q11 -18 11 -21Z" ${F(L2)}/><circle cx="15" cy="-20.5" r=".7" fill="${M}"/><path d="M-11 0 q-3 2 -2 6" ${S}/></g>`;
+  if(kind==='ram') return `<g transform="translate(${x} ${y}) scale(${s||1})">${legs}<path d="M-9 -1 q-3 -5 2 -7 q2 -4 7 -2 q5 -2 7 2 q4 2 2 6 q1 4 -4 4 h-10 q-5 0 -4 -3Z" ${F('#fff')}/><ellipse cx="11" cy="-6" rx="4" ry="3.4" ${F(L2)}/><path d="M9 -9 q-5 -2 -5 3 q0 4 4 3 q3 -1 1 -3" ${S}/><circle cx="12.4" cy="-6.6" r=".7" fill="${M}"/></g>`;
+  return `<g transform="translate(${x} ${y}) scale(${s||1})">${legs}<ellipse cx="0" cy="-2" rx="9" ry="5" ${F('#fff')}/>${kind==='long'?`<path d="M6 -5 L10 -17 L14 -16 L11 -3Z" ${F('#fff')}/><circle cx="12.5" cy="-18" r="3" ${F('#fff')}/>`:`<circle cx="10" cy="-5" r="3.6" ${F(L2)}/>`}</g>` };
+const dove=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s||1})"><path d="M-10 2 Q-4 -6 4 -2 L11 -5 L7 1 Q4 8 -6 6 Z" ${F('#fff')}/><path d="M-3 0 Q-2 -12 8 -13 Q6 -5 2 -1" ${F(L)}/><circle cx="-6" cy="1" r=".8" fill="${M}"/><path d="M-10 3 l-4 3" ${S}/><path d="M-14 6 q-6 -2 -8 4 q6 2 8 -4Z" fill="${M}"/></g>`;
+const altar=(x,y,s,fire)=>`<g transform="translate(${x} ${y}) scale(${s||1})"><path d="M-11 0 V-6 H11 V0 Z M-13 -6 H13 V-11 H-13 Z" ${F(L)}/><path d="M-5 -6 V0 M3 -6 V0" ${S}/>${fire===0?`<path d="M-10 -11 h20 M-9 -13.5 h18 M-7 -16 h14" stroke="${M}" stroke-width="2" stroke-linecap="round"/>`:`<path d="M-5 -11 q-5 -8 2 -12 q-1 5 3 6 q1 -6 -1 -10 q9 6 5 16Z" ${F(L2)}/><path d="M2 -29 q-4 -4 0 -8 q4 -4 0 -7" ${S} stroke-dasharray="2 2"/>`}</g>`;
+const bow=(cx,cy,r)=>`<path d="M${cx-r} ${cy} A${r} ${r} 0 0 1 ${cx+r} ${cy}" fill="none" stroke="${M}" stroke-width="2"/><path d="M${cx-r+6} ${cy} A${r-6} ${r-6} 0 0 1 ${cx+r-6} ${cy}" fill="none" stroke="${L2}" stroke-width="3.4"/><path d="M${cx-r+12} ${cy} A${r-12} ${r-12} 0 0 1 ${cx+r-12} ${cy}" fill="none" stroke="${M}" stroke-width="1"/>`;
+const rays=(x,y)=>`<g transform="translate(${x} ${y})"><path d="M0 0 L-14 12 M0 0 L-6 16 M0 0 L-18 5 M0 0 L3 17" stroke="${M}" stroke-width="1.1" stroke-linecap="round" stroke-dasharray="3 2.4"/><circle r="5.5" ${F(L2)}/></g>`;
+const hill=(d)=>`<path d="${d}" ${F(L)}/>`;
+const well=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s||1})"><path d="M-10 0 V-9 H10 V0 Z" ${F(L)}/><ellipse cx="0" cy="-9" rx="10" ry="3" ${F('#fff')}/><path d="M-10 -4.5 H10 M-4 -4.5 V0 M4 -9 V-4.5" ${S}/></g>`;
+const jar=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s||1})"><path d="M-2 -7 H2 L2 -5 Q6 -2 4 4 Q0 6 -4 4 Q-6 -2 -2 -5Z" ${F('#fff')}/></g>`;
+const tent=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s||1})"><path d="M-24 0 L0 -26 L24 0Z" ${F(L2)}/><path d="M-7 0 L0 -15 L7 0Z" fill="${M}"/><path d="M0 -26 L0 -31" ${S}/></g>`;
+const bush=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s||1})"><path d="M-14 0 q-5 -6 1 -10 q-1 -7 7 -7 q4 -6 10 -1 q8 -1 7 7 q6 4 0 11Z" ${F(L2)}/><path d="M-6 -6 l4 4 M3 -10 l-3 5 M8 -4 l-4 3" ${S}/></g>`;
+const tree=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s||1})"><path d="M0 0 V-12" stroke="${M}" stroke-width="2.2" stroke-linecap="round"/><path d="M-9 -12 q-4 -8 4 -10 q5 -6 10 0 q8 3 3 10Z" ${F(L2)}/></g>`;
+
+const horse=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s||1})"><path d="M-7 2 L-9 12 M-3 2 V12 M5 2 V12 M9 2 L11 12" ${S}/><path d="M-11 -4 Q-11 -8 -6 -8 H7 Q12 -9 13 -16 L18 -19 L21 -12 L17 -10 Q15 -2 11 2 H-8 Q-11 2 -11 -4Z" ${F(L2)}/><path d="M12 -15 Q8 -13 7 -8" ${S}/><circle cx="17.4" cy="-15" r=".8" fill="${M}"/><path d="M-11 -5 q-5 2 -4 8" ${S}/></g>`;
+const chariot=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s||1})"><path d="M-9 -3 V-14 Q-9 -16 -6 -15 L7 -10 V-3Z" ${F(L)}/><circle cx="-1" cy="2" r="7" ${F('#fff')}/><path d="M-1 -5 V9 M-8 2 H6 M-6 -3 L4 7 M4 -3 L-6 7" stroke="${M}" stroke-width=".8"/><path d="M7 -5 H20" ${S}/></g>`;
+const wall=(x,dir)=>`<path d="M${x} 62 V20 q${6*dir} -8 ${12*dir} -2 q${5*dir} -6 ${10*dir} 0 V62Z" ${F(L2)}/><path d="M${x+5*dir} 30 q${4*dir} 3 ${8*dir} 0 M${x+8*dir} 42 q${4*dir} 3 ${8*dir} 0 M${x+4*dir} 52 q${4*dir} 3 ${8*dir} 0" ${S}/>`;
+const staffArm=`<path d="M5 12 L14 4" ${S}/><path d="M15 -12 V26" stroke="${M}" stroke-width="1.8" stroke-linecap="round"/>`;
+const wheat=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s||1})"><path d="M0 0 V-14" ${S}/><path d="M0 -14 q-4 -3 0 -8 q4 5 0 8 M0 -9 q-5 0 -5 -5 M0 -9 q5 0 5 -5" ${F(L2)}/></g>`;
+const scale=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s||1})"><path d="M0 0 V-30 M-20 -26 H20 M-8 0 H8" stroke="${M}" stroke-width="1.8" stroke-linecap="round" fill="none"/><path d="M-20 -26 L-27 -10 M-20 -26 L-13 -10 M20 -26 L13 -10 M20 -26 L27 -10" ${S}/><path d="M-28 -10 H-12 Q-20 -2 -28 -10Z M12 -10 H28 Q20 -2 12 -10Z" ${F(L2)}/><circle cx="0" cy="-30" r="2" fill="${M}"/></g>`;
+const heart=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s||1})"><path d="M0 4 q-9 -6 -6 -10 q3 -4 6 1 q3 -5 6 -1 q3 4 -6 10Z" ${F(L2)}/></g>`;
+const elder=(x,y,s,o)=>`<g transform="translate(${x} ${y}) scale(${s||1})">${man(0,0,1,Object.assign({arm:`<path d="M6 13 L12 16" ${S}/><path d="M13 12 V30" stroke="${M}" stroke-width="1.6" stroke-linecap="round"/>`},o||{}))}<path d="M-6.6 1.5 Q0 17 6.6 1.5 Q0 5.5 -6.6 1.5Z" ${F('#fff')}/><path d="M-7 -1.5 Q0 -10.5 7 -1.5 Q0 -5 -7 -1.5Z" ${F('#fff')}/></g>`;
+const tamb=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s||1})"><circle r="5.5" ${F('#fff')}/><circle r="3" ${F(L2)}/><path d="M7 -6 l3 -3 M9 0 h4 M7 6 l3 3" ${S}/></g>`;
+
+const DAY={
+ 3:{P:[
+  ground+`<g transform="translate(66 42)"><path d="M-28 0 Q0 2 28 0 Q26 12 16 12 H-16 Q-26 12 -28 0Z" ${F(L)}/><path d="M-20 0 V-15 M-10 0 V-15 M0 0 V-15 M10 0 V-15 M20 0 V-15 M-20 -15 H20 M-20 -7.5 H20" ${S}/></g>`+
+  noah(20,22,1.05,`<path d="M5 13 L15 6" ${S}/><path d="M15 6 L19 -3" stroke="${M}" stroke-width="1.6" stroke-linecap="round"/><path d="M15.5 -4.5 L23 -1.5" stroke="${M}" stroke-width="3.2" stroke-linecap="round"/>`),
+  ground+`<g transform="translate(76 42)">${ark(0,0,1,0)}<path d="M-6 -1 h9 v13 h-9z" fill="${M}"/></g><path d="M52 54 L69 46 L69 54Z" ${F(L)}/>`+
+  beast(10,46,.8,'long')+beast(27,46,.8,'long')+beast(41,49,.5)+beast(52,47.5,.5),
+  cloud(30,13,1)+cloud(74,14,.95)+rain(11,8)+ark(50,40,1.05)+waves(52)+`<path d="M8 62 q5 -3 10 0 t10 0 M62 63 q5 -3 10 0 t10 0" ${S}/>`,
+  `<path d="M70 44 L82 26 L94 44Z" ${F(L2)}/><path d="M2 46 L10 36 L18 46Z" ${F(L2)}/>`+ark(44,30,1.15)+waves(42)+`<path d="M8 54 q5 -3 10 0 t10 0 M40 60 q5 -3 10 0 t10 0 M68 55 q5 -3 10 0 t10 0" ${S}/>`,
+  `<path d="M10 66 L50 30 L90 66Z" ${F(L2)}/><path d="M40 39 L50 30 L60 39 L55 37 L50 41 L45 37Z" fill="#fff" stroke="${M}" stroke-width=".8" stroke-linejoin="round"/>`+ark(50,22,.95)+waves(58)+`<path d="M4 14 q8 -5 16 0 q5 3 9 0 M74 10 q8 -5 16 0 q4 3 8 0 M70 24 q6 -4 12 0" ${S}/>`,
+  ark(34,38,1.3,0)+`<g transform="translate(34 38) scale(1.3)"><rect x="-5" y="-8" width="10" height="7" rx="1" fill="${L}" stroke="${M}" stroke-width=".8"/></g>`+noah(34,32,.55,'','M0 0')+waves(56)+dove(84,15,.95)+`<path d="M62 20 q-8 8 -18 7" stroke="${M}" stroke-width=".8" stroke-dasharray="1.6 1.6" fill="none"/>`,
+  ground+altar(66,54,1.25)+noah(26,24,1,`<path d="M-5 12 L-13 2 M5 12 L13 2" ${S}/>`),
+  bow(50,54,44)+ground+cloud(20,48,.6)+cloud(82,48,.6)+noah(42,32,.72)+man(59,34,.64,{veil:1})
+ ],CAP:[['방주를 지었어요','6:22'],['짝지어 들어갔어요','7:9'],['비가 쏟아졌어요','7:12'],['물이 넘쳤어요','7:18'],['하나님이 기억하셨어요','8:1'],['비둘기를 보냈어요','8:10'],['번제를 드렸어요','8:20'],['무지개를 약속하셨어요','9:13']] },
+ 9:{P:[
+  // 1 하나님이 부르셨어요
+  ground+rays(84,10)+man(34,24,1.05,{arm:`<path d="M5 12 L13 3" ${S}/>`})+`<path d="M52 16 q4 -3 8 0 M50 23 q5 -3 10 0" ${S}/>`+tent(78,54,.55),
+  // 2 나무를 지고 갔어요
+  `<path d="M0 58 Q40 46 62 26 Q72 18 82 24 L100 34 V64 H0Z" fill="${L}"/><path d="M0 58 Q40 46 62 26 Q72 18 82 24 L100 34" ${S}/>`+man(26,24,.8,{})+
+  `<g transform="translate(52 13)">${man(0,0,.62,{beard:0})}<g transform="rotate(-20 -7 8)"><path d="M-13 4 h12 M-13 7 h12 M-13 10 h12" stroke="${M}" stroke-width="2.2" stroke-linecap="round"/><path d="M-10 2.5 v9 M-4 2.5 v9" ${S}/></g></g>`,
+  // 3 천사가 불렀어요
+  ground+rays(84,9)+altar(64,54,1.15,0)+man(26,24,1,{arm:`<path d="M5 12 L12 1 M-5 12 L-11 6" ${S}/>`})+`<path d="M44 12 q5 -4 10 0 M42 20 q6 -4 12 0" ${S}/>`,
+  // 4 숫양을 드렸어요
+  ground+bush(74,54,1.15)+beast(58,47,.95,'ram')+man(20,24,.95,{})+man(38,31,.66,{beard:0}),
+  // 5 사라를 묻었어요
+  hill('M30 54 Q34 14 66 14 Q98 14 100 54Z')+`<path d="M56 54 Q56 34 66 34 Q76 34 76 54Z" fill="${M}"/>`+ground+tree(10,54,1)+man(30,26,.92,{arm:`<path d="M-5 12 L-2 20 M5 12 L2 20" ${S}/>`}),
+  // 6 우물가에서 기도했어요
+  ground+well(52,54,1)+beast(80,40,.9,'camel')+man(22,26,.92,{arm:`<path d="M-5 12 L-12 3 M5 12 L12 3" ${S}/>`}),
+  // 7 물을 길어 주었어요
+  ground+well(20,54,.9)+man(42,26,.92,{veil:1,arm:`<path d="M5 13 L14 12" ${S}/>`})+jar(60,36,1.25)+beast(80,40,.9,'camel'),
+  // 8 리브가를 맞았어요
+  ground+tent(26,54,1)+man(58,27,.9,{beard:0})+man(78,28,.86,{veil:1})+`<path d="M66 12 q-3 -4 -6 -1 q-2 3 6 8 q8 -5 6 -8 q-3 -3 -6 1Z" ${F(L2)}/>`
+ ],CAP:[['하나님이 부르셨어요','22:1'],['나무를 지고 갔어요','22:6'],['천사가 불렀어요','22:11'],['숫양을 드렸어요','22:13'],['사라를 묻었어요','23:19'],['우물가에서 기도했어요','24:12'],['물을 길어 주었어요','24:18'],['리브가를 맞았어요','24:67']] },
+ 24:{P:[
+  // 1 바로가 쫓아왔어요
+  ground+horse(66,42,1.05)+chariot(28,48,1.15)+`<g transform="translate(22 22)">${man(0,0,.6,{robe:'',beard:0})}<path d="M-5 -6 L-6 -13 L-2 -9 L0 -14 L2 -9 L6 -13 L5 -6Z" ${F(L2)}/></g>`+`<path d="M4 34 h6 M2 40 h8 M6 46 h5" ${S}/>`,
+  // 2 백성이 무서워했어요
+  ground+waves(46)+`<path d="M0 54 H56 V66 H0Z" fill="#fff"/><path d="M3 54 q14 -1.5 27 0 t27 0" ${S}/>`+man(14,28,.8,{arm:`<path d="M-5 12 L-11 3 M5 12 L11 3" ${S}/>`})+man(31,30,.74,{veil:1})+man(45,35,.56,{beard:0})+`<path d="M22 12 v6 M22 21 v.6 M38 14 v5 M38 22 v.6" stroke="${M}" stroke-width="1.6" stroke-linecap="round"/>`,
+  // 3 손을 내밀었어요
+  waves(48)+`<path d="M0 54 H44 V66 H0Z" fill="#fff"/><path d="M3 54 q10 -1.5 20 0 t20 0" ${S}/>`+man(22,25,.98,{arm:`<path d="M5 12 L17 6" ${S}/><path d="M-9 -6 V30" stroke="${M}" stroke-width="1.8" stroke-linecap="round"/><path d="M-5 13 L-9 16" ${S}/>`})+`<path d="M52 20 q8 -5 16 0 q6 3 10 0 M58 30 q8 -5 16 0 q5 3 9 0 M50 39 q7 -4 14 0" ${S}/>`,
+  // 4 바다가 갈라졌어요
+  wall(2,1)+wall(98,-1)+`<path d="M30 62 L44 26 H56 L70 62Z" ${F('#fff')}/><path d="M46 44 h3 M52 36 h3 M44 54 h4 M54 52 h4" ${S}/>`,
+  // 5 마른 땅으로 건넜어요
+  wall(0,1)+wall(100,-1)+`<path d="M24 54 q13 -1.5 26 0 t26 0" ${S}/>`+man(36,30,.72,{})+man(51,31,.68,{veil:1})+man(64,35,.52,{beard:0}),
+  // 6 물이 다시 덮었어요
+  waves(30,L2)+waves(44)+`<g transform="translate(56 36) rotate(18)"><circle r="8" ${F('#fff')}/><path d="M0 -8 V8 M-8 0 H8 M-5.6 -5.6 L5.6 5.6 M5.6 -5.6 L-5.6 5.6" stroke="${M}" stroke-width=".8"/></g>`+`<path d="M10 54 q5 -3 10 0 t10 0 M60 57 q5 -3 10 0 t10 0" ${S}/>`,
+  // 7 미리암이 노래했어요
+  ground+man(34,26,.95,{veil:1,arm:`<path d="M5 12 L14 2 M-5 12 L-12 6" ${S}/>`})+tamb(50,22,1)+man(70,31,.72,{veil:1,arm:`<path d="M5 12 L12 4" ${S}/>`})+tamb(81,30,.7)+`<path d="M14 14 q2 -5 5 0 M60 8 q2 -5 5 0" ${S}/>`,
+  // 8 쓴 물이 달아졌어요
+  ground+`<path d="M48 54 q0 -10 22 -10 q24 0 24 10Z" ${F(L)}/><path d="M58 50 q4 -3 8 0 M72 51 q4 -3 8 0" ${S}/>`+man(22,26,.95,{arm:`<path d="M5 12 L15 5" ${S}/>`})+`<g transform="translate(46 24) rotate(35)"><path d="M0 0 V14" stroke="${M}" stroke-width="1.8" stroke-linecap="round"/><path d="M0 4 q5 -1 5 -6 M0 8 q-5 -1 -5 -6 M0 0 q0 -5 3 -6" ${F(L2)}/></g><path d="M52 34 q4 3 6 8" stroke="${M}" stroke-width=".8" stroke-dasharray="1.6 1.6" fill="none"/>`
+ ],CAP:[['바로가 쫓아왔어요','14:9'],['백성이 무서워했어요','14:10'],['손을 내밀었어요','14:21'],['바다가 갈라졌어요','14:21'],['마른 땅으로 건넜어요','14:22'],['물이 다시 덮었어요','14:28'],['미리암이 노래했어요','15:20'],['쓴 물이 달아졌어요','15:25']] },
+ 38:{P:[
+  // 1 부모님을 공경해요
+  ground+man(22,26,.9,{})+man(42,27,.86,{veil:1})+`<g transform="translate(70 34) rotate(-22)">${man(0,0,.62,{beard:0})}</g>`+heart(57,16,.8),
+  // 2 밭 모퉁이를 남겨요
+  ground+wheat(8,54,1)+wheat(17,54,1.1)+wheat(26,54,1)+`<path d="M34 54 v-3 M40 54 v-3 M46 54 v-3 M52 54 v-3 M58 54 v-3" ${S}/>`+`<g transform="translate(76 31) rotate(14)">${man(0,0,.8,{veil:1,arm:`<path d="M-5 12 L-13 20" ${S}/>`})}</g>`+`<path d="M2 30 H32 V54" stroke="${M}" stroke-width=".9" stroke-dasharray="2.4 2" fill="none"/>`,
+  // 3 품삯을 그날 주어요
+  ground+man(26,26,.95,{arm:`<path d="M5 12 L16 12" ${S}/>`})+man(72,28,.88,{beard:0,arm:`<path d="M-5 12 L-15 13" ${S}/>`})+`<circle cx="48" cy="36" r="3.4" ${F(L2)}/><circle cx="53" cy="39" r="3.4" ${F('#fff')}/>`+`<g transform="translate(50 14)"><circle r="6" ${F('#fff')}/><path d="M0 -3 V0 L3 2" ${S}/></g>`,
+  // 4 걸림돌을 치워 줘요
+  ground+man(24,26,.92,{arm:`<path d="M6 13 L13 16" ${S}/><path d="M14 10 L22 30" stroke="${M}" stroke-width="1.6" stroke-linecap="round"/>`})+`<path d="M19.5 24.6 h3 M24 24.6 h3" stroke="${M}" stroke-width="1.8" stroke-linecap="round"/>`+`<g transform="translate(76 33) rotate(16)">${man(0,0,.74,{beard:0,arm:`<path d="M-5 12 L-13 18" ${S}/>`})}</g>`+`<path d="M50 54 q-1 -8 6 -8 q7 -1 7 8Z" ${F(L2)}/>`,
+  // 5 이웃을 사랑해요
+  ground+man(30,27,.92,{arm:`<path d="M5 12 L14 14" ${S}/>`})+man(68,27,.92,{beard:0,arm:`<path d="M-5 12 L-14 14" ${S}/>`})+heart(49,16,1.3),
+  // 6 어르신께 일어서요
+  ground+elder(26,26,.95)+man(68,25,.88,{beard:0,arm:`<path d="M-5 12 L-8 20 M5 12 L8 20" ${S}/>`})+`<path d="M82 54 V44 H94 V54 M82 44 H94" ${S}/>`,
+  // 7 나그네를 사랑해요
+  ground+tent(78,54,.72)+man(52,28,.86,{arm:`<path d="M-5 12 L-14 8" ${S}/>`})+man(20,28,.86,{beard:0,arm:`<path d="M5 13 L10 6" ${S}/><path d="M12 10 L4 -10" stroke="${M}" stroke-width="1.6" stroke-linecap="round"/>`})+`<circle cx="23" cy="17" r="4" ${F(L2)}/>`,
+  // 8 저울을 바르게 달아요
+  ground+scale(60,54,1)+man(18,27,.9,{arm:`<path d="M5 12 L13 8" ${S}/>`})
+ ],CAP:[['부모님을 공경해요','19:3'],['밭 모퉁이를 남겨요','19:9'],['품삯을 그날 주어요','19:13'],['걸림돌을 치워요','19:14'],['이웃을 사랑해요','19:18'],['어르신께 일어서요','19:32'],['나그네를 사랑해요','19:34'],['저울을 바르게 달아요','19:36']] }
+};
+return DAY })();
+function cuts27(no,a,b){ const D=CUT27[no]; if(!D) return ''; return `<div class="cut4">${D.P.slice(a,b).map((p,i)=>`<div class="cut"><svg viewBox="0 3 100 60">${p}</svg><span class="pen p${(a+i)%2}">${D.CAP[a+i][0]} <em class="sans">${D.CAP[a+i][1]}</em></span></div>`).join('')}</div>` }
+const noArrow=t=>String(t||'').replace(/\s*\*\*→[^*\n]*\*\*(?=\s*(\n|$))/,'');
+function pageL3(p,qt,kw){ const v=qt.v27, q='q'+qOf(p);
+  const hasMap=qt.map&&qt.map.emph, hasPic=!hasMap&&qt.img&&qt.img.id;
+  const flow=`<p class="b" data-f="today">${qt.guide.today?t27(qt.guide.today).replace(/\s*\n+\s*/g,'<br><i class="pi"></i>'):'<span class="empty">아직 쓰지 않음</span>'}</p>`;
+  const sec1=hasMap?`<div class="two flow"><div class="c1"><div class="box flw">${flow}</div></div><div class="c2" data-f="m_emph" data-m="${esc(JSON.stringify(qt.map)).replace(/"/g,'&quot;')}">${svgMap(qt.map,38)}</div></div>`
+    :hasPic?`<div class="two flow"><div class="c1"><div class="box flw">${flow}</div></div><div class="c2"><div class="pic"><div class="im"><img src="img/g/${esc(qt.img.id)}.jpg" alt=""${picPos(qt)}></div><div class="cap">${vs(qt.img.cap||'')}</div></div></div></div>`:flow;
+  const w=String(qt.guide.word||''), wi=w.indexOf(' — ');
+  const word=w?`<p class="wd sans" data-f="word"><span class="wdl">말뜻</span>${wi>0?`<b>${esc(w.slice(0,wi))}</b> ${t27(w.slice(wi+3))}`:t27(w)}</p>`:'';
+  const marks=(v.marks||[]).map(m=>`<div class="mi"><div><span class="chip">${esc(m.tool)}</span> ${t27(m.text)}</div></div>`).join('');
+  const cut=cuts27(p.no,0,4);
+  return `<div class="pg n27 f3 ${q}">
+${hd5(p,qt)}
+<p class="sec sans"><span class="n">1</span>오늘의 흐름</p>
+${sec1}
+${word}
+<p class="sec sans go"><span class="n">2</span>성경 읽기<span class="scn" data-f="s27">${(v.scenes||[]).map(x=>`<i>${esc(x)}</i>`).join('')}</span></p>
+<div class="mk" data-f="k27">${marks}</div>
+<div class="keep"><p class="kh sans">마음에 남은 말씀<span>읽고 나서 바로 적습니다</span></p><div class="lnw${kw&&kw[0]?' hw':''}"><div class="ln lb"><span class="sans">말씀 · 장절</span></div><div class="ln"></div><div class="ln lb"><span class="sans">이유</span></div>${kw&&kw[0]?`<div class="hwt" style="left:12mm">${esc(kw[0])}</div><div class="hwt" style="left:6mm;top:11.8mm">${esc(kw[1]||'')}</div>`:''}</div></div>
+${cut?`<div class="cut8">${cut}</div>`:''}
+<div class="pn">${pageNo(p)}</div>
+</div>` }
+function pageR3(p,qt,hw){ const q2=Object.assign({},qt,{apply:noArrow(qt.apply)}); const cut=cuts27(p.no,4,8);
+  return pageR27(p,q2,hw).replace('<div class="pg r n27 ','<div class="pg r n27 f3 ').replace('<span class="n">4</span>나의 묵상','<span class="n">3</span>나의 묵상')
+    .replace(/<div class="after">[\s\S]*?<\/div>\n<div class="pn">/,()=>`<p class="prayS" data-f="pray"><span class="k sans">함께 드리는 기도</span>${t27(qt.pray)}</p>\n${cut?`<div class="cut8">${cut}</div>\n`:''}<div class="pn">`) }
+function pageL(p,qt,kw){ return qt&&qt.v27?(f3(p)?pageL3(p,qt,kw):pageL27(p,qt,kw)):pageL0(p,qt) }
+function pageR(p,qt,hw){ return qt&&qt.v27?(f3(p)?pageR3(p,qt,hw):pageR27(p,qt,hw)):pageR0(p,qt,hw) }
 const TK27={'동그라미':'<span class="o">동그라미</span>','형광펜':'<span class="hy">형광펜</span>','물결 밑줄':'<span class="w">물결 밑줄</span>','빗금 형광펜':'<span class="ht">빗금 형광펜</span>','네모':'<span class="bx">네모</span>','괄호':'<b>[괄호]</b>'};
 /* 12-12 목사님: 적용에서 읽으라고 한 다른 책의 구절(예: 37일 히 9:12)은 본문을 작은 글씨로 넣음 — 원고에서 줄을 바꿔 적은 뒷부분이 작은 글씨가 됨 */
 function apv27(t,f){ const [a,...r]=String(t||'').split(/\s*\n+\s*/); f=f||t27; return f(a)+(r.length?`<span class="apv">${r.map(f).join('<br>')}</span>`:'') }
@@ -953,7 +1125,7 @@ ${v.obs2?`<p class="lab sans"><span class="st">1</span>본문 관찰<span class=
 /* 11-26: 쓰는 법 견본(.howmini) 속 하루 지면은 견본을 만들 때 이미 맞췄으므로, 화면 전체를 다시 맞출 때는 건드리지 않음(말뜻이 1초 뒤 사라지던 원인) */
 const inMini=(el,root)=>!!el.closest('.howmini')&&!(root.closest&&root.closest('.howmini'));
 function dist27(root,s){ s=s||1; root.querySelectorAll('.pg.n27').forEach(pg=>{ if(inMini(pg,root)) return;
-  const slackOf=()=>{ const pr=pg.getBoundingClientRect(); const ab=pg.querySelector('.after'); const lim=ab?ab.getBoundingClientRect().top:pr.bottom-11*MM*s; let mb=0; pg.querySelectorAll(':scope > *:not(.after):not(.pn)').forEach(e=>{const r=e.getBoundingClientRect();if(r.bottom>mb)mb=r.bottom}); return (lim-mb)/s/MM };
+  const slackOf=()=>{ const pr=pg.getBoundingClientRect(); const ab=pg.querySelector('.after,.cut8'); const lim=ab?ab.getBoundingClientRect().top:pr.bottom-11*MM*s; let mb=0; pg.querySelectorAll(':scope > *:not(.after):not(.cut8):not(.pn)').forEach(e=>{const r=e.getBoundingClientRect();if(r.bottom>mb)mb=r.bottom}); return (lim-mb)/s/MM };
   const RES=1.5; const bump=(els,cap,prop)=>{ els=els.filter(Boolean); if(!els.length) return; const sl=slackOf()-RES; if(sl<=0) return; const add=Math.min(sl/els.length,cap); els.forEach(g=>{ const cs=getComputedStyle(g); g.style[prop]=(parseFloat(cs[prop])/MM+add)+'mm' }) };
   if(pg.classList.contains('r')){ const lnw=[...pg.querySelectorAll(':scope > .lnw')]; const order=[0,2,3,1].filter(i=>lnw[i]); let k=0,guard=0;
     while(slackOf()>5.4+RES+2&&guard++<12){ const l=document.createElement('div'); l.className='ln'; lnw[order[k%order.length]].appendChild(l); k++ }
@@ -969,6 +1141,7 @@ function dist27(root,s){ s=s||1; root.querySelectorAll('.pg.n27').forEach(pg=>{ 
     if(slackOf()<0){ const k=pg.querySelector('.keep .ln:not(.lb)'); if(k) k.remove(); }
     /* 11-27: 뒤에서 ✓ 없는 눈여겨볼 것을 빼고 자리가 나면 말뜻을 되살림(말뜻이 괜히 지워지지 않게) */
     if(wd0&&wdN&&wdN.parentNode===pg){ pg.insertBefore(wd0,wdN); if(slackOf()<0) wd0.remove(); }
+    if(pg.classList.contains('f3')){ /* 12-14 목사님: 남는 자리는 행간·자간이 아니라 마음에 남은 말씀의 줄로 채움 */ const lw=pg.querySelector('.keep .lnw'); let k=0; while(lw&&slackOf()>5.6+RES&&k++<8){ const l=document.createElement('div'); l.className='ln'; lw.appendChild(l) } }
     bump([...pg.querySelectorAll(':scope > .sec')].slice(1).concat([...pg.querySelectorAll(':scope > .lab')]),6,'marginTop');
     bump([...pg.querySelectorAll('.mk .mi, .lk .i')],2.6,'marginBottom'); bump([pg.querySelector(':scope > .sec'),pg.querySelector(':scope > .wd')],2,'marginTop');
     matchMedia(pg.parentNode||root,s,pg); }
@@ -1352,11 +1525,11 @@ function howSteps(f,from,cnt){ const N=['1','2','3','4','5']; if(f.steps27){ /* 
 function pHowL(q){ const f=F(q); return `<div class="pg fm q${q} howpgx">
 <p class="fh">${esc(f.howhead)}</p><p class="fp sm hlead">${bold(f.hmlead)}</p>
 <div class="howwrap L">${howMini(0)}${howCallouts(f.hcalL)}<svg class="howsvg" width="100%" height="100%"></svg></div>
-${howSteps(f,0,3)}<div class="pn">8</div></div>`; }
+${lines(f.steps27||'').length===3?howSteps(f,0,2):howSteps(f,0,3)}<div class="pn">8</div></div>`; }
 function pHowR(q){ const f=F(q); return `<div class="pg fm r q${q} howpgx">
 <p class="fh">&nbsp;</p><p class="fp sm hlead">${bold(f.hmlead2)}</p>
 <div class="howwrap R">${howMini(1)}${howCallouts(f.hcalR)}<svg class="howsvg" width="100%" height="100%"></svg></div>
-${howSteps(f,3,2)}<div class="pn">9</div></div>`; }
+${lines(f.steps27||'').length===3?howSteps(f,2,1).replace('hsteps s1','hsteps s2'):howSteps(f,3,2)}<div class="pn">9</div></div>`; }
 function layoutHow(root){
   const W=[...root.querySelectorAll('.howwrap')]; if(!W.length) return;
   /* 견본을 위 설명과 아래 네 걸음 사이 한가운데에 */
@@ -1370,10 +1543,10 @@ function layoutHow(root){
     const wr=w.getBoundingClientRect(); const k=wr.width/w.offsetWidth||1; const mm=v=>v/k/MM;
     const Hmm=mm(wr.height), Wmm=mm(wr.width), MW=148*HOW_S, CW=Wmm-MW-6;
     w.querySelectorAll('.hco').forEach(c=>{ c.style.width=CW.toFixed(2)+'mm' });
-    const pick=t=>{ if(t==='lab1'||t==='lab3'){ return mini.querySelectorAll('p.lab')[+t.slice(3)] } const S={christ:'[data-f="christ"]',rep:'.mi.rep',find:'[data-f="find"]',go:'p.go',box:'.box',map:'.map',christ:'[data-f="christ"]',q:'[data-f="q"]',apply:'[data-f="apply"]',after:'.after'}; return mini.querySelector(S[t]||t) };
+    const pick=t=>{ if(t==='lab1'||t==='lab3'){ return mini.querySelectorAll('p.lab')[+t.slice(3)] } const S={keep:'.keep',cut:'.cut8',pic:'.two .c2',christ:'[data-f="christ"]',rep:'.mi.rep',find:'[data-f="find"]',go:'p.go',box:'.box',map:'.map',christ:'[data-f="christ"]',q:'[data-f="q"]',apply:'[data-f="apply"]',after:'.after'}; return mini.querySelector(S[t]||t) };
     const mr=mini.getBoundingClientRect(); const edge=L?mm(mr.left-wr.left):mm(mr.right-wr.left);
     let prev=-99; const paths=[];
-    const items=[...w.querySelectorAll('.hco')].map(c=>{ const e=pick(c.dataset.t); if(!e) return null; const r=e.getBoundingClientRect(); const y=mm(r.top-wr.top)+Math.min(mm(r.height),4)/2; const x=L?mm(r.left-wr.left)-1:mm(r.right-wr.left)+1;
+    const items=[...w.querySelectorAll('.hco')].map(c=>{ const e=pick(c.dataset.t); if(!e){ c.style.display='none'; return null } const r=e.getBoundingClientRect(); const y=mm(r.top-wr.top)+Math.min(mm(r.height),4)/2; const x=L?mm(r.left-wr.left)-1:mm(r.right-wr.left)+1;
       if(c.dataset.t==='map'){ const bx=mini.querySelector('.box')||e.closest('.box')||e; const br=bx.getBoundingClientRect(); const yb=mm(br.bottom-wr.top)+2.1; return {c,x:mm((r.left+r.right)/2-wr.left),y:yb,yt:mm(r.bottom-wr.top)+.6,under:true} }
       return {c,x,y} }).filter(Boolean).sort((a,b)=>a.y-b.y);
     items.forEach(it=>{ it.h=mm(it.c.getBoundingClientRect().height); it.top=Math.max(it.y-2.3,prev+2.4); prev=it.top+it.h });
@@ -1463,7 +1636,7 @@ function render(){
   const s=curScale(); fitBox(s); const sc=$('scaled');
   sc.innerHTML=spread(p,qt); tighten(sc); matchMedia(sc,s); post27(sc,s); addPlayBtns();
   // 맞춤: 각 쪽에서 아래 고정 상자 위 여유
-  const res=[]; sc.querySelectorAll('.pg').forEach((pg,i)=>{const pr=pg.getBoundingClientRect();const ab=pg.querySelector('.after,.heard');const abt=ab?ab.getBoundingClientRect().top:pr.bottom-11*MM*s;let mb=0;pg.querySelectorAll(':scope > *:not(.after):not(.heard):not(.pn)').forEach(e=>{const r=e.getBoundingClientRect();if(r.bottom>mb)mb=r.bottom});res.push((abt-mb)/s/MM)});
+  const res=[]; sc.querySelectorAll('.pg').forEach((pg,i)=>{const pr=pg.getBoundingClientRect();const ab=pg.querySelector('.after,.heard,.cut8');const abt=ab?ab.getBoundingClientRect().top:pr.bottom-11*MM*s;let mb=0;pg.querySelectorAll(':scope > *:not(.after):not(.heard):not(.cut8):not(.pn)').forEach(e=>{const r=e.getBoundingClientRect();if(r.bottom>mb)mb=r.bottom});res.push((abt-mb)/s/MM)});
   const f=$('fit'); const worst=Math.min(...res);
   const NM={sub:'소제목',today:'흐름',find:'초점',word:'말뜻',q:'관찰',apply:'적용',note:'해설',pray:'기도',pair:'눈여겨볼 것',god:'성품 한 문장',christ:'성경 전체로'};
   const is27=true; const overL=is27?[]:Object.keys(LIM).filter(k=>$(k)&&($(k).value||'').replace(/\*\*/g,'').length>LIM[k]).map(k=>`${NM[k]||k} ${($(k).value||'').replace(/\*\*/g,'').length}/${LIM[k]}`); const over=overL.length;
@@ -1879,7 +2052,7 @@ if(EMBQ.get('embed')){ const embStart=(function(){
       frontSpreads(q,spread(sd,get(sd.no)||blank())).forEach(h=>parts.push(h.replace(/^<div class="spread">/,'').replace(/<\/div>$/,''))); }
     // 모든 날 맞춤 검사(숨겨 그려 잼)
     const probe=document.createElement('div'); probe.style.cssText='position:absolute;left:-9999px;top:0'; document.body.appendChild(probe); const bad=[]; const heardN=[];
-    list.forEach(x=>{const qt=get(x.no)||blank(); probe.innerHTML=pageL(x,qt)+pageR(x,qt); tighten(probe); matchMedia(probe,1); post27(probe,1); parts.push(probe.innerHTML); probe.querySelectorAll('.pg').forEach((pg,i)=>{const pr=pg.getBoundingClientRect();const ab=pg.querySelector('.after,.heard');const abt=ab?ab.getBoundingClientRect().top:pr.bottom-11*MM;let mb=0;pg.querySelectorAll(':scope > *:not(.after):not(.heard):not(.pn)').forEach(e=>{const r=e.getBoundingClientRect();if(r.bottom>mb)mb=r.bottom});if(abt-mb<0)bad.push(`${x.m}/${x.d}${i?'오른쪽':'왼쪽'} ${((mb-abt)/MM).toFixed(1)}mm`);if(pg.querySelector('.heard'))heardN.push(Math.max(0,Math.min(7,Math.floor(((abt-mb)/MM-2)/6.3))))})});
+    list.forEach(x=>{const qt=get(x.no)||blank(); probe.innerHTML=pageL(x,qt)+pageR(x,qt); tighten(probe); matchMedia(probe,1); post27(probe,1); parts.push(probe.innerHTML); probe.querySelectorAll('.pg').forEach((pg,i)=>{const pr=pg.getBoundingClientRect();const ab=pg.querySelector('.after,.heard,.cut8');const abt=ab?ab.getBoundingClientRect().top:pr.bottom-11*MM;let mb=0;pg.querySelectorAll(':scope > *:not(.after):not(.heard):not(.cut8):not(.pn)').forEach(e=>{const r=e.getBoundingClientRect();if(r.bottom>mb)mb=r.bottom});if(abt-mb<0)bad.push(`${x.m}/${x.d}${i?'오른쪽':'왼쪽'} ${((mb-abt)/MM).toFixed(1)}mm`);if(pg.querySelector('.heard'))heardN.push(Math.max(0,Math.min(7,Math.floor(((abt-mb)/MM-2)/6.3))))})});
     if(mode==='book'||mode==='spring'){ const q=qOf(p); appendixSpreads(q).concat(backSpreads(q)).forEach(h=>parts.push(h.replace(/^<div class="spread">/,'').replace(/<\/div>$/,''))); }
     if(mode==='ax'){ const q=qOf(p); appendixSpreads(q).concat(backSpreads(q)).forEach(h=>parts.push(h.replace(/^<div class="spread">/,'').replace(/<\/div>$/,''))); }
     probe.remove(); $('printroot').innerHTML=parts.join(''); { const p0=$('printroot'); p0.style.cssText='display:block;position:absolute;left:-99999px;top:0'; widow(p0); p0.style.cssText=''; } /* 11-28: 표지·책머리·부록 머리도 끝 글자 끌어올림 */
