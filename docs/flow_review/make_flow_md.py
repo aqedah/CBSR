@@ -53,8 +53,8 @@ def label(bk, c1, v1, c2, v2):
 
 L = []
 L.append("# 2027 가이드북 1권 '오늘의 흐름' 감수 목록 (1–84일)\n")
-L.append("만든 날 2026-12-15 · 원고 aqedah/cbsr `source` 가지 `app/site_src/guide_qt.json`의 `qt[날].guide.today` · 예전 글은 `qt[날].old5['guide.today']`\n")
-L.append("- 날마다 **새 흐름**(감수 대상), 글자 수(띄어쓰기 포함), **적힌 장절의 개역개정 본문**, **예전 흐름**(대조용, 감수 대상 아님)을 적었습니다.")
+L.append("만든 날 2026-12-15 · 원고 aqedah/cbsr `source` 가지 `app/site_src/guide_qt.json`의 `qt[날].guide.today` (12-15 물음판) · 바로 앞 글은 `qt[날].old3['guide.today']`\n")
+L.append("- 날마다 **새 흐름**(감수 대상), 글자 수(띄어쓰기 포함), **적힌 장절의 개역개정 본문**, **바로 앞의 흐름**(물음을 넣기 전 글, 대조용, 감수 대상 아님)을 적었습니다.")
 L.append("- 새 흐름이 두 문단으로 나뉜 날은 지면에서도 그 자리에서 문단이 나뉩니다(원고의 줄바꿈).")
 L.append("- 장절 본문은 개역개정에서 그대로 옮겼습니다. 여러 절에 걸친 곳은 앞뒤만 싣고 가운데를 '…'로 줄였습니다.\n")
 L.append("\n## 한눈에 보기\n")
@@ -62,13 +62,13 @@ L.append("| 날 | 날짜 | 본문 | 글자 수 | 문단 |")
 L.append("|---|---|---|---|---|")
 for d in range(1, 85):
     p = PLAN[d-1]; t = Q[str(d)]['guide']['today']; n = len(t.replace(chr(10), ''))
-    mark = '' if 250 <= n <= 340 else ' ⚠'
+    mark = '' if n <= 340 else ' ⚠'
     L.append(f"| {d} | {p['m']}/{p['d']} | {p['t']} | {n}{mark} | {t.count(chr(10))+1} |")
-L.append("\n⚠ 표시는 길이 기준(250–340자)을 벗어난 날입니다.")
+L.append("\n⚠ 표시는 길이 기준(340자 이하)을 넘은 날입니다.")
 for d in range(1, 85):
     p = PLAN[d-1]; q = Q[str(d)]
     t = q['guide']['today']
-    old = q.get('old5', {}).get('guide.today', '')
+    old = q.get('old3', {}).get('guide.today', '') or q.get('old5', {}).get('guide.today', '')
     dt = datetime.date(2027, p['m'], p['d'])
     first = p['t'].split('·')[0].strip().split()[0]
     dbk = NAMES.index(first)
@@ -89,7 +89,7 @@ for d in range(1, 85):
         body = " ".join("…" if x is None else f"[{x[0]}:{x[1]}] {x[2]}" for x in vs)
         L.append(f"- **{label(*c)}** {body}")
     if old:
-        L.append("\n**예전 흐름 (대조용)**\n")
+        L.append("\n**바로 앞의 흐름 (대조용)**\n")
         for para in old.split('\n'): L.append("> " + para)
 open(out, 'w', encoding='utf-8').write("\n".join(L) + "\n")
 print("ok", out)
