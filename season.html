@@ -363,6 +363,8 @@ function sheet(w,edit,pray){ return `<div class="sheet wk" id="w${esc(w.key)}" s
    1쪽 ① 오늘의 흐름(본문 구조 상자, 장면 단추 없음) · 말뜻 · ② 성경 읽기(표시할 곳만, 눈여겨볼 것은 원고에만) · 마음에 남은 말씀
    2쪽 만화(sera_cut.js, 15칸) / 3쪽 ③ 나의 묵상 1–4 / 4쪽 해설 · 성경 전체로 · 함께 드리는 기도(번호 없음)
    어느 회가 새 틀인지: w.frame==='3' 또는 2026-12-15–12-31 회(세라핌 부록). w.frame==='5'이면 예전 틀. */
+// 만화 줄 이름: 숫자면 본문 구조(struct)의 그 줄 '글자 · 범위 소제목', null이면 앞 줄에 이어짐(이름 없음)
+const crl=(w,r)=>{ if(r==null||r==='') return ''; if(typeof r!=='number') return String(r); const l=String(w.struct||'').split('\n').map(x=>x.split('|').map(y=>y.trim())).filter(x=>x.length>=3)[r]; return l?`${l[0]} · ${l[1].replace(/^\S+\s+/,'')} ${l[2]}`:'' };
 const F3=w=>w.frame==='3'||(w.frame!=='5'&&String(w.ymd||'')>='2026-12-15'&&String(w.ymd||'')<='2026-12-31');
 function four3(w,pray,edit){ const D=dateOf(w), st=`--c:${w.color};--l:${w.light};--hl:#F3E6A0;--main:${w.color}`, LN=n=>'<div class="ln"></div>'.repeat(n);
   const hd=`<div class="hd sans"><div class="dt"><b><i>${D.m}/</i>${D.d}</b><small>${D.wd}요일</small></div><div class="tt"><div class="lb">${esc(w.label)}${w.season?' · '+esc(w.season):''}</div><b>${esc(w.title)}</b><span>${esc(w.sub)}</span></div></div><div class="st sans">성경 읽기 약 <b>${Math.max(1,Math.round((+w.vv||0)/7.5))}분</b></div>`;
@@ -376,7 +378,7 @@ function four3(w,pray,edit){ const D=dateOf(w), st=`--c:${w.color};--l:${w.light
     ...L(w.marks).map(x=>{const k=tl(x);return `<div class="mk"><span class="chip">${esc(k.tool)}</span>${inl(k.text)}</div>`}),
     `<div class="kp">${lab4('','마음에 남은 말씀','읽고 나서 바로 적습니다')}${lnl('말씀 · 장절',2)}${lnl('이유',2)}</div>`].filter(Boolean).join('');
   const C=typeof SERACUT!=='undefined'&&SERACUT['s'+w.key];
-  const p2=`<div class="sh sans shw" style="margin-top:0">만화로 보는 오늘 본문<small>읽은 뒤에 이야기의 흐름을 따라가 봅니다</small></div><div class="cg">`+(C?C.P.map((s,i)=>(C.R&&i%3===0?`<div class="crl sans"><b>${esc(C.R[i/3]||'')}</b></div>`:'')+`<div class="cut"><svg viewBox="0 3 100 60">${s}</svg><span class="pen p${i%2}">${C.CAP[i][0]} <em class="sans">${C.CAP[i][1]}</em></span></div>`).join(''):'<div class="nocut sans" style="grid-column:1/-1">이 회의 만화는 아직 없습니다</div>')+'</div>';
+  const p2=`<div class="sh sans shw" style="margin-top:0">만화로 보는 오늘 본문<small>읽은 뒤에 이야기의 흐름을 따라가 봅니다</small></div><div class="cg">`+(C?C.P.map((s,i)=>(C.R&&i%3===0&&crl(w,C.R[i/3])?`<div class="crl sans"><b>${esc(crl(w,C.R[i/3]))}</b></div>`:'')+`<div class="cut"><svg viewBox="0 3 100 60">${s}</svg><span class="pen p${i%2}">${C.CAP[i][0]} <em class="sans">${C.CAP[i][1]}</em></span></div>`).join(''):'<div class="nocut sans" style="grid-column:1/-1">이 회의 만화는 아직 없습니다</div>')+'</div>';
   const gm=String(w.god||'').match(/^([^\s,]+(?:, ?\d+(?:[–-]\d+)?)*)(?:\s+(.*))?$/), gref=gm?gm[1]:'', gst=gm?(gm[2]||''):String(w.god||'');
   const p3=`<div class="sh sans" style="margin-top:0"><span class="n">3</span>나의 묵상</div>${lab4(1,'본문 관찰')}<div class="oq">${String(w.obs_ref||'').trim()?`<span class="ref sans">${esc(w.obs_ref)}</span>`:''}${inl(w.obs||'')}</div>${obsSteps(w,LN)}`
     +lab4(2,'하나님의 성품')+`<div class="oq">${gref?`<span class="ref sans">${esc(gref)}</span>`:''}${inl(gst)} <b>${inl(w.god_q||'')}</b></div><div class="ans">${LN(3)}</div>`
