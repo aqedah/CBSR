@@ -251,6 +251,12 @@ dialog .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
 .pg table.toc td.tx{padding-right:2mm} .pg table.toc td.tx .nw{white-space:nowrap}
 .pg table.toc td.sb{color:#333;padding-right:2mm}
 .pg table.toc td.pgn{text-align:right;color:#666}
+/* 12-15: 통독표를 쪽 아래까지 채우고 체크 칸을 둠 */
+.pg.tocpg{display:flex;flex-direction:column;padding-bottom:10mm}.pg.tocpg .fh,.pg.tocpg .fh2{flex:none}
+.pg.tocpg .tocfill{flex:1 1 0;min-height:0}.pg.tocpg table.toc.ck{height:100%;font-size:8.5pt}
+.pg table.toc.ck col.c0{width:5.6mm}.pg table.toc.ck col.c1{width:10.5mm}.pg table.toc.ck col.c2{width:28.5mm}
+.pg table.toc.ck td.ck i{display:block;width:3mm;height:3mm;border:.28mm solid #777;border-radius:.4mm;box-sizing:border-box;background:#fff}
+.pg table.toc.ck tr.band{height:5.4mm}
 .pg table.ctoc{width:100%;border-collapse:collapse;font-size:9.4pt;margin-top:2mm}
 .pg table.ctoc td{padding:1.15mm 0;vertical-align:bottom}
 .pg.fm.toc27 table.ctoc td{padding:.5mm 0}
@@ -1364,12 +1370,13 @@ function pToc1(q){ const ds=qDays(q); let lb='';  /* 11-25: 체험판 통독표 
 function pToc(q,part){ const f=F(q); const ds=qDays(q); const per=Math.ceil(ds.length/3);
   const seg=ds.slice(part*per,(part+1)*per); let last='';
   const rows=seg.map(p=>{ const bs=bookOf(p.t), b=bs[0]; let band='';
-    if(b!==last){ band=`<tr class="band"><td colspan="4">${esc(bs.join(' · '))}</td></tr>`; last=bs[bs.length-1] }
+    if(b!==last){ band=`<tr class="band"><td colspan="5">${esc(bs.join(' · '))}</td></tr>`; last=bs[bs.length-1] }
     const qt=(typeof get==='function')?get(p.no):null;
-    return band+`<tr><td class="dt">${p.m}/${p.d}</td><td class="tx">${(a=>a.map((x,i)=>`<span class="nw">${esc(x)}${i<a.length-1?' ·':''}</span>`).join(' '))(shortRef(p.t).split(' · '))}</td><td class="sb">${esc((qt&&qt.sub)||p.sub||'')}</td><td class="pgn">${pageNo(p)}</td></tr>`;
+    return band+`<tr><td class="ck"><i></i></td><td class="dt">${p.m}/${p.d}</td><td class="tx">${(a=>a.map((x,i)=>`<span class="nw">${esc(x)}${i<a.length-1?' ·':''}</span>`).join(' '))(shortRef(p.t).split(' · '))}</td><td class="sb">${esc((qt&&qt.sub)||p.sub||'')}</td><td class="pgn">${pageNo(p)}</td></tr>`;
   }).join('');
-  return `<div class="pg fm ${part===1?'':'r'} q${q}">${part===0?`<p class="fh">통독표</p>`:`<p class="fh2">통독표</p>`}
-<table class="toc"><colgroup><col class="c1"><col class="c2"><col><col class="c4"></colgroup>${rows}</table>
+  /* 12-15 목사님: 아래 여백까지 써서 칸을 키우고, 읽은 날을 표시할 ㅁ칸을 둠 */
+  return `<div class="pg fm tocpg ${part===1?'':'r'} q${q}">${part===0?`<p class="fh">통독표</p>`:`<p class="fh2">통독표</p>`}
+<div class="tocfill"><table class="toc ck"><colgroup><col class="c0"><col class="c1"><col class="c2"><col><col class="c4"></colgroup>${rows}</table></div>
 <div class="pn">${5+part}</div></div>`; }
 function pDivider(q){ const f=F(q); const ds=qDays(q);
   return `<div class="pg dv q${q}"><div class="dvfield"></div>
