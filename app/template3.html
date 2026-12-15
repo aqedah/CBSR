@@ -1403,7 +1403,7 @@ html.v2 .bmmap{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;height
 
 /* 11-22 주일 공과 */
 .tdsun .sunic{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--accent);color:#fff;font:700 11.5px var(--f-ui);font-style:normal;flex:none}
-.tdsun em{font-style:normal;font-size:12.5px;color:var(--muted);white-space:nowrap}a.tdtrip{text-decoration:none;box-sizing:border-box}.tdjubo .sunic{background:#8c6f66}
+.tdsun em{font-style:normal;font-size:12.5px;color:var(--muted);white-space:nowrap}a.tdtrip{text-decoration:none;box-sizing:border-box}
 .sunwrap{max-width:720px;margin:0 auto}
 .sunlead{color:var(--muted);font-size:14px;line-height:1.6;margin:0 0 12px}
 .sunlist{display:flex;flex-direction:column;gap:8px}
@@ -8422,7 +8422,6 @@ function renderGuideV2(){ const rj=false, sd=parseD(mem.start);
     <p class="mgh">도움말</p><div class="mgrp">${row("about","CBSR 안내","")}<button class="mrow" id="tourAgain"><span>둘러보기</span><i aria-hidden="true">›</i></button>${row("howto","쓰는 방법","")}${row("install","홈 화면에 추가","")}</div>
     <p class="mgh">바로 가기</p><div class="mbans">
       <a class="mban ch" href="${CHURCH_URL}" target="_blank" rel="noopener"><span class="mbi"><img alt="" src="img/church_logo.png"></span><span><b>중앙성서교회</b><small>교회 홈페이지</small></span><i aria-hidden="true">↗</i></a>
-      <a class="mban jb" href="jubo.html"><span class="mbi"><img alt="" src="img/jubo_logo.png"></span><span><b>청년부 주보</b><small>이번 주 주보 보기 · PDF</small></span><i aria-hidden="true">›</i></a>
       <a class="mban yt" href="${CHURCH_YT}" target="_blank" rel="noopener"><span class="mbi">▶</span><span><b>교회 유튜브</b><small>예배와 말씀 영상</small></span><i aria-hidden="true">↗</i></a>
       <a class="mban mwv" href="https://aqedah.github.io/MILALWV/" target="_blank" rel="noopener"><span class="mbi">א</span><span><b>MILALWV</b><small>히브리어 원문 연구</small></span><i aria-hidden="true">↗</i></a></div>
     <p class="mgh">기타</p><div class="mgrp">${window.SYNC&&SYNC.available?row("together","함께 읽기",PROF.share?"켜짐":"꺼짐"):""}${row("data","기록 관리","")}</div>
@@ -8600,7 +8599,7 @@ function renderTodayV3(w,d,p,o){ const {key,q,read,ph,dt,live,kv,g,S}=o, N=today
   else if(!futLock(w,d)) sec=`<button class="td4b2" id="tdStory0"><b>스토리</b><small>카드 ${n}장</small></button>`;
   h+=`<div class="td4btns"><button class="td4b1" id="tdHero"><b>${N.e?"다음: ":""}${esc(N.t)}</b><small>${esc(N.s)}</small></button>${read&&!q.done&&S.length?`<button class="td4b2" id="tdStory"><b>이야기로 다시 보기</b><small>${N.sMid?N.sMid+"장째부터":"카드 "+S.length+"장"}</small></button>`:q.done&&S.length?`<button class="td4b2" id="tdStory"><b>스토리 다시 보기</b><small>카드 ${S.length}장</small></button>`:""}</div>`; /* 11-16 목사님: 마친 날(지난 요일)에도 본문 다시 보기 옆에 스토리 다시 보기 */ /* 11/3 목사님: 단추는 하나만. 11-13: 읽은 뒤 스토리는 그 아래 작은 글 단추(묵상이 먼저) */
   /* 11-19 목사님: 단추(본문·스토리 다시 보기)는 자리를 못 박고, 나머지 카드는 한 묶음(td4sec)으로 — 넓은 화면에서는 가운데 칸으로 */
-  const sec2=(q.done&&kv?`<div class="td4wc">${wordCard(w,d,q,kv,wordCardPh(w,d,q),true)}<button class="wcmk" data-wcmk="${w}-${d}">말씀 카드 만들어 보내기</button></div>`:"")+tdResume(w,d)+tdJubo(dt)+tdSun(dt)+tdLdr(w,d,dt)+tdTrip(w,d);
+  const sec2=(q.done&&kv?`<div class="td4wc">${wordCard(w,d,q,kv,wordCardPh(w,d,q),true)}<button class="wcmk" data-wcmk="${w}-${d}">말씀 카드 만들어 보내기</button></div>`:"")+tdResume(w,d)+tdSun(dt)+tdLdr(w,d,dt)+tdTrip(w,d);
   h+=(sec2?`<div class="td4sec">${sec2}</div>`:"")+`</div></section>`;
   return h; }
 /* 그림 위쪽 밝기를 재서 머리줄 아이콘 색을 고름(11/3) */
@@ -10012,8 +10011,7 @@ function tdLdr(w,d,dt){ const g=dt.getDay(); if(g!==0&&g!==6) return ""; let use
   return `<button class="tdtrip tdsun tdldr" data-ldrgo="${n}"><i class="sunic" aria-hidden="true">인도</i><span><small>소그룹 인도 · ${g===0?"오늘 모임":"내일 모임 준비"}</small><b>${esc(lab)}</b></span><em>${g===0?"모임 진행":"준비하기"} ›</em></button>`; }
 document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-ldrgo]"); if(!b) return; const n=+b.dataset.ldrgo; try{ const [w,d]=dayWD(n); leaderOpen(w,d,{exact:true}); }catch(x){} });
 document.addEventListener("click",e=>{ if(e.target.closest&&e.target.closest(".bnav .tab")&&window.__ldrClose) window.__ldrClose(); },true);
-/* 12-14 목사님: 메인(오늘 화면)에 '청년부 주보' 단추 — 누르면 이번 주 주보(jubo.html, 휴대폰 세로 화면·PDF) */
-function tdJubo(dt){ return `<a class="tdtrip tdsun tdjubo" href="jubo.html"><i class="sunic" aria-hidden="true">주보</i><span><small>청년부 주보</small><b>이번 주 주보 보기</b></span><em>PDF ›</em></a>`; }
+/* 12-15 목사님: 메인과 메뉴에서 주보 단추를 뺌 — CBSR은 주보 저장 서버로만 씀(jubo.html·jubo_edit.html은 주소로 직접 열 때만) */
 function tdSun(dt){ if(dt.getDay()!==0) return ""; const L=sunFor(dt); if(!L) return "";
   return `<button class="tdtrip tdsun" data-sun="${L.date}"><i class="sunic" aria-hidden="true">공과</i><span><small>주일 공과 · ${esc(L.no)}</small><b>${esc(L.title)}</b></span><em>${esc(L.ref)} ›</em></button>`; }
 const SV2={date:null,fromList:false};
