@@ -254,9 +254,10 @@ dialog .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
 /* 12-15: 통독표를 쪽 아래까지 채우고 체크 칸을 둠 */
 .pg.tocpg{display:flex;flex-direction:column;padding-bottom:10mm}.pg.tocpg .fh,.pg.tocpg .fh2{flex:none}
 .pg.tocpg .tocfill{flex:1 1 0;min-height:0}.pg.tocpg table.toc.ck{height:100%;font-size:8.5pt}
-.pg table.toc.ck col.c0{width:5.6mm}.pg table.toc.ck col.c1{width:10.5mm}.pg table.toc.ck col.c2{width:28.5mm}
-.pg table.toc.ck td.ck i{display:block;width:3mm;height:3mm;border:.28mm solid #777;border-radius:.4mm;box-sizing:border-box;background:#fff}
+.pg table.toc.ck col.c0{width:6.6mm}.pg table.toc.ck col.c1{width:10.5mm}.pg table.toc.ck col.c2{width:28.5mm}
+.pg table.toc.ck td.ck i{display:block;width:4.1mm;height:4.1mm;border:.3mm solid #666;border-radius:.4mm;box-sizing:border-box;background:#fff}
 .pg table.toc.ck tr.band{height:5.4mm}
+.pg table.toc.ck col.c2{width:27mm}.pg table.toc.ck td.sb{white-space:nowrap;padding-right:1mm;overflow:hidden}.pg table.toc.ck td.sb span{display:inline-block;transform-origin:0 50%} /* 소제목은 한 줄로: 넘치면 tocFit이 가로로 조금 좁힘 */
 .pg table.ctoc{width:100%;border-collapse:collapse;font-size:9.4pt;margin-top:2mm}
 .pg table.ctoc td{padding:1.15mm 0;vertical-align:bottom}
 .pg.fm.toc27 table.ctoc td{padding:.5mm 0}
@@ -1367,12 +1368,14 @@ function pToc1(q){ const ds=qDays(q); let lb='';  /* 11-25: 체험판 통독표 
   const rows=ds.map(p=>{ const b=bookOf(p.t)[0]; const nb=b!==lb; lb=bookOf(p.t).slice(-1)[0]; const qt=(typeof get==='function')?get(p.no):null;
     return `<tr${nb?' class="nb"':''}><td class="dt">${p.m}/${p.d}</td><td class="tx">${esc(p.t)}</td><td class="sb">${esc((qt&&qt.sub)||p.sub||'')}</td><td class="pgn">${pageNo(p)}</td></tr>` }).join('');
   return `<div class="pg fm r q${q}"><p class="fh">통독표</p><table class="toc t1"><colgroup><col class="c1"><col class="c2"><col><col class="c4"></colgroup>${rows}</table><div class="pn">5</div></div>`; }
+/* 12-15 목사님: 통독표 소제목이 한두 글자 넘쳐 두 줄이 되지 않게 — 글자 수로 너비를 어림해 넘칠 만큼만 가로로 좁힘 */
+function tocFit(t){ let w=0; for(const c of String(t||'')) w+=/[\s,.·:;'"“”‘’!?]/.test(c)?.32:/[0-9A-Za-z\-–]/.test(c)?.58:1; const mm=w*3.02, max=66.5; return mm>max?` style="transform:scaleX(${Math.max(.84,max/mm).toFixed(3)})"`:'' }
 function pToc(q,part){ const f=F(q); const ds=qDays(q); const per=Math.ceil(ds.length/3);
   const seg=ds.slice(part*per,(part+1)*per); let last='';
   const rows=seg.map(p=>{ const bs=bookOf(p.t), b=bs[0]; let band='';
     if(b!==last){ band=`<tr class="band"><td colspan="5">${esc(bs.join(' · '))}</td></tr>`; last=bs[bs.length-1] }
     const qt=(typeof get==='function')?get(p.no):null;
-    return band+`<tr><td class="ck"><i></i></td><td class="dt">${p.m}/${p.d}</td><td class="tx">${(a=>a.map((x,i)=>`<span class="nw">${esc(x)}${i<a.length-1?' ·':''}</span>`).join(' '))(shortRef(p.t).split(' · '))}</td><td class="sb">${esc((qt&&qt.sub)||p.sub||'')}</td><td class="pgn">${pageNo(p)}</td></tr>`;
+    return band+`<tr><td class="ck"><i></i></td><td class="dt">${p.m}/${p.d}</td><td class="tx">${(a=>a.map((x,i)=>`<span class="nw">${esc(x)}${i<a.length-1?' ·':''}</span>`).join(' '))(shortRef(p.t).split(' · '))}</td><td class="sb"><span${tocFit((qt&&qt.sub)||p.sub)}>${esc((qt&&qt.sub)||p.sub||'')}</span></td><td class="pgn">${pageNo(p)}</td></tr>`;
   }).join('');
   /* 12-15 목사님: 아래 여백까지 써서 칸을 키우고, 읽은 날을 표시할 ㅁ칸을 둠 */
   return `<div class="pg fm tocpg ${part===1?'':'r'} q${q}">${part===0?`<p class="fh">통독표</p>`:`<p class="fh2">통독표</p>`}
