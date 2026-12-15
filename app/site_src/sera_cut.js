@@ -1,0 +1,276 @@
+/* 세라핌 부록 만화 — guide27/sera/cut3/make.py가 만듦. 직접 고치지 말고 guide27/sera/cut3/days.js를 고친 뒤 다시 만드세요.
+   SERACUT["s1215"] = {P:[svg 조각…], CAP:[[설명, 장절]…]} · 색은 감싼 요소의 --main을 따름 */
+const SERACUT=(function(){
+
+const M='#4a4a4a', L='color-mix(in srgb,var(--main) 13%,#fff)', L2='color-mix(in srgb,var(--main) 26%,#fff)';
+const S=`fill="none" stroke="${M}" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"`;
+const F=(f)=>`fill="${f}" stroke="${M}" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"`;
+const ROBE='M-8 30 L-6 10 Q0 5 6 10 L8 30 Z';
+// 사람: o={arm, robe, beard(기본 1), veil(여자), fill}
+const man=(x,y,s,o)=>{o=o||{};const beard=o.beard!==0&&!o.veil;return `<g transform="translate(${x} ${y}) scale(${s||1})">
+${o.veil?`<path d="M-8.5 -2 Q-9 -10 0 -10 Q9 -10 8.5 -2 L10 14 Q0 9 -10 14Z" ${F(L2)}/>`:''}
+${o.robe===''?'':`<path d="${o.robe||ROBE}" ${F(o.fill||L2)}/>`}
+<circle cx="0" cy="0" r="7" ${F('#fff')}/>
+${beard?`<path d="M-6.6 1.5 Q0 15 6.6 1.5 Q0 5.5 -6.6 1.5Z" fill="${M}"/>`:`<path d="M-2 3.2 Q0 4.6 2 3.2" ${S}/>`}
+${o.veil?`<path d="M-7 -1 Q0 -8 7 -1" ${S}/>`:`<path d="M-7 -1.5 Q0 -10.5 7 -1.5 Q0 -5 -7 -1.5Z" fill="${M}"/>`}
+<circle cx="-2.4" cy="-.6" r=".8" fill="${M}"/><circle cx="2.4" cy="-.6" r=".8" fill="${M}"/>
+${o.arm||''}</g>`};
+const noah=(x,y,s,arm,rob,nb)=>man(x,y,s,{arm,robe:rob==='M0 0'?'':rob,beard:nb?0:1});
+const ark=(x,y,s,win)=>`<g transform="translate(${x} ${y}) scale(${s||1})">
+<path d="M-27 0 Q0 2 27 0 Q25 13 13 13 H-13 Q-25 13 -27 0Z" ${F(L2)}/>
+<path d="M-17 0 V-8 Q-17 -9 -16 -9 H16 Q17 -9 17 -8 V0" ${F('#fff')}/>
+<path d="M-21 -9 Q0 -21 21 -9 Z" ${F(L2)}/>
+${win===0?'':`<rect x="-3" y="-7" width="6" height="5" rx="1" fill="${L}" stroke="${M}" stroke-width=".8"/>`}
+<path d="M-22 5 Q0 7 22 5" stroke="${M}" stroke-width=".6" fill="none"/></g>`;
+const waves=(y,f)=>`<path d="M-2 ${y} q6 -4 12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 V70 H-2Z" fill="${f||L}" stroke="${M}" stroke-width="1"/>`;
+const ground=`<path d="M3 54 q24 -1.5 47 0 t47 0" ${S}/>`;
+const rain=(n,dy)=>Array.from({length:n},(_,i)=>`<path d="M${6+i*(92/n)} ${14+(i%3)*6+(dy||0)} l-3 8" ${S}/>`).join('');
+const cloud=(x,y,s,f)=>`<g transform="translate(${x} ${y}) scale(${s||1})"><path d="M-22 6 q-8 -2 -4 -9 q4 -6 12 -3 q5 -8 14 -4 q9 -5 15 2 q9 1 7 8 q-1 6 -8 6 Z" ${F(f||L2)}/></g>`;
+// 네발짐승: kind 'sheep' | 'long'(목 긴) | 'ram' | 'camel'
+const beast=(x,y,s,kind)=>{ const legs=`<path d="M-6 0 V7 M-2 0 V7 M3 0 V7 M7 0 V7" ${S}/>`;
+  if(kind==='camel') return `<g transform="translate(${x} ${y}) scale(${s||1})"><path d="M-8 2 V13 M-4 2 V13 M4 2 V13 M8 2 V13" ${S}/><path d="M-11 2 Q-12 -6 -5 -6 Q-2 -14 2 -6 Q10 -8 11 0 Q11 4 6 4 H-7 Q-11 5 -11 2Z" ${F(L2)}/><path d="M9 -3 Q13 -10 13 -17 L17 -17 Q17 -7 12 1Z" ${F(L2)}/><path d="M11 -21 Q11 -24 15 -23 L21 -21 Q23 -19 20 -17 H13 Q11 -18 11 -21Z" ${F(L2)}/><circle cx="15" cy="-20.5" r=".7" fill="${M}"/><path d="M-11 0 q-3 2 -2 6" ${S}/></g>`;
+  if(kind==='ram') return `<g transform="translate(${x} ${y}) scale(${s||1})">${legs}<path d="M-9 -1 q-3 -5 2 -7 q2 -4 7 -2 q5 -2 7 2 q4 2 2 6 q1 4 -4 4 h-10 q-5 0 -4 -3Z" ${F('#fff')}/><ellipse cx="11" cy="-6" rx="4" ry="3.4" ${F(L2)}/><path d="M9 -9 q-5 -2 -5 3 q0 4 4 3 q3 -1 1 -3" ${S}/><circle cx="12.4" cy="-6.6" r=".7" fill="${M}"/></g>`;
+  return `<g transform="translate(${x} ${y}) scale(${s||1})">${legs}<ellipse cx="0" cy="-2" rx="9" ry="5" ${F('#fff')}/>${kind==='long'?`<path d="M6 -5 L10 -17 L14 -16 L11 -3Z" ${F('#fff')}/><circle cx="12.5" cy="-18" r="3" ${F('#fff')}/>`:`<circle cx="10" cy="-5" r="3.6" ${F(L2)}/>`}</g>` };
+const dove=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s||1})"><path d="M-10 2 Q-4 -6 4 -2 L11 -5 L7 1 Q4 8 -6 6 Z" ${F('#fff')}/><path d="M-3 0 Q-2 -12 8 -13 Q6 -5 2 -1" ${F(L)}/><circle cx="-6" cy="1" r=".8" fill="${M}"/><path d="M-10 3 l-4 3" ${S}/><path d="M-14 6 q-6 -2 -8 4 q6 2 8 -4Z" fill="${M}"/></g>`;
+const altar=(x,y,s,fire)=>`<g transform="translate(${x} ${y}) scale(${s||1})"><path d="M-11 0 V-6 H11 V0 Z M-13 -6 H13 V-11 H-13 Z" ${F(L)}/><path d="M-5 -6 V0 M3 -6 V0" ${S}/>${fire===0?`<path d="M-10 -11 h20 M-9 -13.5 h18 M-7 -16 h14" stroke="${M}" stroke-width="2" stroke-linecap="round"/>`:`<path d="M-5 -11 q-5 -8 2 -12 q-1 5 3 6 q1 -6 -1 -10 q9 6 5 16Z" ${F(L2)}/><path d="M2 -29 q-4 -4 0 -8 q4 -4 0 -7" ${S} stroke-dasharray="2 2"/>`}</g>`;
+const bow=(cx,cy,r)=>`<path d="M${cx-r} ${cy} A${r} ${r} 0 0 1 ${cx+r} ${cy}" fill="none" stroke="${M}" stroke-width="2"/><path d="M${cx-r+6} ${cy} A${r-6} ${r-6} 0 0 1 ${cx+r-6} ${cy}" fill="none" stroke="${L2}" stroke-width="3.4"/><path d="M${cx-r+12} ${cy} A${r-12} ${r-12} 0 0 1 ${cx+r-12} ${cy}" fill="none" stroke="${M}" stroke-width="1"/>`;
+const rays=(x,y)=>`<g transform="translate(${x} ${y})"><path d="M0 0 L-14 12 M0 0 L-6 16 M0 0 L-18 5 M0 0 L3 17" stroke="${M}" stroke-width="1.1" stroke-linecap="round" stroke-dasharray="3 2.4"/><circle r="5.5" ${F(L2)}/></g>`;
+const hill=(d)=>`<path d="${d}" ${F(L)}/>`;
+const well=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s||1})"><path d="M-10 0 V-9 H10 V0 Z" ${F(L)}/><ellipse cx="0" cy="-9" rx="10" ry="3" ${F('#fff')}/><path d="M-10 -4.5 H10 M-4 -4.5 V0 M4 -9 V-4.5" ${S}/></g>`;
+const jar=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s||1})"><path d="M-2 -7 H2 L2 -5 Q6 -2 4 4 Q0 6 -4 4 Q-6 -2 -2 -5Z" ${F('#fff')}/></g>`;
+const tent=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s||1})"><path d="M-24 0 L0 -26 L24 0Z" ${F(L2)}/><path d="M-7 0 L0 -15 L7 0Z" fill="${M}"/><path d="M0 -26 L0 -31" ${S}/></g>`;
+const bush=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s||1})"><path d="M-14 0 q-5 -6 1 -10 q-1 -7 7 -7 q4 -6 10 -1 q8 -1 7 7 q6 4 0 11Z" ${F(L2)}/><path d="M-6 -6 l4 4 M3 -10 l-3 5 M8 -4 l-4 3" ${S}/></g>`;
+const tree=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s||1})"><path d="M0 0 V-12" stroke="${M}" stroke-width="2.2" stroke-linecap="round"/><path d="M-9 -12 q-4 -8 4 -10 q5 -6 10 0 q8 3 3 10Z" ${F(L2)}/></g>`;
+
+const horse=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s||1})"><path d="M-7 2 L-9 12 M-3 2 V12 M5 2 V12 M9 2 L11 12" ${S}/><path d="M-11 -4 Q-11 -8 -6 -8 H7 Q12 -9 13 -16 L18 -19 L21 -12 L17 -10 Q15 -2 11 2 H-8 Q-11 2 -11 -4Z" ${F(L2)}/><path d="M12 -15 Q8 -13 7 -8" ${S}/><circle cx="17.4" cy="-15" r=".8" fill="${M}"/><path d="M-11 -5 q-5 2 -4 8" ${S}/></g>`;
+const chariot=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s||1})"><path d="M-9 -3 V-14 Q-9 -16 -6 -15 L7 -10 V-3Z" ${F(L)}/><circle cx="-1" cy="2" r="7" ${F('#fff')}/><path d="M-1 -5 V9 M-8 2 H6 M-6 -3 L4 7 M4 -3 L-6 7" stroke="${M}" stroke-width=".8"/><path d="M7 -5 H20" ${S}/></g>`;
+const wall=(x,dir)=>`<path d="M${x} 62 V20 q${6*dir} -8 ${12*dir} -2 q${5*dir} -6 ${10*dir} 0 V62Z" ${F(L2)}/><path d="M${x+5*dir} 30 q${4*dir} 3 ${8*dir} 0 M${x+8*dir} 42 q${4*dir} 3 ${8*dir} 0 M${x+4*dir} 52 q${4*dir} 3 ${8*dir} 0" ${S}/>`;
+const staffArm=`<path d="M5 12 L14 4" ${S}/><path d="M15 -12 V26" stroke="${M}" stroke-width="1.8" stroke-linecap="round"/>`;
+const wheat=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s||1})"><path d="M0 0 V-14" ${S}/><path d="M0 -14 q-4 -3 0 -8 q4 5 0 8 M0 -9 q-5 0 -5 -5 M0 -9 q5 0 5 -5" ${F(L2)}/></g>`;
+const scale=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s||1})"><path d="M0 0 V-30 M-20 -26 H20 M-8 0 H8" stroke="${M}" stroke-width="1.8" stroke-linecap="round" fill="none"/><path d="M-20 -26 L-27 -10 M-20 -26 L-13 -10 M20 -26 L13 -10 M20 -26 L27 -10" ${S}/><path d="M-28 -10 H-12 Q-20 -2 -28 -10Z M12 -10 H28 Q20 -2 12 -10Z" ${F(L2)}/><circle cx="0" cy="-30" r="2" fill="${M}"/></g>`;
+const heart=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s||1})"><path d="M0 4 q-9 -6 -6 -10 q3 -4 6 1 q3 -5 6 -1 q3 4 -6 10Z" ${F(L2)}/></g>`;
+const elder=(x,y,s,o)=>`<g transform="translate(${x} ${y}) scale(${s||1})">${man(0,0,1,Object.assign({arm:`<path d="M6 13 L12 16" ${S}/><path d="M13 12 V30" stroke="${M}" stroke-width="1.6" stroke-linecap="round"/>`},o||{}))}<path d="M-6.6 1.5 Q0 17 6.6 1.5 Q0 5.5 -6.6 1.5Z" ${F('#fff')}/><path d="M-7 -1.5 Q0 -10.5 7 -1.5 Q0 -5 -7 -1.5Z" ${F('#fff')}/></g>`;
+const tamb=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s||1})"><circle r="5.5" ${F('#fff')}/><circle r="3" ${F(L2)}/><path d="M7 -6 l3 -3 M9 0 h4 M7 6 l3 3" ${S}/></g>`;
+
+
+const K={M,L,L2,S,F,man,ark,waves,ground,rain,cloud,beast,dove,altar,bow,rays,hill,well,jar,tent,bush,tree,horse,chariot,wall,wheat,scale,heart,elder,tamb};
+return (function(K){
+const {M,L,L2,S,F,man,ark,waves,ground,rain,cloud,beast,dove,altar,bow,rays,hill,well,jar,tent,bush,tree,horse,chariot,wall,wheat,scale,heart,elder,tamb}=K;
+const g=ground, G=(x,y,s,b,r)=>`<g transform="translate(${x} ${y}) scale(${s||1})${r?` rotate(${r})`:''}">${b}</g>`;
+const ln=(d,w,dash)=>`<path d="${d}" fill="none" stroke="${M}" stroke-width="${w||1.3}" stroke-linecap="round" stroke-linejoin="round"${dash?` stroke-dasharray="${dash}"`:''}/>`;
+const sh=(d,f)=>`<path d="${d}" ${F(f||L2)}/>`;
+// ── 사람: p(x, 갈래, 몸짓, 크기)  갈래 m 남자 · w 여자 · k 아이 · y 젊은이 · e 노인 · K 왕 · p 제사장 · s 군인 · a 천사
+const ARM={u:'M-5 12 L-13 2 M5 12 L13 2',r:'M5 12 L15 6',l:'M-5 12 L-15 6',d:'M-5 12 L-2 20 M5 12 L2 20',g:'M5 12 L16 12',G:'M-5 12 L-16 12',h:'M5 12 L12 1',H:'M-5 12 L-12 1',c:'M-5 12 L-3 4 M5 12 L3 4'};
+const SZ={m:.9,w:.86,k:.6,y:.85,e:.9,K:.9,p:.9,s:.85,a:.9};
+const arm=(a)=>{ if(!a) return ''; if(a==='s') return ln('M5 12 L14 5')+ln('M15 -10 V28',1.8); if(a==='S') return ln('M-5 12 L-14 5')+ln('M-15 -10 V28',1.8); return ln(ARM[a]||a) };
+const p=(x,k,a,s,o)=>{ k=k||'m'; s=s||SZ[k]; let ex=arm(a), opt={};
+  if(k==='w') opt.veil=1; if(k==='k'||k==='y'||k==='a'||k==='s') opt.beard=0;
+  if(k==='K') ex+=`<path d="M-5 -6 L-6 -13 L-2 -9 L0 -14 L2 -9 L6 -13 L5 -6Z" ${F(L2)}/>`;
+  if(k==='p') ex+=`<path d="M-7.2 -3 Q-7 -12 0 -12 Q7 -12 7.2 -3 Q0 -6 -7.2 -3Z" ${F('#fff')}/><rect x="-3" y="14" width="6" height="6" fill="#fff" stroke="${M}" stroke-width=".9"/>`;
+  if(k==='s') ex+=`<path d="M-7.6 -2 Q-7 -12 0 -12 Q7 -12 7.6 -2 Q0 -5 -7.6 -2Z" fill="${M}"/>`+(a?'':ln('M5 12 L11 8')+ln('M12 -12 V28',1.5)+`<path d="M12 -17 L9.5 -11 H14.5Z" fill="${M}"/>`);
+  if(k==='a') ex+=`<path d="M-7 10 Q-24 -2 -17 22Z M7 10 Q24 -2 17 22Z" ${F('#fff')}/>`;
+  if(k==='e') return elder(x,53-30*s,s,a?{arm:ex}:(o||{}));
+  return man(x,53-30*s,s,Object.assign(opt,{arm:ex},o||{})) };
+const tilt=(x,k,deg,a,s)=>`<g transform="rotate(${deg} ${x} 53)">${p(x,k,a,s)}</g>`;   // 숙임(40쯤)
+const lie=(x,k,s,y)=>`<g transform="rotate(90 ${x} ${y||46})">${p(x,k,'',s)}</g>`;       // 누움(머리가 오른쪽)
+const crowd=(x,n,s,gap)=>Array.from({length:n},(_,i)=>p(x+i*(gap||12),['m','w','y'][i%3],'',(s||.55)*(i%3===2?.9:1))).join('');
+// ── 말·기호
+const say=(x,y,s)=>G(x,y,s||1,ln('M-5 -3 q5 -4 10 0 M-6 4 q6 -4 12 0'));
+const txt=(x,y,t,z,f)=>`<text x="${x}" y="${y}" text-anchor="middle" font-family="Noto Sans KR,sans-serif" font-weight="700" font-size="${z||10}" fill="${f||M}">${t}</text>`;
+const zz=(x,y)=>txt(x,y,'z',7)+txt(x+5,y-5,'z',9);
+const note=(x,y)=>G(x,y,1,`<path d="M0 0 V-9 L6 -11 V-2" fill="none" stroke="${M}" stroke-width="1.2"/><ellipse cx="-2" cy="0" rx="2.4" ry="1.8" fill="${M}"/><ellipse cx="4" cy="-2" rx="2.4" ry="1.8" fill="${M}"/>`);
+const xm=(x,y,s)=>G(x,y,s||1,ln('M-5 -5 L5 5 M5 -5 L-5 5',2.2));
+const arr=(x1,y1,x2,y2)=>{const a=Math.atan2(y2-y1,x2-x1),c=Math.cos,n=Math.sin;return ln(`M${x1} ${y1} L${x2} ${y2} M${x2} ${y2} L${(x2-5*c(a-.5)).toFixed(1)} ${(y2-5*n(a-.5)).toFixed(1)} M${x2} ${y2} L${(x2-5*c(a+.5)).toFixed(1)} ${(y2-5*n(a+.5)).toFixed(1)}`,1.4)};
+const tear=(x,y)=>`<path d="M${x} ${y} q-2.4 4 0 5.4 q2.4 -1.4 0 -5.4Z" ${F('#fff')}/>`;
+const dots=(n,x,y,w,h,r,f)=>Array.from({length:n},(_,i)=>`<circle cx="${(x+((i*37)%100)/100*w).toFixed(1)}" cy="${(y+((i*53+17)%100)/100*h).toFixed(1)}" r="${r||1.2}" fill="${f||M}"/>`).join('');
+const bub=(x,y,s,b)=>G(x,y,s||1,`<ellipse rx="17" ry="11" ${F('#fff')}/><circle cx="-14" cy="13" r="2.4" ${F('#fff')}/><circle cx="-19" cy="18" r="1.4" ${F('#fff')}/>${b||''}`);
+// ── 하늘
+const star=(x,y,s)=>G(x,y,s||1,`<path d="M0 -4 L1.2 -1.2 L4 0 L1.2 1.2 L0 4 L-1.2 1.2 L-4 0 L-1.2 -1.2Z" fill="${M}"/>`);
+const stars=(n,dy)=>Array.from({length:n},(_,i)=>star(8+i*(86/n)+(i%2)*3,8+((i*7)%5)*4+(dy||0),.55+(i%3)*.2)).join('');
+const moon=(x,y)=>`<path d="M${x} ${y-6} a6 6 0 1 0 5 9 a5 5 0 1 1 -5 -9Z" ${F('#fff')}/>`;
+const sun=(x,y,s)=>G(x,y,s||1,`<circle r="6" ${F(L2)}/>`+ln('M0 -9 V-12 M0 9 V12 M-9 0 H-12 M9 0 H12 M-6.5 -6.5 L-8.6 -8.6 M6.5 -6.5 L8.6 -8.6 M-6.5 6.5 L-8.6 8.6 M6.5 6.5 L8.6 8.6'));
+const night=`<rect x="0" y="3" width="100" height="60" fill="${L}"/>`;
+const dark=`<rect x="0" y="3" width="100" height="60" fill="${L2}"/>`;
+const pil=(x,fire)=>`<path d="M${x-7} 54 q-5 -10 2 -18 q-7 -8 2 -16 q-3 -8 5 -12 q8 3 4 12 q9 8 1 17 q7 9 1 17Z" ${F(fire?L2:'#fff')}/>`+(fire?ln(`M${x-2} 46 q3 -6 0 -12 M${x+2} 30 q-3 -5 1 -10`):ln(`M${x-3} 44 q4 -2 7 0 M${x-3} 28 q4 -2 6 0`));
+// ── 땅·물·집
+const mt=(x,w,h,smoke)=>`<path d="M${x-w/2} 54 L${x-3} ${54-h} Q${x} ${52-h} ${x+3} ${54-h} L${x+w/2} 54Z" ${F(L2)}/>`+(smoke?ln(`M${x} ${50-h} q-4 -4 0 -8 q4 -4 0 -8`,1.2,'2 2')+ln(`M${x-6} ${56-h} l-3 -5 M${x+6} ${56-h} l3 -5`):'');
+const river=(y)=>waves(y||46);
+const rock=(x,s,water)=>G(x,54,s||1,`<path d="M-12 0 Q-13 -14 -4 -16 Q6 -20 11 -10 Q14 -4 12 0Z" ${F(L2)}/>`+ln('M-5 -8 l4 3 M4 -11 l-2 5')+(water?ln('M11 -8 q8 0 9 8 M12 -5 q5 1 5 5',1.2):''));
+const stone=(x,y,s)=>G(x,(y==null?54:y),s||1,`<path d="M-6 0 Q-7 -7 0 -7 Q7 -7 6 0Z" ${F(L2)}/>`);
+const heap=(x,n,s)=>G(x,54,s||1,Array.from({length:n||6},(_,i)=>{const r=Math.floor((Math.sqrt(8*i+1)-1)/2),c=i-r*(r+1)/2;return ''}).join('')+`<path d="M-15 0 Q-16 -6 -10 -6 Q-9 -12 -3 -11 Q0 -17 5 -11 Q11 -12 11 -6 Q17 -6 15 0Z" ${F(L2)}/>`+ln('M-10 -6 Q-4 -3 -3 0 M-3 -11 Q0 -6 5 -11 M11 -6 Q5 -4 4 0'));
+const house=(x,s)=>G(x,54,s||1,`<path d="M-12 0 V-14 H12 V0Z" ${F('#fff')}/><path d="M-14 -14 H14 V-17 H-14Z" ${F(L2)}/><path d="M-3 0 V-9 H3 V0Z" fill="${M}"/>`);
+const door=(x,s,blood)=>G(x,54,s||1,`<path d="M-11 0 V-24 H11 V0" ${F('#fff')}/><path d="M-6 0 V-17 H6 V0Z" ${F(L)}/>`+(blood?`<path d="M-8.5 -3 V-20 M8.5 -3 V-20 M-7 -21.5 H7" stroke="${M}" stroke-width="2.6" stroke-linecap="round" fill="none"/>`:''));
+const city=(x,s,open)=>G(x,54,s||1,`<path d="M-22 0 V-16 h4 v-3 h4 v3 h5 v-3 h4 v3 h10 v-3 h4 v3 h5 v-3 h4 v3 h4 V0Z" ${F(L2)}/><path d="M-4 0 V-9 Q0 -13 4 -9 V0Z" fill="${open?'#fff':M}" stroke="${M}" stroke-width="1"/>`+ln('M-16 -8 h5 M10 -8 h5 M-14 -3 h4 M12 -4 h4',.9));
+const ruin=(x,s)=>G(x,54,s||1,`<path d="M-22 0 V-7 l5 -4 l4 5 l5 -6 l5 7 l6 -4 l5 5 l5 -6 l5 4 l4 -2 V0Z" ${F(L2)}/>`+ln('M-26 -14 l-4 -5 M0 -18 v-6 M24 -14 l4 -5')+stone(-28,0,.6)+stone(29,0,.6));
+const tower=(x,s)=>G(x,54,s||1,`<path d="M-14 0 V-9 H14 V0Z M-11 -9 V-18 H11 V-9Z M-8 -18 V-27 H8 V-18Z M-5 -27 V-35 H5 V-27Z" ${F(L2)}/>`+ln('M-7 0 V-9 M0 0 V-9 M7 0 V-9 M-4 -9 V-18 M4 -9 V-18 M0 -18 V-27'));
+const pyr=(x,s)=>G(x,54,s||1,`<path d="M-18 0 L0 -24 L18 0Z" ${F(L2)}/>`+ln('M0 -24 L5 0'));
+const brick=(x,y,n)=>Array.from({length:n||3},(_,i)=>`<rect x="${x+i*9-(i>2?22.5:0)}" y="${(y==null?54:y)-5-(i>2?5:0)}" width="8" height="5" ${F('#fff')}/>`).join('');
+const pit=(x,s)=>G(x,54,s||1,`<ellipse cx="0" cy="0" rx="14" ry="4.5" fill="${M}"/>`+ln('M-16 0 q-2 -3 2 -4 M16 0 q2 -3 -2 -4'));
+const bars=(x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" ${F('#fff')}/>`+Array.from({length:Math.floor(w/5)-1},(_,i)=>ln(`M${x+5+i*5} ${y} V${y+h}`,1.4)).join('');
+const cave=(x,s)=>G(x,54,s||1,`<path d="M-30 0 Q-26 -36 4 -36 Q32 -36 32 0Z" ${F(L)}/><path d="M-8 0 Q-8 -18 2 -18 Q12 -18 12 0Z" fill="${M}"/>`);
+const ladder=(x,s)=>G(x,54,s||1,ln('M-6 0 L2 -46 M6 0 L12 -46',1.5)+ln('M-4 -9 H8 M-2.5 -18 H9 M-1 -27 H10 M.5 -36 H11'));
+const bed=(x,s)=>G(x,54,s||1,`<path d="M-18 -6 H18 V-2 H-18Z" ${F('#fff')}/>`+ln('M-18 -12 V0 M18 -6 V0')+`<path d="M-17 -6 q3 -5 8 0Z" ${F(L2)}/>`);
+const throne=(x,s)=>G(x,54,s||1,`<path d="M-9 0 V-26 H9 V0Z" ${F(L2)}/><path d="M-12 0 V-10 H12 V0Z" ${F('#fff')}/>`);
+const gate=(x,s)=>G(x,54,s||1,`<path d="M-14 0 V-22 Q0 -34 14 -22 V0 H8 V-18 Q0 -25 -8 -18 V0Z" ${F(L2)}/>`);
+const pillar2=(x,s,broken)=>G(x,54,s||1,broken?`<path d="M-4 0 V-14 l3 3 l3 -4 l2 3 V0Z" ${F('#fff')}/><g transform="rotate(${broken*24} 0 -16)"><path d="M-4 -18 V-34 H4 V-19 l-3 -3 l-2 4Z" ${F('#fff')}/></g>`:`<path d="M-4 0 V-34 H4 V0Z M-6 -34 H6 V-37 H-6Z" ${F('#fff')}/>`);
+// ── 성막·예배
+const tab=(x,s)=>G(x,54,s||1,`<path d="M-22 0 V-12 H22 V0" ${F('#fff')}/><path d="M-9 0 V-20 H12 V0Z" ${F(L2)}/><path d="M-11 -20 H14 V-23 H-11Z" fill="${M}"/><path d="M-1 0 V-10 H4 V0Z" fill="${M}"/>`+ln('M-22 -12 V-15 M-14 -12 V-15 M22 -12 V-15 M17 -12 V-15'));
+const arkc=(x,y,s)=>G(x,(y==null?54:y),s||1,`<path d="M-10 0 V-9 H10 V0Z" ${F(L2)}/><path d="M-11 -9 H11 V-11.5 H-11Z" ${F('#fff')}/><path d="M-8 -11.5 q1 -7 7 -5 q-4 1 -3 5Z M8 -11.5 q-1 -7 -7 -5 q4 1 3 5Z" ${F('#fff')}/>`+ln('M-17 -4 H17',1.6));
+const lamp=(x,s)=>G(x,54,s||1,ln('M0 0 V-22 M-4 0 H4 M-12 -22 Q-12 -8 0 -8 Q12 -8 12 -22 M-8 -22 Q-8 -12 0 -12 Q8 -12 8 -22 M-4 -22 Q-4 -16 0 -16 Q4 -16 4 -22',1.3)+[-12,-8,-4,0,4,8,12].map(a=>`<path d="M${a} -23 q-2 -3 0 -6 q2 3 0 6Z" ${F(L2)}/>`).join(''));
+const table=(x,s,b)=>G(x,54,s||1,`<path d="M-12 -12 H12 V-9 H-12Z" ${F('#fff')}/>`+ln('M-10 -9 V0 M10 -9 V0')+(b===0?'':`<ellipse cx="-5" cy="-14" rx="4" ry="2" ${F(L2)}/><ellipse cx="5" cy="-14" rx="4" ry="2" ${F(L2)}/>`));
+const tabl=(x,y,s)=>G(x,y,s||1,`<path d="M-9 8 V-4 Q-9 -9 -4.5 -9 Q0 -9 0 -4 V8Z M0 8 V-4 Q0 -9 4.5 -9 Q9 -9 9 -4 V8Z" ${F('#fff')}/>`+ln('M-7 -2 h5 M-7 1.5 h5 M-7 5 h5 M2 -2 h5 M2 1.5 h5 M2 5 h5',.8));
+const scroll=(x,y,s)=>G(x,y,s||1,`<path d="M-7 -6 H7 V6 H-7Z" ${F('#fff')}/><ellipse cx="-7" cy="0" rx="1.8" ry="6.5" ${F(L2)}/><ellipse cx="7" cy="0" rx="1.8" ry="6.5" ${F(L2)}/>`+ln('M-4 -3 h8 M-4 0 h8 M-4 3 h6',.8));
+const fire=(x,y,s)=>G(x,(y==null?54:y),s||1,`<path d="M-5 0 q-5 -8 2 -12 q-1 5 3 6 q1 -6 -1 -10 q9 6 5 16Z" ${F(L2)}/>`);
+const smoke=(x,y)=>ln(`M${x} ${y} q-4 -4 0 -8 q4 -4 0 -8`,1.2,'2 2');
+const horn=(x,y,s,r)=>G(x,y,s||1,`<path d="M-8 3 Q0 5 6 -1 Q9 -4 9 -8 L12 -7 Q12 -1 8 3 Q2 8 -8 5Z" ${F('#fff')}/>`,r);
+const censer=(x,y,s)=>G(x,y,s||1,`<path d="M-4 0 Q-5 -5 0 -5 Q5 -5 4 0Z" ${F(L2)}/>`+smoke(0,-6));
+const basin=(x,s)=>G(x,54,s||1,`<path d="M-9 -10 Q0 -3 9 -10Z" ${F('#fff')}/>`+ln('M0 -6 V0 M-5 0 H5',1.5));
+const calf=(x,s)=>G(x,54,s||1,`<path d="M-9 0 H9 V-4 H-9Z" ${F('#fff')}/>`+ln('M-5 -4 V-9 M-2 -4 V-9 M3 -4 V-9 M6 -4 V-9')+`<path d="M-8 -9 Q-9 -15 -3 -15 H5 L8 -20 L10 -15 Q12 -11 8 -10 Q6 -8 4 -9Z" ${F(L2)}/>`+ln('M6 -19 q-3 -3 -5 0'));
+// ── 짐승(발이 땅에 닿게)
+const A=(k,x,s,y)=>{ s=s||.9; const b=(y==null?54:y); if(k==='camel') return beast(x,b-13*s,s,'camel'); if(k==='horse') return horse(x,b-12*s,s); if(k==='donkey') return horse(x,b-12*s*.72,s*.72)+ln(`M${x+12*s*.72} ${b-12*s*.72-17*s*.72} l-1 -5 M${x+14.5*s*.72} ${b-12*s*.72-18*s*.72} l1 -5`,1.6);
+  if(k==='cow') return G(x,b-7*s,s,ln('M-7 0 V7 M-3 0 V7 M4 0 V7 M8 0 V7')+`<path d="M-11 -2 Q-11 -9 -5 -9 H7 Q11 -9 11 -3 Q11 2 6 2 H-7 Q-11 2 -11 -2Z" ${F('#fff')}/><path d="M9 -8 Q16 -10 16 -4 Q16 0 11 0Z" ${F(L2)}/>`+ln('M11 -9 q0 -4 3 -5 M14 -9 q2 -3 5 -3')+`<circle cx="13.6" cy="-5" r=".7" fill="${M}"/>`);
+  if(k==='goat') return G(x,b-7*s,s,ln('M-6 0 V7 M-2 0 V7 M3 0 V7 M7 0 V7')+`<ellipse cx="0" cy="-2" rx="9" ry="4.6" ${F('#fff')}/><path d="M7 -7 Q13 -10 15 -5 Q14 -1 9 -1Z" ${F(L2)}/>`+ln('M9 -8 l-4 -6 M11 -9 l-2 -7 M13 -1 l1 4 M-9 -4 l-3 -4')+`<circle cx="12" cy="-5.6" r=".7" fill="${M}"/>`);   // 염소(곧은 뿔, 수염)
+  return beast(x,b-7*s,s,k==='sheep'?'':k) };
+const flock=(x,n,s)=>Array.from({length:n},(_,i)=>A('sheep',x+i*14*(s||.6)/.6,(s||.6))).join('');
+const snake=(x,y,s)=>G(x,y,s||1,`<path d="M-12 4 q4 -8 8 0 t8 0 q3 -5 6 -8" fill="none" stroke="${M}" stroke-width="2.4" stroke-linecap="round"/><circle cx="10.6" cy="-4.6" r="2.2" fill="${M}"/>`+ln('M12.5 -5.5 l3 -1.5',.9));
+const frog=(x,y,s)=>G(x,y,s||1,`<path d="M-5 0 Q-5 -6 0 -6 Q5 -6 5 0Z" ${F(L2)}/><circle cx="-2.4" cy="-6" r="1.5" ${F('#fff')}/><circle cx="2.4" cy="-6" r="1.5" ${F('#fff')}/>`+ln('M-5 0 l-3 1 M5 0 l3 1'));
+const bird=(x,y,s)=>dove(x,y,s||.6).replace(/<path d="M-10 3 l-4 3"[^>]*\/><path d="M-14 6[^>]*\/>/,'');
+const fish=(x,y,s)=>G(x,y,s||1,`<path d="M-7 0 Q0 -5 6 0 Q0 5 -7 0Z M6 0 L10 -3 V3Z" ${F('#fff')}/><circle cx="-3.5" cy="-.6" r=".7" fill="${M}"/>`);
+const lion=(x,s)=>G(x,54-7*(s||1),s||1,ln('M-7 0 V7 M-3 0 V7 M4 0 V7 M8 0 V7')+`<path d="M-11 -2 Q-11 -8 -5 -8 H6 Q10 -8 10 -3 Q10 2 6 2 H-7 Q-11 2 -11 -2Z" ${F('#fff')}/><circle cx="11" cy="-7" r="6" ${F(L2)}/><circle cx="11" cy="-7" r="3.2" ${F('#fff')}/>`+ln('M-11 -4 q-5 -2 -5 -7'));
+// ── 물건
+const sack=(x,y,s)=>G(x,(y==null?54:y),s||1,`<path d="M-6 0 Q-9 -8 -3 -12 L-4 -15 H4 L3 -12 Q9 -8 6 0Z" ${F('#fff')}/>`+ln('M-3 -12 H3'));
+const coin=(x,y,n)=>Array.from({length:n||3},(_,i)=>`<circle cx="${x+i*5}" cy="${y-(i%2)*3}" r="2.8" ${F(i%2?'#fff':L2)}/>`).join('');
+const cup=(x,y,s)=>G(x,y,s||1,`<path d="M-4 -6 H4 Q4 0 0 1 Q-4 0 -4 -6Z" ${F(L2)}/>`+ln('M0 1 V5 M-3 5 H3',1.4));
+const crown=(x,y,s)=>G(x,y,s||1,`<path d="M-6 3 L-7 -5 L-3 -1 L0 -6 L3 -1 L7 -5 L6 3Z" ${F(L2)}/>`);
+const sword=(x,y,s,r)=>G(x,y,s||1,`<path d="M-1.4 4 V-12 L0 -15 L1.4 -12 V4Z" ${F('#fff')}/>`+ln('M-4 4 H4 M0 4 V9',1.8),r);
+const spear=(x,y,s,r)=>G(x,y,s||1,ln('M0 14 V-12',1.5)+`<path d="M0 -17 L-2.5 -11 H2.5Z" fill="${M}"/>`,r);
+const shield=(x,y,s)=>G(x,y,s||1,`<circle r="6" ${F(L2)}/><circle r="1.6" fill="${M}"/>`);
+const grape=(x,y,s)=>G(x,y,s||1,[[-3,0],[1,0],[5,0],[-1,3.4],[3,3.4],[1,6.8]].map(a=>`<circle cx="${a[0]}" cy="${a[1]}" r="2.2" ${F(L2)}/>`).join('')+ln('M1 -2 V-6'));
+const fruit=(x,y,s)=>G(x,y,s||1,`<circle r="3.4" ${F('#fff')}/>`+ln('M0 -3.4 q1 -3 3 -3'));
+const ftree=(x,s)=>tree(x,54,s||1.5)+dots(4,x-9*(s||1.5)/1.5,54-34*(s||1.5)/1.5*1,16,9,1.8,'#fff').replace(/fill="#fff"/g,`fill="#fff" stroke="${M}" stroke-width=".8"`);
+const palm=(x,s)=>G(x,54,s||1,ln('M0 0 Q2 -12 0 -24',2)+`<path d="M0 -24 q-10 -6 -14 2 q8 -3 14 -2 q-4 -10 -12 -9 q8 1 12 9 q2 -10 10 -10 q-6 3 -10 10 q8 -6 14 0 q-8 -2 -14 0Z" ${F(L2)}/>`);
+const reed=(x,n)=>Array.from({length:n||4},(_,i)=>ln(`M${x+i*5} 56 q${i%2?2:-2} -10 0 -${16+(i%3)*3}`)+`<ellipse cx="${x+i*5}" cy="${38-(i%3)*3}" rx="1.3" ry="3" fill="${M}"/>`).join('');
+const bask=(x,y,s,baby)=>G(x,y,s||1,`<path d="M-9 0 Q-8 7 0 7 Q8 7 9 0Z" ${F(L2)}/>`+ln('M-6 3 H6')+(baby?`<circle cx="0" cy="-2" r="3.4" ${F('#fff')}/><circle cx="-1.1" cy="-2.4" r=".5" fill="${M}"/><circle cx="1.1" cy="-2.4" r=".5" fill="${M}"/>`:''));
+const baby=(x,y,s)=>G(x,y,s||1,`<path d="M-6 0 Q-6 6 0 6 Q7 6 8 1 Q4 -3 -6 0Z" ${F('#fff')}/><circle cx="-5" cy="-2" r="3.4" ${F('#fff')}/><circle cx="-6" cy="-2.4" r=".5" fill="${M}"/><circle cx="-3.8" cy="-2.4" r=".5" fill="${M}"/>`);
+const bread=(x,y,s)=>G(x,y,s||1,`<ellipse rx="5" ry="2.6" ${F(L2)}/>`);
+const bowl=(x,y,s)=>G(x,y,s||1,`<path d="M-6 -3 H6 Q5 3 0 3 Q-5 3 -6 -3Z" ${F(L2)}/>`+ln('M-2 -5 q1 -2 0 -4 M2 -5 q1 -2 0 -4',.9));
+const coat=(x,y,s)=>G(x,y,s||1,`<path d="M-7 -8 L-13 -3 L-10 2 L-7 0 V10 H7 V0 L10 2 L13 -3 L7 -8 Q0 -4 -7 -8Z" ${F('#fff')}/>`+ln('M-3.5 -5 V10 M0 -4.5 V10 M3.5 -5 V10',1));
+const rope=(x1,y1,x2,y2)=>ln(`M${x1} ${y1} Q${(x1+x2)/2+3} ${(y1+y2)/2} ${x2} ${y2}`,1.6,'2.2 1.6');
+const ring=(x,y,s)=>G(x,y,s||1,`<circle r="3.6" fill="none" stroke="${M}" stroke-width="1.6"/><circle cx="0" cy="-4" r="1.8" ${F(L2)}/>`);
+const sandal=(x,y,s)=>G(x,y,s||1,`<path d="M-6 0 Q-6 -3 0 -3 H5 Q8 -3 8 0Z" ${F(L2)}/>`+ln('M-2 -3 q2 -4 5 0'));
+const pole=(x,s)=>G(x,54,s||1,ln('M0 0 V-34 M-7 -27 H7',1.8)+`<path d="M-6 -20 q4 -6 8 -2 t-4 -8 q4 -2 5 -6" fill="none" stroke="${M}" stroke-width="2.2" stroke-linecap="round"/><circle cx="3" cy="-36" r="2" fill="${M}"/>`);
+const rod=(x,y,s,bud)=>G(x,y,s||1,ln('M0 14 V-12',1.8)+(bud?`<path d="M0 -12 q-5 -1 -5 -6 q5 0 5 6 M0 -6 q5 -1 5 -6 q-5 0 -5 6 M0 -1 q-5 -1 -5 -6 q5 0 5 6" ${F(L2)}/><circle cx="0" cy="-14" r="2" ${F('#fff')}/>`:''));
+const plot=(x,y,w,h,n)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" ${F('#fff')}/>`+Array.from({length:(n||3)-1},(_,i)=>ln(`M${x+(i+1)*w/(n||3)} ${y} V${y+h}`,1,'2 2')).join('')+ln(`M${x} ${y+h/2} H${x+w}`,1,'2 2');
+const sheaf=(x,s)=>G(x,54,s||1,`<path d="M-5 0 L-2 -8 L-7 -17 H7 L2 -8 L5 0Z" ${F(L2)}/>`+ln('M-3 -8 H3 M-3 -17 v-3 M0 -17 v-4 M3 -17 v-3'));
+const bone=(x,y,s)=>G(x,y,s||1,ln('M-6 0 H6',2.4)+`<circle cx="-7" cy="-1.5" r="1.8" fill="${M}"/><circle cx="-7" cy="1.5" r="1.8" fill="${M}"/><circle cx="7" cy="-1.5" r="1.8" fill="${M}"/><circle cx="7" cy="1.5" r="1.8" fill="${M}"/>`);
+const jawb=(x,y,s)=>G(x,y,s||1,`<path d="M-8 -4 Q0 -6 8 -2 L9 2 Q0 -1 -6 3Z" ${F('#fff')}/>`+ln('M-4 -1 v2 M0 -1.6 v2 M4 -1 v2',.8));
+const fox=(x,s)=>G(x,54-5*(s||1),s||1,ln('M-5 0 V5 M4 0 V5')+`<path d="M-8 0 Q-8 -5 -2 -5 H5 L9 -9 L9 -4 L12 -2 L7 1 H-5Z" ${F(L2)}/>`+ln('M-8 -2 q-6 -1 -8 -6',2)+fire(-16,-8,.5));
+const hair=(x,y,s)=>G(x,y,s||1,ln('M-4 0 q-3 8 0 16 M0 0 q-2 8 1 17 M4 0 q-1 8 3 15',1.6));
+const mill=(x,s)=>G(x,54,s||1,`<ellipse cx="0" cy="-4" rx="11" ry="4" ${F(L2)}/><ellipse cx="0" cy="-9" rx="9" ry="3.4" ${F('#fff')}/>`+ln('M0 -9 V-16 H10',1.6));
+const fleece=(x,y,s)=>G(x,(y==null?54:y),s||1,`<path d="M-9 0 q-4 -4 1 -6 q1 -5 6 -3 q4 -4 8 0 q5 0 4 5 q3 3 -2 4Z" ${F('#fff')}/>`);
+const torch=(x,y,s)=>G(x,y,s||1,ln('M0 0 V10',1.8)+fire(0,0,.6));
+const nail=(x,y,s,r)=>G(x,y,s||1,ln('M0 -8 V8',1.8)+ln('M-3 -8 H3',2),r);
+const hammer=(x,y,s,r)=>G(x,y,s||1,ln('M0 -4 V10',1.6)+`<rect x="-5" y="-9" width="10" height="5" ${F(L2)}/>`,r);
+const thorn=(x,s)=>G(x,54,s||1,ln('M0 0 V-16 M0 -6 l-8 -6 M0 -9 l8 -6 M0 -16 l-5 -6 M0 -16 l5 -6 M-4 -9 l-1 -4 M4 -12 l1 -4 M-3 -19 l-3 0 M3 -19 l3 0',1.5));
+const olive=(x,s)=>tree(x,54,s||1.3);
+const vine=(x,s)=>G(x,54,s||1,ln('M0 0 Q-4 -10 2 -18 Q6 -24 0 -28',1.6)+grape(6,-14,.8)+grape(-7,-9,.7));
+const wine=(x,s)=>G(x,54,s||1,`<path d="M-14 0 V-9 H14 V0Z" ${F(L)}/>`+ln('M-14 -9 q14 5 28 0')+grape(-4,-12,.7)+grape(5,-12,.7));
+const hand=(x,y,s,r)=>G(x,y,s||1,`<path d="M-4 6 V-2 Q-4 -4 -2.6 -4 V-8 q1.2 -1.5 2.4 0 V-9 q1.2 -1.5 2.4 0 V-8 q1.2 -1.5 2.4 0 V2 Q5 6 2 6Z" ${F('#fff')}/>`,r);
+const eph=(x,y,s)=>G(x,y,s||1,`<path d="M-6 -8 H-3 Q0 -5 3 -8 H6 V8 H-6Z" ${F(L2)}/>`+ln('M-6 2 H6'));
+const idol=(x,s)=>G(x,54,s||1,`<path d="M-6 0 H6 V-3 H-6Z" ${F('#fff')}/><path d="M-4 -3 V-14 Q-4 -19 0 -19 Q4 -19 4 -14 V-3Z" ${F(L2)}/><circle cx="-1.5" cy="-14" r=".7" fill="${M}"/><circle cx="1.5" cy="-14" r=".7" fill="${M}"/>`+ln('M-2 -10 h4',.9));
+const lot=(x,y)=>`<rect x="${x-3.5}" y="${y-3.5}" width="7" height="7" rx="1.2" ${F('#fff')}/><circle cx="${x}" cy="${y}" r=".9" fill="${M}"/>`;
+const map=(x,y,w,h)=>`<path d="M${x} ${y} H${x+w} V${y+h} H${x}Z" ${F('#fff')}/>`+ln(`M${x+w*.3} ${y} q4 ${h*.5} -2 ${h} M${x+w*.62} ${y} q-5 ${h*.4} 3 ${h} M${x} ${y+h*.5} q${w*.5} -4 ${w} 2`,1,'2 2');
+const way=(d)=>ln(d,1.2,'2.4 2.4');
+
+// ── 2026-12-15 감수 반영으로 더한 조각
+const bros=(x,n,s,gap)=>Array.from({length:n},(_,i)=>p(x+i*(gap||12),['m','y'][i%2],'',(s||.55)*(i%2?.92:1))).join('');   // 남자만의 무리(형들·아들들)
+const burst=(x,y,s)=>G(x,y,s||1,ln('M0 -6 V-22 M0 6 V22 M-6 0 H-24 M6 0 H24 M-4.5 -4.5 L-16 -16 M4.5 -4.5 L16 -16 M-4.5 4.5 L-16 16 M4.5 4.5 L16 16',1.4,'3 2.4'));   // 해 없는 빛
+const seal=(x,y,s)=>G(x,y,s||1,ln('M0 -3 q-8 -9 0 -12 q8 3 0 12',1.1)+`<rect x="-2.6" y="-3" width="5.2" height="7.5" rx="1.2" ${F(L2)}/>`);   // 도장과 끈
+const skin=(x,y,s)=>G(x,y,s||1,`<path d="M-2 -7 H2 L3 -4 Q8 2 4 8 Q0 10 -4 8 Q-8 2 -3 -4Z" ${F(L2)}/>`+ln('M-2 -5 H2'));   // 가죽부대
+const sitw=(x,s)=>man(x,54-22*(s||.85),s||.85,{veil:1,robe:'M-9 22 L-6 10 Q0 5 6 10 L15 22 Z',arm:`<path d="M-7.2 .5 Q0 3 7.2 .5 Q7 8 0 8.6 Q-7 8 -7.2 .5Z" ${F(L2)}/>`});   // 얼굴을 가리고 앉은 여자
+// ── 2026-12-15 출애굽기 감수 반영으로 더한 조각
+const fly=(x,y,s)=>G(x,y,s||1,`<ellipse cx="-2.6" cy="-2" rx="3" ry="1.6" ${F('#fff')} transform="rotate(-30 -2.6 -2)"/><ellipse cx="2.6" cy="-2" rx="3" ry="1.6" ${F('#fff')} transform="rotate(30 2.6 -2)"/><ellipse rx="1.8" ry="2.6" fill="${M}"/>`);
+const locust=(x,y,s)=>G(x,y,s||1,`<path d="M-8 0 Q-2 -4 8 -1 Q2 3 -8 0Z" ${F(L2)}/><circle cx="8" cy="-1.4" r="1.6" fill="${M}"/>`+ln('M-2 1 L-6 -6 L-10 2 M3 1 l1 4 M6 0 l2 4 M8 -3 l3 -4',1.1));
+const hyssop=(x,y,s)=>G(x,y,s||1,ln('M0 10 V0 M0 0 L-5 -8 M0 0 L-2 -10 M0 0 L2 -10 M0 0 L5 -8 M-2 2 H2',1.3)+ln('M-5 -8 l-2 1 M-5 -8 l1 -2 M5 -8 l2 1 M5 -8 l-1 -2 M-2 -10 l-2 -1 M2 -10 l2 -1',1));
+const balt=(x,s)=>G(x,54,s||1,`<path d="M-11 0 V-13 H11 V0Z" ${F(L2)}/><path d="M-11 -13 L-13 -18 L-8 -13Z M11 -13 L13 -18 L8 -13Z" ${F('#fff')}/>`+ln('M-11 -6 H11 M-6 -6 V0 M0 -6 V0 M6 -6 V0',.9)+fire(0,-13,.8));   // 번제단(네모 몸, 모퉁이 뿔)
+const ialt=(x,s)=>G(x,54,s||1,`<path d="M-5 0 V-20 H5 V0Z" ${F(L2)}/><path d="M-5 -20 L-6.5 -24 L-2.5 -20Z M5 -20 L6.5 -24 L2.5 -20Z" ${F('#fff')}/>`+ln('M-5 -16 H5',.9)+smoke(0,-22));   // 분향단(높고 좁은 몸)
+// ── 2026-12-15 민수기 감수 반영으로 더한 조각
+const cov=(x,y,s)=>G(x,y,s||1,`<path d="M-11 9 V-3 Q0 -12 11 -3 V9Z" ${F(L2)}/>`+ln('M-6 -6 V9 M0 -7.5 V9 M6 -6 V9',.9));   // 보로 덮은 성물(멜 때)
+const wag=(x,s)=>G(x,54,s||1,`<path d="M-12 -6 V-14 Q0 -25 12 -14 V-6Z" ${F('#fff')}/><path d="M-13 -6 H13 V-3 H-13Z" ${F(L2)}/><circle cx="-7" cy="-3" r="3.6" ${F('#fff')}/><circle cx="7" cy="-3" r="3.6" ${F('#fff')}/>`+ln('M13 -5 H21',1.4));   // 덮개 있는 수레
+const trump=(x,y,s,r)=>G(x,y,s||1,`<path d="M-14 -1 H6 L14 -5 V5 L6 1 H-14Z" ${F('#fff')}/>`,r);   // 곧은 은 나팔
+const D={};
+const day=(n,a)=>{ D[n]={P:a.map(c=>c[0]),CAP:a.map(c=>[c[1],c[2]])} };
+
+/* 세라핌 부록 만화(12-15 목사님: 12/15부터 3단계 틀, 2쪽 만화). 하루 15칸 = [그림, 설명(10자쯤), 장절]. 장절·글은 개역개정과 대조함.
+   하나님은 사람 모습으로 그리지 않음(빛 rays·burst, 말씀 줄 say). 고친 뒤 python3 guide27/sera/cut3/make.py */
+const magi=(x,s,a)=>p(x,'m',a||'',s||.8,{fill:'#fff'})+crown(x,54-30*(s||.8)-12*(s||.8),.55*(s||.8)/.8);
+day('s1225',[
+ [scroll(50,30,2.6)+txt(50,33,'14 · 14 · 14',7)+crowd(12,2,.42,9)+crowd(72,2,.42,9),'예수 그리스도의 계보','1:1'],
+ [night+lie(40,'m',.8,47)+zz(58,30)+p(80,'a','l',.8),'주의 사자가 나타났어요','1:20'],
+ [g+p(30,'m','r',.85)+say(44,22,.8)+arr(48,36,62,36)+p(76,'w','',.82),'일어나 그대로 했어요','1:24'],
+ [g+p(30,'m','',.85)+p(56,'w','',.82)+baby(72,30,1)+say(84,18),'이름을 예수라 했어요','1:25'],
+ [night+star(50,12,1.6)+ground+A('camel',22,.75)+magi(54,.72,'h')+magi(76,.72),'별을 보고 왔어요','2:2'],
+ [g+throne(26,1)+p(26,'K','',.8)+xm(44,18,.6)+tilt(64,'m',-12,'u',.66)+tilt(82,'w',12,'u',.62),'헤롯이 소동했어요','2:3'],
+ [g+p(26,'p','r',.82)+scroll(46,26,1.3)+p(76,'K','',.82),'베들레헴이래요','2:5'],
+ [night+star(56,12,1.5)+ground+house(58,1.1)+magi(22,.72,'u')+magi(86,.72,'u'),'매우 크게 기뻐했어요','2:10'],
+ [g+p(78,'w','',.8)+baby(64,44,.9)+tilt(24,'m',40,'',.72)+coin(38,52,3),'엎드려 경배했어요','2:11'],
+ [night+moon(84,14)+ground+A('donkey',40,1)+p(40,'w','',.62,{})+p(66,'m','r',.78)+arr(8,30,24,30),'밤에 애굽으로 떠났어요','2:14'],
+ [g+city(76,.9)+p(36,'w','c',.85)+tear(30,30)+tear(42,32),'라헬이 울었어요','2:18'],
+ [g+house(30,1.2)+p(60,'m','',.8)+p(76,'w','',.78)+p(90,'k'),'나사렛에서 살았어요','2:23'],
+ [g+palm(14,1)+p(40,'m','u',.85,{fill:'#fff'})+say(56,18)+crowd(66,3,.5,11),'회개하라 외쳤어요','3:2'],
+ [g+way('M6 50 Q40 44 60 36 T96 20')+p(30,'m','h',.8,{fill:'#fff'})+rays(92,8),'주의 길을 준비하라','3:3'],
+ [rays(50,4)+dove(62,20,.55)+waves(48)+p(46,'m','',.8)+say(74,18)+say(26,18),'내 사랑하는 아들','3:17'],
+]);
+day('s1215',[
+ [g+rays(88,8)+say(72,20)+crowd(14,3,.55,12)+heart(58,30,.9),'내 백성을 위로하라','40:1'],
+ [g+palm(86,1)+way('M4 52 Q30 50 50 44 T96 40')+p(30,'m','u',.82,{fill:'#fff'})+say(46,16),'광야에 길을 예비하라','40:3'],
+ [g+wheat(12,54,1)+ln('M20 54 q2 -8 8 -10 M24 54 q-1 -6 -6 -9',1.2)+scroll(64,28,2.2)+rays(94,6),'말씀은 영원히 서리라','40:8'],
+ [g+rays(14,8)+flock(40,3,.6)+heart(30,20,.9)+A('sheep',84,.45),'어린 양을 품에 안으시며','40:11'],
+ [night+stars(9)+ground+p(50,'m','h',.75)+rays(94,6),'모든 이름을 부르시나니','40:26'],
+ [g+tilt(40,'m',30,'',.8)+tear(52,30)+bub(74,18,.9,txt(0,3,'숨겨졌어',6.5)),'내 길은 숨겨졌다','40:27'],
+ [g+mt(78,40,28)+bird(56,14,1.3)+p(26,'y','u',.8),'독수리가 날개치며','40:31'],
+ [g+rays(88,8)+say(70,22)+p(44,'m','',.82),'두려워하지 말라','41:10'],
+ [g+snake(40,46,.8)+say(64,24)+rays(88,8)+heart(26,26,.8),'버러지 같은 너 야곱아','41:14'],
+ [g+palm(16,1)+palm(84,.9)+waves(50)+rock(50,.7,1),'광야가 못이 되게','41:18'],
+ [g+reed(20,4)+ln('M38 54 V38 l6 -6',1.4)+ln('M62 50 Q70 56 78 50 Z',1.3)+fire(70,50,.6)+smoke(70,40),'상한 갈대를 꺾지 않고','42:3'],
+ [g+burst(50,20,.8)+crowd(10,3,.5,11)+crowd(64,3,.5,11),'이방의 빛이 되게','42:6'],
+ [g+rays(88,8)+p(40,'m','',.82)+heart(60,22,1)+say(74,22),'너는 내 것이라','43:1'],
+ [waves(42)+p(50,'m','',.82)+fire(16,56,1)+fire(84,56,1),'물 가운데로 지날 때','43:2'],
+ [g+way('M4 54 Q40 46 60 40 T96 30')+bush(30,54,.6)+wheat(74,54,.8)+rays(90,6),'새 일을 행하리니','43:19'],
+]);
+day('s1222',[
+ [g+mt(70,56,34)+crowd(6,4,.5,10)+arr(50,40,60,30),'여호와의 산에 올라가자','4:2'],
+ [g+sword(26,34,1.4,30)+arr(40,34,56,34)+ln('M66 26 L80 22 L84 30 L70 36Z',1.4)+ln('M76 26 L60 14',1.8),'칼을 쳐서 보습을','4:3'],
+ [g+vine(26,1.4)+ftree(74,1.3)+p(50,'m','',.75),'포도나무 아래 앉아','4:4'],
+ [g+city(78,.9)+way('M10 50 Q40 50 60 46')+crowd(14,3,.5,10),'바벨론에서 구원을','4:10'],
+ [g+city(50,1.1)+p(14,'s','',.7)+p(86,'s','',.7)+p(28,'s','',.6)+p(72,'s','',.6),'우리를 에워쌌으니','5:1'],
+ [g+house(50,.8)+star(50,16,1.2)+hill('M0 54 Q20 46 40 54')+hill('M60 54 Q80 46 100 54'),'작은 베들레헴','5:2'],
+ [g+p(30,'m','r',.85)+rod(40,36,.8)+flock(56,3,.6),'서서 목축하니','5:4'],
+ [g+cloud(50,14,1)+dots(14,20,24,60,20,1)+wheat(20,54,.8)+wheat(50,54,.8)+wheat(80,54,.8),'여호와께로부터 이슬','5:7'],
+ [g+mt(30,50,30)+mt(72,44,24)+say(52,14)+rays(92,6),'변론을 들으라','6:2'],
+ [g+pyr(14,.8)+crowd(36,4,.5,11)+arr(80,40,96,40),'애굽 땅에서 인도해','6:4'],
+ [g+p(34,'m','',.82)+calf(64,.9)+txt(46,20,'?',16),'무엇을 가지고 나아갈까','6:6'],
+ [g+way('M4 54 Q40 48 96 46')+p(40,'m','',.8)+rays(90,6)+heart(60,26,.8),'겸손히 함께 행하라','6:8'],
+ [g+p(40,'m','h',.82)+rays(88,8)+ln('M50 24 L70 16',1,'2 2'),'여호와를 우러러보며','7:7'],
+ [night+ground+p(40,'m','',.75)+burst(76,20,.7),'여호와께서 나의 빛','7:8'],
+ [waves(30)+stone(50,52,1.4)+arr(50,34,50,44)+fish(80,48,1),'깊은 바다에 던지시리이다','7:19'],
+]);
+day('s1229',[
+ [g+burst(80,16,.8)+p(40,'w','u',.85),'일어나라 빛을 발하라','60:1'],
+ [dark+ground+burst(50,14,.7)+p(50,'w','',.8),'어둠이 땅을 덮어도','60:2'],
+ [g+burst(86,14,.6)+p(20,'K','',.7)+p(38,'K','',.7)+crowd(54,2,.5,11)+arr(76,34,90,34),'나라들은 네 빛으로','60:3'],
+ [g+p(70,'w','',.85)+p(56,'k','h',.6)+crowd(8,3,.45,10)+arr(42,36,52,36),'먼 곳에서 오겠고','60:4'],
+ [g+A('camel',26,.75)+A('camel',62,.7)+coin(80,26,3)+jar(90,48,.6),'낙타가 가득할 것이며','60:6'],
+ [g+city(50,1.6,1)+burst(50,12,.5)+crowd(12,2,.4,8),'네 성문이 항상 열려','60:11'],
+ [g+city(28,1)+txt(28,26,'구원',8)+gate(74,1.1)+txt(74,12,'찬송',8),'성벽은 구원, 성문은 찬송','60:18'],
+ [g+burst(50,22,1)+sun(14,14,.6)+moon(88,14),'여호와가 영원한 빛','60:19'],
+ [g+p(30,'m','r',.85)+scroll(44,30,1)+crowd(60,3,.5,11),'아름다운 소식을 전하게','61:1'],
+ [g+bars(56,20,30,34)+p(36,'m','u',.8)+arr(54,40,40,40),'갇힌 자에게 놓임을','61:1'],
+ [g+heap(24,5,.7)+arr(40,40,56,40)+p(76,'w','',.8)+crown(76,19,.9),'재 대신 화관을','61:3'],
+ [g+p(38,'m','',.85)+crown(38,22,.8)+p(62,'w','',.82)+ring(74,32,.8)+heart(50,14,.8),'신랑과 신부 같이','61:10'],
+ [g+p(30,'w','',.85)+heart(30,14,.9)+txt(68,26,'헵시바',9)+txt(68,42,'쁄라',9),'헵시바라 하며','62:4'],
+ [g+city(50,1.6)+p(30,'m','h',.5)+p(70,'m','h',.5),'성벽 위의 파수꾼','62:6'],
+ [g+way('M4 54 Q50 44 96 40')+stone(20,54,.7)+p(42,'m','d',.8)+ln('M80 54 V16',1.6)+`<path d="M80 16 L96 21 L80 26Z" ${F(L2)}/>`,'백성이 올 길을 닦으라','62:10'],
+]);
+
+return D })(K) })();

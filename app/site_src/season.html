@@ -268,9 +268,24 @@ body.vw .wk .pg{margin:14px auto;background:#fff;box-shadow:0 1px 6px rgba(0,0,0
 .a5w .stp{margin-top:2.2mm}.stp .sn{display:inline-block;font-size:7.4pt;font-weight:700;color:#fff;background:var(--c);border-radius:2.4mm;padding:0 1.9mm;margin-right:1.6mm;line-height:1.55;vertical-align:.2mm}
 .a5w .p4 .ln.fl{border-bottom:0;display:flex;align-items:flex-end;gap:1.4mm;font-size:8.8pt;color:#555;padding-bottom:.4mm}
 .a5w .ln.fl i{flex:1;border-bottom:.22mm dotted #888;height:5mm}.ln.fl span{white-space:nowrap}
+/* ── 3단계 틀(12-15 목사님): 12/15부터 1쪽 ①흐름+②성경 읽기, 2쪽 만화, 3쪽 ③ 나의 묵상, 4쪽 해설·성경 전체로·기도 ── */
+@font-face{font-family:"Natseon";src:url(https://cdn.jsdelivr.net/gh/Project-Noonnu/2607161334@main/x/GriunXHangeulAForeignHand-Regular.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Sarang";src:url(https://cdn.jsdelivr.net/gh/Project-Noonnu/2607161334@main/x/GriunXHangeulSarangseureoun-Regular.woff2) format("woff2");font-display:swap}
+.a5w .cg{display:grid;grid-template-columns:repeat(3,1fr);gap:2.4mm;background:#f1f3ee;border-radius:2mm;padding:2.6mm 2.4mm;margin-top:1mm}
+.a5w .cut{min-width:0}
+.a5w .cut svg{display:block;width:100%;height:auto;background:#fff;border-radius:1mm}
+.a5w .cut span.pen{display:block;text-align:center;color:#444;white-space:nowrap;letter-spacing:-.02em;margin-top:.8mm;line-height:4.2mm}
+.a5w .cut span.pen.p0{font-family:"Natseon","Nanum Pen Script",cursive;font-size:10pt}
+.a5w .cut span.pen.p1{font-family:"Sarang","Nanum Pen Script",cursive;font-size:9pt;-webkit-text-stroke:.15pt #444}
+.a5w .cut span.pen em{font-style:normal;font-size:7pt;color:#888;-webkit-text-stroke:0}
+.a5w .nocut{height:150mm;display:flex;align-items:center;justify-content:center;color:#999;font-size:9pt}
+.a5w .med .lab4{margin:3mm 0 .6mm}
+.a5w .med .ln{height:6.2mm}
+.a5w .med .oq{margin:.6mm 0 .2mm}
 </style>
 </head>
 <body>
+<script src="sera_cut.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
@@ -341,6 +356,38 @@ function qparts(w,nans,ncopy,split){
   if(split) return {O:[o0+(ob[0]||''), sh(4,'본문 관찰',1)+ob.slice(1).join('')], G:[g0+(gb[0]||''), sh(5,'하나님의 성품',1)+gb.slice(1).join('')+ap]};
   return {O:[o0+ob.join('')], G:[g0+gb.join('')+ap]}; }
 function sheet(w,edit,pray){ return `<div class="sheet wk" id="w${esc(w.key)}" style="--c:${w.color};--l:${w.light};--hl:#F3E6A0">${page1(w)}${page2(w)}${page3(w)}${page4(w,edit,pray)}</div>`; }
+/* ── 3단계 틀(12-15 목사님 "만화와 묵상 위치를 변경합시다. 12/15부터 부록 세라핌 가이드북 모두 변경하세요")
+   1쪽 ① 오늘의 흐름(본문 구조 상자, 장면 단추 없음) · 말뜻 · ② 성경 읽기(표시할 곳만, 눈여겨볼 것은 원고에만) · 마음에 남은 말씀
+   2쪽 만화(sera_cut.js, 15칸) / 3쪽 ③ 나의 묵상 1–4 / 4쪽 해설 · 성경 전체로 · 함께 드리는 기도(번호 없음)
+   어느 회가 새 틀인지: w.frame==='3' 또는 2026-12-15–12-31 회(세라핌 부록). w.frame==='5'이면 예전 틀. */
+const F3=w=>w.frame==='3'||(w.frame!=='5'&&String(w.ymd||'')>='2026-12-15'&&String(w.ymd||'')<='2026-12-31');
+function four3(w,pray,edit){ const D=dateOf(w), st=`--c:${w.color};--l:${w.light};--hl:#F3E6A0;--main:${w.color}`, LN=n=>'<div class="ln"></div>'.repeat(n);
+  const hd=`<div class="hd sans"><div class="dt"><b><i>${D.m}/</i>${D.d}</b><small>${D.wd}요일</small></div><div class="tt"><div class="lb">${esc(w.label)}${w.season?' · '+esc(w.season):''}</div><b>${esc(w.title)}</b><span>${esc(w.sub)}</span></div></div><div class="st sans">성경 읽기 약 <b>${Math.max(1,Math.round((+w.vv||0)/7.5))}분</b></div>`;
+  const sr=structOf(w), mb=mapBlock(w);
+  const side=mb?mb.replace('class="map"','class="map mf"'):sr.length?'<div class="stc sans"><div class="sth">본문 구조</div>'+sr.map(([a,t,x])=>`<div class="sr${a==='B'?' b':a==='X'?' x':''}"><i>${esc(a)}.</i><span><b>${esc(t.replace(/^[가-힣]+ (?=\d)/,''))}</b> <small>${inl(x)}</small></span></div>`).join('')+'</div>':'';
+  const wd=String(w.word||'').trim(), [wa,...wb]=wd.split(/\s+—\s+/);
+  const lnl=(t,n)=>Array.from({length:n},(_,k)=>`<div class="ln lbl"><span class="sans">${k?'':t}</span></div>`).join('');
+  const p1=[hd,'<div class="sh sans"><span class="n">1</span>오늘의 흐름</div>',side,...paras(w).map(p=>`<div class="blk"><p>${inl(p)}</p></div>`),'<div class="clr"></div>',
+    wd?`<div class="wd sans"><span class="k">말뜻</span><b>${inl(wa)}</b> ${inl(wb.join(' — '))}</div>`:'',
+    '<div class="sh sans"><span class="n">2</span>성경 읽기<small>성경책을 펴고 읽으며 표시합니다</small></div>',
+    ...L(w.marks).map(x=>{const k=tl(x);return `<div class="mk"><span class="chip">${esc(k.tool)}</span>${inl(k.text)}</div>`}),
+    `<div class="kp">${lab4('','마음에 남은 말씀','읽고 나서 바로 적습니다')}${lnl('말씀 · 장절',2)}${lnl('이유',2)}</div>`].filter(Boolean).join('');
+  const C=typeof SERACUT!=='undefined'&&SERACUT['s'+w.key];
+  const p2=`<div class="sh sans shw" style="margin-top:0">만화로 보는 오늘 본문<small>읽은 뒤에 장면을 떠올려 봅니다</small></div><div class="cg">`+(C?C.P.map((s,i)=>`<div class="cut"><svg viewBox="0 3 100 60">${s}</svg><span class="pen p${i%2}">${C.CAP[i][0]} <em class="sans">${C.CAP[i][1]}</em></span></div>`).join(''):'<div class="nocut sans" style="grid-column:1/-1">이 회의 만화는 아직 없습니다</div>')+'</div>';
+  const gm=String(w.god||'').match(/^([^\s,]+(?:, ?\d+(?:[–-]\d+)?)*)\s+(.*)$/), gref=gm?gm[1]:'', gst=gm?gm[2]:String(w.god||'');
+  const p3=`<div class="sh sans" style="margin-top:0"><span class="n">3</span>나의 묵상</div>${lab4(1,'본문 관찰')}<div class="oq">${String(w.obs_ref||'').trim()?`<span class="ref sans">${esc(w.obs_ref)}</span>`:''}${inl(w.obs||'')}</div>${obsSteps(w,LN)}`
+    +lab4(2,'하나님의 성품')+`<div class="oq">${gref?`<span class="ref sans">${esc(gref)}</span>`:''}${inl(gst)} <b>${inl(w.god_q||'')}</b></div><div class="ans">${LN(3)}</div>`
+    +lab4(3,'적용')+`<div class="oq">${inl(w.ap_lead||'')}${String(w.ap_fu||'').trim()?` <b>→ ${inl(w.ap_fu)}</b>`:''}</div><div class="ans">${LN(3)}</div>`
+    +lab4(4,'나의 기도')+'<div class="oh sans">오늘 마음에 남은 말씀과 내 응답을 하나님께 말씀드립니다.</div><div class="ans last">'+LN(2)+'</div>';
+  const wh=wholeOf(w), yv=L(pray&&pray.y).map(x=>x.replace(/\s*\|\s*/,' ').trim()), cv=L(pray&&pray.c), ce=edit?' contenteditable="true"':'';
+  const p4=`<div class="sh sans shw" style="margin-top:0">해설<small>다 쓴 뒤에 읽고, 내 묵상과 비교해 봅니다</small></div><div class="note">${inl(w.note)}</div>`
+    +(wh.length?`<div class="sh sans shw">성경 전체로<small>${esc(w.whole_title||'')}</small></div>`+wh.map(x=>`<div class="wh"><span class="chip">${esc(x.lab)}</span><span><b>${esc(x.ref)}</b>${inl(x.text)}</span></div>`).join(''):'')
+    +`<div class="pr4"><div class="sh sans shw">함께 드리는 기도</div><h4 class="sans">청년부 기도제목</h4>`+Array.from({length:5},(_,i)=>`<div class="pln sans"${ce} data-k="y${i}">${esc(yv[i]||'')}</div>`).join('')+'<h4 class="sans">교회 기도제목</h4>'+Array.from({length:3},(_,i)=>`<div class="pln sans"${ce} data-k="c${i}">${esc(cv[i]||'')}</div>`).join('')+'</div>';
+  return {P:[p1,p2,p3,p4],st,run:`${w.season||w.label||''} · ${w.title||''}`,cl:[' b1','',' med',''],f3:1}; }
+/* 3쪽(나의 묵상): 남는 자리는 나의 기도 줄로 채움 */
+function fillMed(p){ const bx=p&&p.querySelector('.bx5'), last=bx&&bx.querySelector('.ans.last'); if(!last) return; let n=0;
+  while(bx.scrollHeight<=bx.clientHeight+1&&n<12){ last.insertAdjacentHTML('beforeend','<div class="ln"></div>'); n++; }
+  if(bx.scrollHeight>bx.clientHeight+1&&last.children.length>1) last.lastElementChild.remove(); }
 /* ── 가이드북 A5: 한 회 8쪽(읽기 2 · 관찰 2 · 성품 2 · 해설과 기도 2), 첫쪽이 짝수(왼쪽)면 관찰과 성품이 마주 봅니다 ── */
 function a5parts(w,pray){ pray=pray||{}; const D=dateOf(w), A=[], Dn=[];
   A.push(`<div class="hd sans"><div class="dt"><b><i>${D.m}/</i>${D.d}</b><small>${D.wd}요일</small></div><div class="tt"><div class="lb">${esc(w.label)}${w.season?' · '+esc(w.season):''}</div><b>${esc(w.title)}</b><span>${esc(w.sub)}</span></div></div><div class="st sans">성경 읽기 약 <b>${Math.max(1,Math.round((+w.vv||0)/7.5))}분</b></div>`);
@@ -382,7 +429,7 @@ const lab4=(n,t,sm)=>`<div class="lab4 sans">${n?`<b>${n}</b>`:''}${t}${sm?`<sma
 const obsSteps=(w,LN)=>{ if(!String(w.obs_find||'').trim()) return `<div class="ans">${LN(4)}</div>`;
   const st=String(w.obs_start||'').trim(), first=st?`<div class="ln fl sans"><span>${inl(st)}</span><i></i></div>`:LN(1);
   return `<div class="oq stp"><b class="sn sans">찾기</b><b>${inl(w.obs_find)}</b></div><div class="ans">${LN(1)}</div><div class="oq stp"><svg class="lar" viewBox="0 0 12 9" aria-hidden="true"><path d="M2 0V4.5Q2 7 4.5 7H10.5M8.3 4.8L10.6 7L8.3 9.2" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg><b class="sn sans">잇기</b><b>${inl(w.obs_link||'')}</b></div><div class="ans">${first}${LN(2)}</div>`; };
-function four(w,pray,edit){ const J=a5parts(w,pray), st=`--c:${w.color};--l:${w.light};--hl:#F3E6A0`, LN=n=>'<div class="ln"></div>'.repeat(n);
+function four(w,pray,edit){ if(F3(w)) return four3(w,pray,edit); const J=a5parts(w,pray), st=`--c:${w.color};--l:${w.light};--hl:#F3E6A0`, LN=n=>'<div class="ln"></div>'.repeat(n);
   const i3=J.A.findIndex(x=>x.includes('눈여겨볼 것')); let p1=J.A.slice(0,i3).filter(x=>!/class="wd/.test(x)&&!/class="map/.test(x));
   const i1=p1.findIndex(x=>x.includes('오늘의 흐름')), mb=mapBlock(w), sr=structOf(w);
   if(mb) p1.splice(i1+1,0,mb.replace('class="map"','class="map mf"'));
@@ -404,12 +451,12 @@ function four(w,pray,edit){ const J=a5parts(w,pray), st=`--c:${w.color};--l:${w.
   const D0=J.D[0].replace('<span class="n">6</span>해설','<span class="n">5</span>쓴 뒤에 읽기 · 해설').replace(/<small>.*?<\/small>/,'');
   const p4=D0+J.D.slice(1,-1).join('')+pr;
   return {P:[p1.join(''),p2,p3,p4],st,run:J.run}; }
-const sec5=(h,i,num,st,run,right)=>`<section class="p5 p4${right?' r':''}" style="${st}"><div class="bx5${i<2?' b1':''}">${h}</div><span class="pn sans">${num}</span><span class="rn sans">${esc(run)}</span></section>`;
+const sec5=(h,i,num,st,run,right,cl)=>`<section class="p5 p4${right?' r':''}" style="${st}"><div class="bx5${cl?cl[i]:i<2?' b1':''}">${h}</div><span class="pn sans">${num}</span><span class="rn sans">${esc(run)}</span></section>`;
 /* out 안에 한 회를 그림. mode 'x2' = A4 가로 두 쪽씩(1–4쪽), 'one' = A5 낱쪽(start부터 매김) */
 function drawFour(out,w,pray,mode,start,edit){ const F=four(w,pray,edit), bad=[];
-  if(mode==='x2'){ for(let i=0;i<4;i+=2){ const sh=document.createElement('div'); sh.className='x2'; sh.innerHTML=sec5(F.P[i],i,i+1,F.st,F.run,0)+sec5(F.P[i+1],i+1,i+2,F.st,F.run,1); out.appendChild(sh); } }
-  else { const d=document.createElement('div'); d.className='one'; d.innerHTML=F.P.map((h,i)=>sec5(h,i,start+i,F.st,F.run,(start+i)%2)).join(''); out.appendChild(d); }
-  const ps=[...out.querySelectorAll('.p5')].slice(-4); const f=fit4(ps[0],ps[3]); fit4(ps[1],null);
+  if(mode==='x2'){ for(let i=0;i<4;i+=2){ const sh=document.createElement('div'); sh.className='x2'; sh.innerHTML=sec5(F.P[i],i,i+1,F.st,F.run,0,F.cl)+sec5(F.P[i+1],i+1,i+2,F.st,F.run,1,F.cl); out.appendChild(sh); } }
+  else { const d=document.createElement('div'); d.className='one'; d.innerHTML=F.P.map((h,i)=>sec5(h,i,start+i,F.st,F.run,(start+i)%2,F.cl)).join(''); out.appendChild(d); }
+  const ps=[...out.querySelectorAll('.p5')].slice(-4); if(F.f3) fillMed(ps[2]); const f=fit4(ps[0],ps[3]); if(!F.f3) fit4(ps[1],null);
   ps.forEach((p,i)=>{ const b=p.firstElementChild; if(b.scrollHeight>b.clientHeight+1) bad.push(String(mode==='x2'?i+1:start+i)); });
   bad.fit=f; return bad; }
 /* A5 4쪽 맞춤 (11-24 목사님)
