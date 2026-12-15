@@ -278,6 +278,9 @@ body.vw .wk .pg{margin:14px auto;background:#fff;box-shadow:0 1px 6px rgba(0,0,0
 .a5w .cut span.pen.p0{font-family:"Natseon","Nanum Pen Script",cursive;font-size:10pt}
 .a5w .cut span.pen.p1{font-family:"Sarang","Nanum Pen Script",cursive;font-size:9pt;-webkit-text-stroke:.15pt #444}
 .a5w .cut span.pen em{font-style:normal;font-size:7pt;color:#888;-webkit-text-stroke:0}
+.a5w .crl{grid-column:1/-1;font-size:7.4pt;color:var(--c);line-height:1;margin:.6mm 0 -1mm;display:flex;align-items:center;gap:1.6mm}
+.a5w .crl::after{content:"";flex:1;border-top:.25mm dashed color-mix(in srgb,var(--c) 45%,#fff)}
+.a5w .cg .crl:first-child{margin-top:0}
 .a5w .nocut{height:150mm;display:flex;align-items:center;justify-content:center;color:#999;font-size:9pt}
 .a5w .med .lab4{margin:3mm 0 .6mm}
 .a5w .med .ln{height:6.2mm}
@@ -373,7 +376,7 @@ function four3(w,pray,edit){ const D=dateOf(w), st=`--c:${w.color};--l:${w.light
     ...L(w.marks).map(x=>{const k=tl(x);return `<div class="mk"><span class="chip">${esc(k.tool)}</span>${inl(k.text)}</div>`}),
     `<div class="kp">${lab4('','마음에 남은 말씀','읽고 나서 바로 적습니다')}${lnl('말씀 · 장절',2)}${lnl('이유',2)}</div>`].filter(Boolean).join('');
   const C=typeof SERACUT!=='undefined'&&SERACUT['s'+w.key];
-  const p2=`<div class="sh sans shw" style="margin-top:0">만화로 보는 오늘 본문<small>읽은 뒤에 장면을 떠올려 봅니다</small></div><div class="cg">`+(C?C.P.map((s,i)=>`<div class="cut"><svg viewBox="0 3 100 60">${s}</svg><span class="pen p${i%2}">${C.CAP[i][0]} <em class="sans">${C.CAP[i][1]}</em></span></div>`).join(''):'<div class="nocut sans" style="grid-column:1/-1">이 회의 만화는 아직 없습니다</div>')+'</div>';
+  const p2=`<div class="sh sans shw" style="margin-top:0">만화로 보는 오늘 본문<small>읽은 뒤에 이야기의 흐름을 따라가 봅니다</small></div><div class="cg">`+(C?C.P.map((s,i)=>(C.R&&i%3===0?`<div class="crl sans"><b>${esc(C.R[i/3]||'')}</b></div>`:'')+`<div class="cut"><svg viewBox="0 3 100 60">${s}</svg><span class="pen p${i%2}">${C.CAP[i][0]} <em class="sans">${C.CAP[i][1]}</em></span></div>`).join(''):'<div class="nocut sans" style="grid-column:1/-1">이 회의 만화는 아직 없습니다</div>')+'</div>';
   const gm=String(w.god||'').match(/^([^\s,]+(?:, ?\d+(?:[–-]\d+)?)*)\s+(.*)$/), gref=gm?gm[1]:'', gst=gm?gm[2]:String(w.god||'');
   const p3=`<div class="sh sans" style="margin-top:0"><span class="n">3</span>나의 묵상</div>${lab4(1,'본문 관찰')}<div class="oq">${String(w.obs_ref||'').trim()?`<span class="ref sans">${esc(w.obs_ref)}</span>`:''}${inl(w.obs||'')}</div>${obsSteps(w,LN)}`
     +lab4(2,'하나님의 성품')+`<div class="oq">${gref?`<span class="ref sans">${esc(gref)}</span>`:''}${inl(gst)} <b>${inl(w.god_q||'')}</b></div><div class="ans">${LN(3)}</div>`
