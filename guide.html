@@ -321,7 +321,7 @@ dialog .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
 .pg .ln{border-bottom:0.15mm dotted #999;height:5.9mm}
 .pg.n27.r > .lnw .ln{height:5.4mm} /* 11-26: 찾기를 다음 줄로 내린 만큼 오른쪽 쓰는 줄을 5.9→5.4mm */
 .pg .lnw.hw{position:relative}
-.pg .hwt{position:absolute;left:1mm;right:0;top:0;font-family:'Nanum Pen Script',cursive;font-size:16pt;line-height:6mm;color:#27468a;padding-top:.3mm}
+.pg .hwt{position:absolute;left:1mm;right:0;top:0;font-family:'Natseon','Nanum Pen Script',cursive;font-size:12pt;line-height:6mm;color:#27468a;margin-top:-.7mm;letter-spacing:-.01em} /* 12-15 목사님: 보기 손글씨는 만화와 같은 글씨체(낯선손글) */
 .pg .irgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:2.4mm}
 .pg .ircard{border:.2mm solid var(--mainL,#ddd);border-top:.9mm solid var(--main);padding:1.6mm 2mm;font-size:7.8pt;line-height:1.42;background:#fff}
 .pg .irn{font-family:"Noto Sans KR",sans-serif;font-weight:700;color:var(--main);font-size:8.4pt;letter-spacing:-.04em;white-space:nowrap;margin:0 0 1.2mm}
@@ -1529,7 +1529,7 @@ function memSpreads(q,n){ const C=memChunks(); const out=[]; for(let i=0;i<C.len
 
 /* 4–5쪽: 실제 펼침면을 작게 넣고 자리마다 설명 — 왼쪽 쪽에는 그날의 왼쪽 쪽, 오른쪽 쪽에는 손글씨를 채운 오른쪽 쪽 */
 const HOW_S=0.63;
-function howMini(side){ const n4=ED.trial?(ED.howno||(PLAN[3]||{}).no):4; /* 11-20: 체험판은 넷째 날(320일)을 보기로 */ const p4=PLAN.find(x=>x.no===n4), q4=typeof get==='function'&&get(n4); const D=(p4&&q4&&q4.v27)?{p:p4,qt:q4}:HOWDAY; if(!D||!D.p) return '';
+function howMini(side){ const n4=ED.trial?(ED.howno||(PLAN[3]||{}).no):(+F(1).howno||4); /* 12-15 목사님: 보기 날을 책 머리 원고(howno)로 정함 — 1권은 13일(창 32–33장) */ /* 11-20: 체험판은 넷째 날(320일)을 보기로 */ const p4=PLAN.find(x=>x.no===n4), q4=typeof get==='function'&&get(n4); const D=(p4&&q4&&q4.v27)?{p:p4,qt:q4}:HOWDAY; if(!D||!D.p) return '';
   const f=F(1); const hw=lines(f.hw||'');
   const inner=side?pageR(D.p,D.qt,hw):pageL(D.p,D.qt,lines(f.hwk||'')); /* 11-29: 보기 왼쪽 '마음에 남은 말씀·이유'도 손글씨로 */
   return `<div class="howmini" style="${side?'left':'right'}:0;width:${(148*HOW_S).toFixed(2)}mm;height:${(210*HOW_S).toFixed(2)}mm"><div style="transform:scale(${HOW_S});transform-origin:0 0;width:148mm;height:210mm">${inner}</div></div>` }
