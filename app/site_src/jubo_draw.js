@@ -2570,7 +2570,7 @@ function notePanel(S, nLines) {
   const preacher = ((S.order || []).find(r => /말씀|설교/.test(r.l || '')) || {}).r || '';
   const meta = (label, val) => `<div style="display:flex;align-items:baseline;gap:12px"><span style="flex:none;${HEAD(13.5, 1.55)};color:${ROSE}">${label}</span><span style="flex:1;min-width:0;border-bottom:1px solid ${RULE};${BODY(700, 14.5, 1.55)}">${val || '&nbsp;'}</span></div>`;
   return `<div style="position:absolute;left:0;top:0;width:561px;height:794px;box-sizing:border-box;padding:42px 46px 42px 42px;display:flex;flex-direction:column;color:${INK}">
-${headBand(bandText(S))}
+${F2 ? '' : headBand(bandText(S))}
 ${pageTitle('말씀 노트', esc(fmtDate(S.date)))}
 <div style="margin-top:12px;display:flex;flex-direction:column;gap:5px">
 ${meta('제목', `<span data-e="f-title">${esc(S.title) || '&nbsp;'}</span>`)}
@@ -2578,11 +2578,15 @@ ${meta('본문', [S.passage, preacher].filter(Boolean).map(esc).join('<span styl
 </div>
 ${F2 ? `<div style="flex:none;margin-top:13px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span style="${HEAD(14.5, 1.3)};color:${INK}">설교의 흐름</span><span style="${BODY(400, 12.5, 1.3)};color:${NOTE}">${HELP2.note}</span></div>` : ''}
 <div data-fit="notelines" style="flex:1 1 0;min-height:0;overflow:hidden;margin-top:${F2 ? 0 : 8}px">${rules(nLines, gap)}</div>
-<div style="flex:none;margin-top:22px;border:2.3px solid ${B1};border-radius:26px;padding:3.3px">
-<div style="border:2.3px solid ${B2};border-radius:21px;padding:11px 20px 17px">
-<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span style="${HEAD(14.5, 1.3)};color:${INK}">오늘 붙잡은 말씀</span><span style="${BODY(400, 12.5, 1.3)};color:${NOTE};word-break:keep-all">${F2 ? HELP2.hold : '예배 중에 한 구절만 적어 두세요. 목장 첫 나눔이 됩니다.'}</span></div>
+${F2 ? `<div style="flex:none;margin-top:20px;background:#f5efeb;border-left:4px solid ${ROSE};border-radius:0 12px 12px 0;padding:12px 20px 18px 18px">
+<div style="${HEAD(15, 1.3)};color:${ROSE}">오늘 붙잡은 말씀</div>
+<div style="margin-top:2px;${BODY(400, 12.5, 1.35)};color:${NOTE};word-break:keep-all">${HELP2.hold}</div>
 ${rules(2, 27)}
-</div></div>
+</div>` : `<div style="flex:none;margin-top:22px;border:2.3px solid ${B1};border-radius:26px;padding:3.3px">
+<div style="border:2.3px solid ${B2};border-radius:21px;padding:11px 20px 17px">
+<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span style="${HEAD(14.5, 1.3)};color:${INK}">오늘 붙잡은 말씀</span><span style="${BODY(400, 12.5, 1.3)};color:${NOTE};word-break:keep-all">예배 중에 한 구절만 적어 두세요. 목장 첫 나눔이 됩니다.</span></div>
+${rules(2, 27)}
+</div></div>`}
 </div>`;
 }
 
@@ -2629,7 +2633,7 @@ ${n ? `<div style="margin:0 0 4px 26px">${rules(n, 24)}</div>` : ''}`;
   if (S.prayOn) parts.push(head('함께 기도', false) + help(H.pray) + (cfg.p ? `<div style="margin-left:26px">${rules(cfg.p, 24)}</div>` : ''));
   }
   return `<div style="position:absolute;left:562px;top:0;width:561px;height:794px;box-sizing:border-box;padding:42px 42px 42px 46px;display:flex;flex-direction:column;color:${INK}">
-${headBand(bandText(S))}
+${F2 ? '' : headBand(bandText(S))}
 ${pageTitle('목장 나눔', esc(S.passage))}
 <div data-fit="share" style="flex:1 1 0;min-height:0;overflow:hidden;margin-top:13px">${parts.join('\n')}</div>
 ${S.reading ? `<div style="flex:none;margin-top:8px;border-top:1px solid ${RULE};padding-top:7px;display:flex;align-items:baseline;gap:10px;color:${NOTE}"><span style="flex:none;${HEAD(12, 1.45)};color:${ROSE}">이번 주 통독</span><span style="flex:1;min-width:0;${BODY(400, 12.5, 1.45)};white-space:pre-wrap;word-break:keep-all" data-e="f-reading">${esc(S.reading)}</span></div>` : ''}
