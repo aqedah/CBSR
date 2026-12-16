@@ -2544,10 +2544,29 @@ const pageTitle = (title, side) => `<div style="display:flex;align-items:baselin
 <div style="${HEAD(15, 1)};font-style:italic;color:${SUB};white-space:nowrap">${side}</div>
 </div>`;
 
+/* ── 속지 2판 (2026-12-16 목사님 지시서): 2027년부터는 모임 순서와 안내 글을 고정하고, 질문 네 개와 '함께 기도' 문장만 주마다 바꿈.
+   S.frame 이 있으면 그 값(1 예전 틀, 2 새 틀), 없으면 날짜로 정함. 예전 주보는 예전 틀 그대로 그려짐 ── */
+const FRAME2_FROM = '2027-01-01';
+const frame2 = S => S && S.frame ? +S.frame === 2 : ((S && S.date) || '') >= FRAME2_FROM;
+const HELP2 = {
+  note: '설교의 주요 내용과 그 근거가 되는 말씀을 적어 보세요.',
+  hold: '오늘 설교에서 마음에 남은 성경 한 구절을 적어 보세요. 목장에서 함께 나눕니다.',
+  week: '지난주에 나눈 말씀이나 기도제목과 관련하여 나누고 싶은 일이 있나요?',
+  open: '오늘 붙잡은 말씀 한 구절과 그 이유를 돌아가며 나눕니다.',
+  read: '설교 본문을 함께 소리 내어 읽고, 오늘 설교의 핵심을 우리 목장의 표현으로 한두 문장으로 정리합니다.',
+  check: '성경 본문에서 답을 찾아 함께 이야기합니다.',
+  share: '잠시 생각을 적은 뒤 서로의 이야기를 나눕니다.',
+  pray: '오늘 나눈 말씀과 삶을 기억하며 서로를 위해 기도합니다.'
+};
+/* 질문 끝의 근거 장절 "(9:7–10)" 이 한 줄에 홀로 떨어지지 않게: 괄호와 그 앞 낱말을 한 덩이로 묶음 */
+function keepRef(html) {
+  return String(html).replace(/(\S+)\s+(\([^()]*\d[^()]*\))\s*$/, '<span style="white-space:nowrap">$1 $2</span>');
+}
+
 /* ── 속지 왼쪽 · 말씀 노트 ── */
 function notePanel(S, nLines) {
   FAM = FAM_IN;
-  const yr = (S.date || '').slice(0, 4), gap = S.lineGap || 30;
+  const yr = (S.date || '').slice(0, 4), gap = S.lineGap || 30, F2 = frame2(S);
   const preacher = ((S.order || []).find(r => /말씀|설교/.test(r.l || '')) || {}).r || '';
   const meta = (label, val) => `<div style="display:flex;align-items:baseline;gap:12px"><span style="flex:none;${HEAD(13.5, 1.55)};color:${ROSE}">${label}</span><span style="flex:1;min-width:0;border-bottom:1px solid ${RULE};${BODY(700, 14.5, 1.55)}">${val || '&nbsp;'}</span></div>`;
   return `<div style="position:absolute;left:0;top:0;width:561px;height:794px;box-sizing:border-box;padding:42px 46px 42px 42px;display:flex;flex-direction:column;color:${INK}">
@@ -2557,10 +2576,11 @@ ${pageTitle('말씀 노트', esc(fmtDate(S.date)))}
 ${meta('제목', `<span data-e="f-title">${esc(S.title) || '&nbsp;'}</span>`)}
 ${meta('본문', [S.passage, preacher].filter(Boolean).map(esc).join('<span style="color:' + B1 + '"> · </span>'))}
 </div>
-<div data-fit="notelines" style="flex:1 1 0;min-height:0;overflow:hidden;margin-top:8px">${rules(nLines, gap)}</div>
+${F2 ? `<div style="flex:none;margin-top:13px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span style="${HEAD(14.5, 1.3)};color:${INK}">설교의 흐름</span><span style="${BODY(400, 12.5, 1.3)};color:${NOTE}">${HELP2.note}</span></div>` : ''}
+<div data-fit="notelines" style="flex:1 1 0;min-height:0;overflow:hidden;margin-top:${F2 ? 0 : 8}px">${rules(nLines, gap)}</div>
 <div style="flex:none;margin-top:22px;border:2.3px solid ${B1};border-radius:26px;padding:3.3px">
 <div style="border:2.3px solid ${B2};border-radius:21px;padding:11px 20px 17px">
-<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span style="${HEAD(14.5, 1.3)};color:${INK}">오늘 붙잡은 말씀</span><span style="${BODY(400, 12.5, 1.3)};color:${NOTE}">예배 중에 한 구절만 적어 두세요. 목장 첫 나눔이 됩니다.</span></div>
+<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span style="${HEAD(14.5, 1.3)};color:${INK}">오늘 붙잡은 말씀</span><span style="${BODY(400, 12.5, 1.3)};color:${NOTE};word-break:keep-all">${F2 ? HELP2.hold : '예배 중에 한 구절만 적어 두세요. 목장 첫 나눔이 됩니다.'}</span></div>
 ${rules(2, 27)}
 </div></div>
 </div>`;
@@ -2578,7 +2598,7 @@ function sharePanel(S, cfg) {
   FAM = FAM_IN;
   const H = Object.assign({}, HELP, S.help || {});
   if (H.pray === OLD_HELP_PRAY) H.pray = HELP.pray;
-  const yr = (S.date || '').slice(0, 4), k = cfg.scale || 1;
+  const yr = (S.date || '').slice(0, 4), k = cfg.scale || 1, F2 = frame2(S);
   const fs = v => (v * k).toFixed(1);
   let no = 0;
   const head = (title, first) => `<div style="display:flex;align-items:center;gap:8px;margin-top:${first ? 0 : Math.round(9 * k)}px">
@@ -2587,15 +2607,27 @@ function sharePanel(S, cfg) {
 </div>`;
   const help = t => t && t.trim() ? `<div style="margin:2px 0 0 26px;${BODY(400, fs(12.5), 1.35)};color:${NOTE};word-break:keep-all">${esc(t)}</div>` : '';
   const q = (label, text, n, id) => `<div style="display:flex;align-items:baseline;gap:9px;margin:${Math.round(5 * k)}px 0 0 26px">
-<span style="flex:none;${HEAD(fs(13), 1.5)};color:${ROSE}">${label}</span><span style="flex:1;min-width:0;${BODY(700, fs(14.5), 1.5)};white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere" data-e="${id}">${esc(text) || '&nbsp;'}</span></div>
+<span style="flex:none;${HEAD(fs(13), 1.5)};color:${ROSE}">${label}</span><span style="flex:1;min-width:0;${BODY(700, fs(14.5), 1.5)};white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere" data-e="${id}">${(F2 ? keepRef(esc(text)) : esc(text)) || '&nbsp;'}</span></div>
 ${n ? `<div style="margin:0 0 4px 26px">${rules(n, 24)}</div>` : ''}`;
   const parts = [];
+  if (F2) {   // 2판: 지난 한 주 → ① 붙잡은 말씀 → ② 말씀 다시 읽기 → ③ 본문 살펴보기(질문 1·2) → ④ 묵상과 나눔(질문 3·4) → ⑤ 함께 기도(주마다 바뀌는 문장 + 기도제목 줄)
+    const pre = `<div style="display:flex;align-items:baseline;gap:9px;margin-bottom:${Math.round(8 * k)}px"><span style="flex:none;${HEAD(fs(13), 1.4)};color:${ROSE}">지난 한 주</span><span style="flex:1;min-width:0;${BODY(400, fs(12.5), 1.4)};color:${NOTE};word-break:keep-all">${HELP2.week}</span></div>`;
+    if (S.openOn) parts.push(head('붙잡은 말씀 나누기', true) + help(HELP2.open));
+    parts.push(head('말씀 다시 읽기', !parts.length) + help(HELP2.read) + `<div style="margin:0 0 4px 26px">${rules(2, 24)}</div>`);
+    parts.push(head('본문 살펴보기', false) + help(HELP2.check) + q('질문 1', S.q1, cfg.c, 'f-q1') + q('질문 2', S.q2, cfg.c, 'f-q2'));
+    parts.push(head('묵상과 나눔', false) + help(HELP2.share) + q('질문 3', S.s1, cfg.s1, 'f-s1') + q('질문 4', S.s2, cfg.s2, 'f-s2'));
+    if (S.prayOn) parts.push(head('함께 기도', false) +
+      `<div style="margin:2px 0 0 26px;${BODY(400, fs(12.5), 1.4)};color:${NOTE};white-space:pre-wrap;word-break:keep-all" data-e="f-prayLine">${esc((S.prayLine || '').trim() || HELP2.pray)}</div>` +
+      (cfg.p ? `<div style="display:flex;align-items:flex-end;gap:9px;margin:${Math.round(3 * k)}px 0 0 26px"><span style="flex:none;${HEAD(fs(13), 1.2)};color:${ROSE};padding-bottom:3px">기도제목</span><div style="flex:1;min-width:0">${rules(1, 22)}</div></div>${cfg.p > 1 ? `<div style="margin-left:26px">${rules(cfg.p - 1, 24)}</div>` : ''}` : ''));
+    parts.unshift(pre);
+  } else {
   if (S.openOn) parts.push(head('붙잡은 말씀 나누기', !parts.length) + help(H.open));
   parts.push(head('설교 요약', !parts.length) +
     `<div style="margin:${Math.round(6 * k)}px 0 0 26px;border:1.3px solid ${B2};border-radius:14px;padding:${Math.round(7 * k)}px 14px ${Math.round(7 * k)}px;${BODY(700, fs(14), 1.6)};white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere" data-e="f-summary">${esc(S.summary) || '&nbsp;'}</div>`);
   parts.push(head('본문 확인', false) + help(H.check) + q('질문 1', S.q1, cfg.c, 'f-q1') + q('질문 2', S.q2, cfg.c, 'f-q2'));
   parts.push(head('묵상과 나눔', false) + help(H.share) + q('질문 3', S.s1, cfg.s1, 'f-s1') + q('질문 4', S.s2, cfg.s2, 'f-s2'));
   if (S.prayOn) parts.push(head('함께 기도', false) + help(H.pray) + (cfg.p ? `<div style="margin-left:26px">${rules(cfg.p, 24)}</div>` : ''));
+  }
   return `<div style="position:absolute;left:562px;top:0;width:561px;height:794px;box-sizing:border-box;padding:42px 42px 42px 46px;display:flex;flex-direction:column;color:${INK}">
 ${headBand(bandText(S))}
 ${pageTitle('목장 나눔', esc(S.passage))}
@@ -2633,17 +2665,18 @@ function drawInner(sheet, S) {
   const n = Math.floor(area.clientHeight / (S.lineGap || 30));
   const left = notePanel(S, n);
   // 오른쪽: 질문 3·4 아래 두 줄씩, 기도 한 줄에서 시작. 넘치면 기도 줄 → 질문 3 줄 → 질문 4 줄 → 글자 순으로 줄이고, 남으면 줄을 더함
-  const cfg = { c: 0, s1: 2, s2: 2, p: S.prayOn ? 1 : 0, scale: 1 };
+  const F2 = frame2(S), pMin = F2 && S.prayOn ? 2 : 0;   // 2판: 기도제목 줄은 두 줄 아래로 줄이지 않음
+  const cfg = { c: 0, s1: 2, s2: 2, p: S.prayOn ? (F2 ? 2 : 1) : 0, scale: 1 };
   const put = () => { sheet.innerHTML = left + sharePanel(S, cfg); return sheet.querySelector('[data-fit="share"]'); };
   let body = put(), guard = 0;
   while (over(body) && guard++ < 24) {
-    if (cfg.p > 0) cfg.p--; else if (cfg.s1 > 1) cfg.s1--; else if (cfg.s2 > 1) cfg.s2--;
+    if (cfg.p > pMin) cfg.p--; else if (cfg.s1 > 1) cfg.s1--; else if (cfg.s2 > 1) cfg.s2--;
     else if (cfg.scale > 0.83) cfg.scale = +(cfg.scale - 0.04).toFixed(2); else if (cfg.s1 > 0) cfg.s1--; else if (cfg.s2 > 0) cfg.s2--; else break;
     body = put();
   }
   const cut = over(body);
   if (!cut && cfg.scale === 1) {
-    const max = { p: S.prayOn ? 2 : 0, c: 1, s1: 3, s2: 3 };
+    const max = { p: S.prayOn ? (F2 ? 3 : 2) : 0, c: F2 ? 0 : 1, s1: 3, s2: 3 };
     for (const key of ['p', 's2', 's1', 'c', 's2', 's1', 'p']) {
       if (cfg[key] >= max[key]) continue;
       cfg[key]++; body = put();

@@ -232,7 +232,11 @@ ${!sp && ((P.motto || '').trim() || (P.motto2 || '').trim()) ? `<p class="motto"
   if (news || bd.length || nc.length) h += `<section class="card news"><h2>청년부 소식</h2>${news}
 ${nc.length ? `<p class="sub">새신자</p><ul class="people">${nc.map(s => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}
 ${bd.length ? `<p class="sub">${+P.date.slice(5, 7)}월 생일자</p><ul class="people">${bd.map(s => `<li>♥ ${esc(s)}</li>`).join('')}</ul>` : ''}</section>`;
-  if (!sp && ((P.summary || '').trim() || qs.length || ss.length)) h += `<section class="card"><h2>목장 나눔</h2>
+  if (!sp && frame2(P) && (qs.length || ss.length)) h += `<section class="card"><h2>목장 나눔</h2>
+${qs.length ? `<p class="sub">본문 살펴보기</p>${help(HELP2.check)}${q(qs)}` : ''}
+${ss.length ? `<p class="sub">묵상과 나눔</p>${help(HELP2.share)}${q(ss)}` : ''}
+${P.prayOn ? `<p class="sub">함께 기도</p>${help((P.prayLine || '').trim() || HELP2.pray)}` : ''}</section>`;
+  else if (!sp && ((P.summary || '').trim() || qs.length || ss.length)) h += `<section class="card"><h2>목장 나눔</h2>
 ${(P.summary || '').trim() ? `<p class="sub">설교 요약</p><p class="sum">${esc(P.summary)}</p>` : ''}
 ${qs.length ? `<p class="sub">본문 확인</p>${help(H.check)}${q(qs)}` : ''}
 ${ss.length ? `<p class="sub">묵상과 나눔</p>${help(H.share)}${q(ss)}` : ''}
