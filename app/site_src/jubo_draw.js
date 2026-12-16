@@ -2555,7 +2555,7 @@ const HELP2 = {
   open: '오늘 붙잡은 말씀 한 구절과 그 이유를 돌아가며 나눕니다.',
   read: '설교 본문을 함께 소리 내어 읽습니다.',
   check: '성경 본문에서 답을 찾아 함께 이야기합니다.',
-  share: '잠시 생각을 적은 뒤 서로의 이야기를 나눕니다.',
+  share: '말씀에 비추어 자신을 돌아보고 서로의 이야기를 나눕니다.',
   pray: '오늘 나눈 말씀과 삶을 기억하며 서로를 위해 기도합니다.'
 };
 /* 질문 끝의 근거 장절 "(9:7–10)" 이 한 줄에 홀로 떨어지지 않게: 괄호와 그 앞 낱말을 한 덩이로 묶음 */
@@ -2618,7 +2618,7 @@ ${n ? `<div style="margin:0 0 4px 26px">${rules(n, 24)}</div>` : ''}`;
     parts.push(head('묵상과 나눔', false) + help(HELP2.share) + q('질문 3', S.s1, cfg.s1, 'f-s1') + q('질문 4', S.s2, cfg.s2, 'f-s2'));
     if (S.prayOn) parts.push(head('함께 기도', false) +
       `<div style="margin:2px 0 0 26px;${BODY(400, fs(12.5), 1.4)};color:${NOTE};white-space:pre-wrap;word-break:keep-all" data-e="f-prayLine">${esc((S.prayLine || '').trim() || HELP2.pray)}</div>` +
-      (cfg.p ? `<div style="display:flex;align-items:flex-end;gap:9px;margin:${Math.round(3 * k)}px 0 0 26px"><span style="flex:none;${HEAD(fs(13), 1.2)};color:${ROSE};padding-bottom:3px">기도제목</span><div style="flex:1;min-width:0">${rules(1, 22)}</div></div>${cfg.p > 1 ? `<div style="margin-left:26px">${rules(cfg.p - 1, 24)}</div>` : ''}` : ''));
+      (cfg.p ? `<div style="display:flex;align-items:flex-end;gap:9px;margin:${Math.round(3 * k)}px 0 0 26px"><span style="flex:none;${HEAD(fs(13), 1.2)};color:${ROSE};padding-bottom:3px">서로의 기도제목</span><div style="flex:1;min-width:0">${rules(1, 22)}</div></div>${cfg.p > 1 ? `<div style="margin-left:26px">${rules(cfg.p - 1, 24)}</div>` : ''}` : ''));
     parts.unshift(pre);
   } else {
   if (S.openOn) parts.push(head('붙잡은 말씀 나누기', !parts.length) + help(H.open));
@@ -2666,7 +2666,7 @@ function drawInner(sheet, S) {
   const left = notePanel(S, n);
   // 오른쪽: 질문 3·4 아래 두 줄씩, 기도 한 줄에서 시작. 넘치면 기도 줄 → 질문 3 줄 → 질문 4 줄 → 글자 순으로 줄이고, 남으면 줄을 더함
   const F2 = frame2(S), pMin = F2 && S.prayOn ? 2 : 0;   // 2판: 기도제목 줄은 두 줄 아래로 줄이지 않음
-  const cfg = { c: 0, s1: 2, s2: 2, p: S.prayOn ? (F2 ? 2 : 1) : 0, scale: 1 };
+  const cfg = { c: 0, s1: F2 ? 0 : 2, s2: F2 ? 0 : 2, p: S.prayOn ? (F2 ? 2 : 1) : 0, scale: 1 };
   const put = () => { sheet.innerHTML = left + sharePanel(S, cfg); return sheet.querySelector('[data-fit="share"]'); };
   let body = put(), guard = 0;
   while (over(body) && guard++ < 24) {
@@ -2676,12 +2676,13 @@ function drawInner(sheet, S) {
   }
   const cut = over(body);
   if (!cut && cfg.scale === 1) {
-    const max = { p: S.prayOn ? (F2 ? 3 : 2) : 0, c: F2 ? 0 : 1, s1: 3, s2: 3 };
+    const max = { p: S.prayOn ? (F2 ? 8 : 2) : 0, c: F2 ? 0 : 1, s1: F2 ? 0 : 3, s2: F2 ? 0 : 3 };   // 2판: 질문 아래에는 쓰는 줄을 두지 않고, 남는 자리는 기도제목 줄로 채움
     for (const key of ['p', 's2', 's1', 'c', 's2', 's1', 'p']) {
       if (cfg[key] >= max[key]) continue;
       cfg[key]++; body = put();
       if (over(body)) { cfg[key]--; body = put(); }
     }
+    while (F2 && cfg.p < max.p) { cfg.p++; body = put(); if (over(body)) { cfg.p--; body = put(); break; } }
   }
   return { scale: cfg.scale, cut, noteLines: n };
 }
