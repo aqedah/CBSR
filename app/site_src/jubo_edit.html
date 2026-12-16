@@ -23,6 +23,7 @@ body{background:var(--desk);color:var(--ink);font:15px/1.55 var(--f-ui);display:
 button,input,textarea,select{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 body[data-mode="special"] .only-regular,body[data-mode="regular"] .only-special{display:none!important}
+body[data-frame="2"] .only-frame1,body[data-frame="1"] .only-frame2{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -432,17 +433,19 @@ body.nojubo .stage,body.nojubo .pvhead .tabs,body.nojubo .pvhead .hint{display:n
 
   <section class="step only-regular">
     <h2><b>4</b>속지 · 목장 나눔</h2>
-    <p class="help">교사모임 자료의 "묵상을 위한 질문과 적용" 1~4번이 그대로 들어갑니다. 1·2번은 본문 확인, 3·4번은 묵상과 나눔 자리입니다.</p>
+    <p class="help only-frame1">교사모임 자료의 "묵상을 위한 질문과 적용" 1~4번이 그대로 들어갑니다. 1·2번은 본문 확인, 3·4번은 묵상과 나눔 자리입니다.</p>
+    <p class="help only-frame2">순서와 안내 글은 매주 같고, 질문 네 개와 "함께 기도" 문장만 바뀝니다. 질문 1은 본문에서 찾기, 질문 2는 설교의 핵심 이해하기, 질문 3은 나를 돌아보기, 질문 4는 말씀에 응답하기입니다. 질문 1·2 끝에는 근거 장절을 괄호로 적어 주세요.</p>
     <div class="f"><label for="f-lesson">교사모임 자료 올리기 <small>PDF · 질문 4개를 알아서 가져옵니다</small></label><input type="file" id="f-lesson" accept=".pdf,application/pdf,.txt,text/plain"></div>
     <p class="msg" id="lessonMsg" hidden></p>
     <div class="f"><label for="sharePaste">또는 질문을 복사해 붙여넣기 <small>번호째 그대로</small></label><textarea id="sharePaste" rows="4" placeholder="1. …&#10;2. …&#10;3. …&#10;4. …"></textarea></div>
     <div class="rowbtns"><button type="button" class="btn sm" id="shareApply">아래 칸에 나눠 담기</button></div>
     <p class="msg" id="shareMsg" hidden></p>
-    <div class="f"><label for="f-summary">설교 요약 <small>청년들이 혼자 읽어도 알 수 있게, 네댓 문장</small></label><textarea id="f-summary" rows="6"></textarea></div>
-    <div class="f"><label for="f-q1">질문 1 <small>본문 확인</small></label><textarea id="f-q1" rows="2"></textarea></div>
-    <div class="f"><label for="f-q2">질문 2 <small>본문 확인</small></label><textarea id="f-q2" rows="2"></textarea></div>
-    <div class="f"><label for="f-s1">질문 3 <small>묵상과 나눔</small></label><textarea id="f-s1" rows="2"></textarea></div>
-    <div class="f"><label for="f-s2">질문 4 <small>묵상과 나눔</small></label><textarea id="f-s2" rows="2"></textarea></div>
+    <div class="f only-frame1"><label for="f-summary">설교 요약 <small>청년들이 혼자 읽어도 알 수 있게, 네댓 문장</small></label><textarea id="f-summary" rows="6"></textarea></div>
+    <div class="f"><label for="f-q1">질문 1 <small><span class="only-frame1">본문 확인</span><span class="only-frame2">본문 살펴보기 · 본문에서 찾기 (근거 장절)</span></small></label><textarea id="f-q1" rows="2"></textarea></div>
+    <div class="f"><label for="f-q2">질문 2 <small><span class="only-frame1">본문 확인</span><span class="only-frame2">본문 살펴보기 · 설교의 핵심 이해하기 (근거 장절)</span></small></label><textarea id="f-q2" rows="2"></textarea></div>
+    <div class="f"><label for="f-s1">질문 3 <small><span class="only-frame1">묵상과 나눔</span><span class="only-frame2">묵상과 나눔 · 나를 돌아보기</span></small></label><textarea id="f-s1" rows="2"></textarea></div>
+    <div class="f"><label for="f-s2">질문 4 <small><span class="only-frame1">묵상과 나눔</span><span class="only-frame2">묵상과 나눔 · 말씀에 응답하기</span></small></label><textarea id="f-s2" rows="2"></textarea></div>
+    <div class="f only-frame2"><label for="f-prayLine">함께 기도 문장 <small>설교의 핵심을 기도의 말로, 한두 문장 · 비우면 기본 문장</small></label><textarea id="f-prayLine" rows="2"></textarea></div>
     <div class="f"><label for="f-reading">이번 주 통독 범위 <small>넣으면 맨 아래에 한 줄로 나옵니다</small></label><input type="text" id="f-reading" placeholder="예: 월 창 1–3 · 화 창 4–7 · …"></div>
     <p class="msg" id="readingMsg" hidden></p>
   </section>
@@ -460,12 +463,13 @@ body.nojubo .stage,body.nojubo .pvhead .tabs,body.nojubo .pvhead .hint{display:n
     <div class="rowbtns"><button type="button" class="btn sm" id="logoReset">처음 그림으로</button></div>
     <p class="msg" id="logoMsg" hidden></p>
     <label class="chk only-regular"><input type="checkbox" id="f-coverLeft">표지를 왼쪽에 두기 (접으면 로고가 뒷장이 됩니다)</label>
+    <label class="chk only-regular"><input type="checkbox" id="f-frame2">새 속지 틀 쓰기 (2027년 주보는 처음부터 켜져 있습니다)</label>
     <label class="chk only-regular"><input type="checkbox" id="f-openOn">"붙잡은 말씀 나누기" 넣기</label>
     <label class="chk only-regular"><input type="checkbox" id="f-prayOn">"함께 기도" 넣기</label>
-    <div class="f only-regular"><label for="f-h-open">안내 글 · 붙잡은 말씀 나누기 <small>비우면 안 나옵니다</small></label><input type="text" id="f-h-open"></div>
-    <div class="f only-regular"><label for="f-h-check">안내 글 · 본문 확인</label><input type="text" id="f-h-check"></div>
-    <div class="f only-regular"><label for="f-h-share">안내 글 · 묵상과 나눔</label><input type="text" id="f-h-share"></div>
-    <div class="f only-regular"><label for="f-h-pray">안내 글 · 함께 기도</label><input type="text" id="f-h-pray"></div>
+    <div class="f only-regular only-frame1"><label for="f-h-open">안내 글 · 붙잡은 말씀 나누기 <small>비우면 안 나옵니다</small></label><input type="text" id="f-h-open"></div>
+    <div class="f only-regular only-frame1"><label for="f-h-check">안내 글 · 본문 확인</label><input type="text" id="f-h-check"></div>
+    <div class="f only-regular only-frame1"><label for="f-h-share">안내 글 · 묵상과 나눔</label><input type="text" id="f-h-share"></div>
+    <div class="f only-regular only-frame1"><label for="f-h-pray">안내 글 · 함께 기도</label><input type="text" id="f-h-pray"></div>
     <div class="f only-regular"><label for="f-lineGap">말씀 노트 줄 간격</label><select id="f-lineGap"><option value="26">좁게</option><option value="30">보통</option><option value="34">넓게</option></select></div>
   </details>
 
@@ -590,7 +594,7 @@ const BASE = {
   preachNames: ['이삭 목사', '허석 목사', '이우근 담임목사'],
   sp: SP_SAMPLE,
   title: '', passage: '', news: '', birthdays: '', newcomers: '',
-  summary: '', q1: '', q2: '', s1: '', s2: '', reading: '',
+  summary: '', q1: '', q2: '', s1: '', s2: '', prayLine: '', reading: '',
   motto: '"복음들고 세상으로"(마가복음 16:15)',
   motto2: '"거침없이, 담대하게!"(행 28:31)',
   place: '주일 2시 중앙성서교회 본당',
@@ -624,7 +628,7 @@ const OLD_SAMPLE = {
   s1: '지혜는 여호와를 경외하는 데서 시작된다고 합니다. 나에게 하나님을 경외한다는 것은 어떤 모습입니까?',
   s2: '최근에 들은 충고 가운데 받아들이기 어려웠던 말이 있습니까? 이번 주에 그 말을 어떻게 다시 들어 보겠습니까?'
 };
-const WEEKLY = ['title', 'passage', 'news', 'birthdays', 'newcomers', 'summary', 'q1', 'q2', 's1', 's2', 'reading', 'newsPub'];
+const WEEKLY = ['title', 'passage', 'news', 'birthdays', 'newcomers', 'summary', 'q1', 'q2', 's1', 's2', 'prayLine', 'reading', 'newsPub'];
 const clone = o => JSON.parse(JSON.stringify(o));
 const PRAY = /기도인도|대표기도/, PREACH = /말씀|설교/, READ = /성경봉독/;
 function withSample() {
@@ -673,12 +677,13 @@ const special = () => S.mode === 'special';
 const curOrder = () => (special() ? S.sp.order : S.order);
 
 /* ── 입력칸 ── */
-const TEXT = ['date', 'title', 'passage', 'leader', 'news', 'birthdays', 'newcomers', 'summary', 'q1', 'q2', 's1', 's2', 'reading', 'motto', 'motto2', 'place', 'addr', 'logoText'];
+const TEXT = ['date', 'title', 'passage', 'leader', 'news', 'birthdays', 'newcomers', 'summary', 'q1', 'q2', 's1', 's2', 'prayLine', 'reading', 'motto', 'motto2', 'place', 'addr', 'logoText'];
 const CHECK = ['leaderOn', 'coverLeft', 'openOn', 'prayOn', 'qrOn', 'bdayAuto'];
 const HELPS = ['open', 'check', 'share', 'pray'];
 const SPTEXT = { spTitle: 'title', spLeaderLabel: 'leaderLabel', spLeader: 'leader' };
 function fillForm() {
   document.body.dataset.mode = S.mode;
+  document.body.dataset.frame = frame2(S) ? '2' : '1'; $('f-frame2').checked = frame2(S);   // 속지 2판(2027~)이면 요약·안내 글 칸을 숨기고 함께 기도 문장 칸을 보임
   $('clearWeek').textContent = dayWord() + ' 내용 비우기';
   $('orderSum').textContent = '· ' + curOrder().length + '줄 · 바뀔 때만 펼쳐 고치기';
   if (!special() && fillForm.mode === 'special') $('orderStep').open = false;   // 주일예배로 돌아오면 다시 접어 둠
@@ -774,7 +779,7 @@ $('stage').addEventListener('pointerdown', e => {
 
 /* 미리보기에서 바로 고치기 (12-14 목사님): 종이의 글을 누르면 그 자리에 작은 창이 떠서 고침. 기도자·설교자 줄은 이름 단추가 먼저 뜸.
    종이의 data-e 는 왼쪽 편집 칸의 칸 이름 → 그 칸에 값을 넣고 '고쳤다'고 알려서, 편집 칸에서 고친 것과 똑같이 처리됨 */
-const POP_LABEL = { 'f-title': '설교 제목', 'f-passage': '본문', 'f-news': '청년부 소식', 'f-birthdays': '생일자', 'f-newcomers': '새신자', 'f-summary': '설교 요약', 'f-q1': '질문 1', 'f-q2': '질문 2', 'f-s1': '질문 3', 'f-s2': '질문 4', 'f-reading': '이번 주 통독', 'f-place': '예배 시간과 장소', 'f-addr': '주소·연락처·헌금계좌', 'f-motto2': '청년부 표어', 'f-spTitle': '예배 이름' };
+const POP_LABEL = { 'f-title': '설교 제목', 'f-passage': '본문', 'f-news': '청년부 소식', 'f-birthdays': '생일자', 'f-newcomers': '새신자', 'f-summary': '설교 요약', 'f-q1': '질문 1', 'f-q2': '질문 2', 'f-s1': '질문 3', 'f-s2': '질문 4', 'f-prayLine': '함께 기도 문장', 'f-reading': '이번 주 통독', 'f-place': '예배 시간과 장소', 'f-addr': '주소·연락처·헌금계좌', 'f-motto2': '청년부 표어', 'f-spTitle': '예배 이름' };
 let popId = '';
 function closePop() { const pop = $('edPop'); if (pop.hidden) return; pop.hidden = true; $('edPopStyle').textContent = ''; const el = $(popId); popId = ''; if (el) el.dispatchEvent(new Event('change', { bubbles: true })); }
 function placePop(rect) {   // 누른 글 바로 아래(자리가 없으면 위)에 창을 둠
@@ -875,6 +880,7 @@ TEXT.forEach(k => $('f-' + k).addEventListener('input', e => {
 }));
 CHECK.forEach(k => $('f-' + k).addEventListener('change', e => { S[k] = e.target.checked; $('f-leader').disabled = !S.leaderOn; qrNote(); if (k === 'bdayAuto') autoBirthdays(); changed(); }));
 $('f-lineGap').addEventListener('change', e => { S.lineGap = +e.target.value || 30; changed(); });
+$('f-frame2').addEventListener('change', e => { S.frame = e.target.checked ? 2 : 1; document.body.dataset.frame = String(S.frame); changed(); });
 HELPS.forEach(k => $('f-h-' + k).addEventListener('input', e => { S.help[k] = e.target.value; changed(); }));
 Object.keys(SPTEXT).forEach(id => $('f-' + id).addEventListener('input', e => { S.sp[SPTEXT[id]] = e.target.value; changed(); }));
 $('f-spBg').addEventListener('change', e => { S.sp.bg = e.target.value; changed(); });
@@ -1344,6 +1350,7 @@ const sheet1 = $('sheet1'), sheet2 = $('sheet2');
 let timer = 0;
 function changed() { if (undoWhole) { $('undoBar').hidden = true; undoWhole = false; } save(); clearTimeout(timer); timer = setTimeout(draw, 90); }
 function draw() {
+  { const f2 = frame2(S); document.body.dataset.frame = f2 ? '2' : '1'; $('f-frame2').checked = f2; }   // 날짜를 바꿔 틀이 달라져도 편집 칸이 따라가게
   const logo = S.logo || LOGO;
   const a = drawOuter(sheet1, S, logo), b = drawInner(sheet2, S);
   const m1 = [], m2 = [];
@@ -1433,7 +1440,7 @@ function publicOf(S) {
   const P = {
     v: 1, mode: S.mode, date: S.date, title: S.title, passage: S.passage, leaderOn: S.leaderOn, leader: S.leader,
     order: clone(S.order), news: N.news, newcomers: N.newcomers, birthdays: ((S.pub || {}).news === 'show' ? S.birthdays : maskList(S.birthdays)), bdShow: (S.pub || {}).news === 'show',   // 12-14 목사님: 생일자 이름도 소식처럼 가림(박○○ 형제)
-    summary: S.summary, q1: S.q1, q2: S.q2, s1: S.s1, s2: S.s2, reading: S.reading,
+    summary: S.summary, q1: S.q1, q2: S.q2, s1: S.s1, s2: S.s2, prayLine: S.prayLine || '', frame: frame2(S) ? 2 : 1, reading: S.reading,
     motto: S.motto, motto2: S.motto2, place: S.place,
     addr: acc ? S.addr : String(S.addr || '').split('\n').filter(l => !/계좌/.test(l)).join('\n'),
     qrOn: acc && !!S.qrOn, coverLeft: !!S.coverLeft, logo: S.logo || '', logoText: S.logoText, lineGap: S.lineGap,
