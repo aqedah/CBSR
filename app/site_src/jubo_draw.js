@@ -2553,7 +2553,7 @@ const HELP2 = {
   hold: '오늘 설교에서 마음에 남은 성경 한 구절을 적어 보세요. 목장에서 함께 나눕니다.',
   week: '지난주에 나눈 말씀이나 기도제목과 관련하여 나누고 싶은 일이 있나요?',
   open: '오늘 붙잡은 말씀 한 구절과 그 이유를 돌아가며 나눕니다.',
-  read: '설교 본문을 함께 소리 내어 읽고, 오늘 설교의 핵심을 우리 목장의 표현으로 한두 문장으로 정리합니다.',
+  read: '설교 본문을 함께 소리 내어 읽습니다.',
   check: '성경 본문에서 답을 찾아 함께 이야기합니다.',
   share: '잠시 생각을 적은 뒤 서로의 이야기를 나눕니다.',
   pray: '오늘 나눈 말씀과 삶을 기억하며 서로를 위해 기도합니다.'
@@ -2613,7 +2613,7 @@ ${n ? `<div style="margin:0 0 4px 26px">${rules(n, 24)}</div>` : ''}`;
   if (F2) {   // 2판: 지난 한 주 → ① 붙잡은 말씀 → ② 말씀 다시 읽기 → ③ 본문 살펴보기(질문 1·2) → ④ 묵상과 나눔(질문 3·4) → ⑤ 함께 기도(주마다 바뀌는 문장 + 기도제목 줄)
     const pre = `<div style="display:flex;align-items:baseline;gap:9px;margin-bottom:${Math.round(8 * k)}px"><span style="flex:none;${HEAD(fs(13), 1.4)};color:${ROSE}">지난 한 주</span><span style="flex:1;min-width:0;${BODY(400, fs(12.5), 1.4)};color:${NOTE};word-break:keep-all">${HELP2.week}</span></div>`;
     if (S.openOn) parts.push(head('붙잡은 말씀 나누기', true) + help(HELP2.open));
-    parts.push(head('말씀 다시 읽기', !parts.length) + help(HELP2.read) + `<div style="margin:0 0 4px 26px">${rules(2, 24)}</div>`);
+    parts.push(head('말씀 다시 읽기', !parts.length) + help(HELP2.read));
     parts.push(head('본문 살펴보기', false) + help(HELP2.check) + q('질문 1', S.q1, cfg.c, 'f-q1') + q('질문 2', S.q2, cfg.c, 'f-q2'));
     parts.push(head('묵상과 나눔', false) + help(HELP2.share) + q('질문 3', S.s1, cfg.s1, 'f-s1') + q('질문 4', S.s2, cfg.s2, 'f-s2'));
     if (S.prayOn) parts.push(head('함께 기도', false) +
