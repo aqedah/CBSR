@@ -4244,7 +4244,7 @@ function verseHTML(t,b,c,v,s2,useSp){
 const NH_L="ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ", nhLab=n=>NH_L[n%14]+(n>=14?String(Math.floor(n/14)+1):"");
 const nhJosa=s=>{ if(/니다$/.test(s)) return "라는"; if(/[다라]$/.test(s)) return "는"; const c=s.charCodeAt(s.length-1)-0xAC00; return c>=0&&c<11172&&c%28===0?"라는":"이라는"; }; /* 12-02 뜻풀이 조사: 나그네라는, 생명이라는 */
 const nhRef=r=>`${PLAN.abbr[r[0]-1]} ${r[1]}:${r[2]}${r[3]>r[2]?"–"+r[3]:""}`;
-function chapHTML(b,c,s2){ LNDAY=((mem.qt||{})[keyOf(view.w,view.d)]||{}).ln; const o=RD_OPT(), P=o.para?new Set(PARA[b+"-"+c]||[]):new Set(); let h=o.para?`<p class="para">`:""; const NHS=[]; /* 11-29 목사님: 난하주 */
+function chapHTML(b,c,s2){ LNDAY=((mem.qt||{})[keyOf(view.w,view.d)]||{}).ln; const o=RD_OPT(), P=o.para?new Set(PARA[b+"-"+c]||[]):new Set(); let h=o.para?`<p class="para">`:""; const NHS=[]; /* 11-29 목사님: 난하주 · 12-18 목록엔 장:절 없이 출처만 */
   BIBLE[b-1][c-1].forEach((t,i)=>{ const v=i+1, id=`${b}-${c}-${v}`, mk=HL[id];
     if(P.has(v)) h+=`</p><p class="para">`;
     const bm=mem.bm&&mem.bm.v===id;
@@ -4254,7 +4254,7 @@ function chapHTML(b,c,s2){ LNDAY=((mem.qt||{})[keyOf(view.w,view.d)]||{}).ln; co
       items.sort((a,b2)=>(a.i<0?1e9:a.i)-(b2.i<0?1e9:b2.i)); items.forEach(it=>{ it.L=nhLab(NHS.length); NHS.push([v,it.L,id,it.k]); it.btn=`<button class="nhm" data-nh="${id}" data-nhk="${it.k}" data-nhl="${it.L}" aria-label="난외주 ${it.L}">${it.L}</button>`; });
       let tt=t, tail=""; [...items].sort((a,b2)=>b2.i-a.i||items.indexOf(b2)-items.indexOf(a)).forEach((it,j)=>{ if(it.i<0){ tail=it.btn+tail; return; } tt=tt.slice(0,it.i)+String.fromCharCode(0xE000+items.indexOf(it))+tt.slice(it.i); });
       let hh=verseHTML(tt,b,c,v,s2,o.sp); items.forEach((it,j)=>{ const ch=String.fromCharCode(0xE000+j); if(it.i<0) return; if(hh.includes(ch)) hh=hh.replace(ch,it.btn); else tail+=it.btn; }); return hh+tail; })()}</span> `; });
-  return h+(o.para?`</p>`:"")+(NHS.length?`<p class="nhlist">${NHS.map(([v,L,id,k])=>`<button data-nh="${id}" data-nhk="${k}" data-nhl="${L}"><b>${L}</b> ${c}:${v} ${k==="r"?NANHA[id].map(nhRef).join("; "):(m=>`${esc(m[0])}${m[1]?`: '${esc(m[1])}'`:""}`)(NANHA_M[id][+k.slice(1)])}</button>`).join("")}</p>`:""); }
+  return h+(o.para?`</p>`:"")+(NHS.length?`<p class="nhlist">${NHS.map(([v,L,id,k])=>`<button data-nh="${id}" data-nhk="${k}" data-nhl="${L}"><b>${L}</b> ${k==="r"?NANHA[id].map(nhRef).join("; "):(m=>`${esc(m[0])}${m[1]?`: '${esc(m[1])}'`:""}`)(NANHA_M[id][+k.slice(1)])}</button>`).join("")}</p>`:""); }
 /* 난하주 누르기: 인용한 말씀을 창으로 */
 document.addEventListener("click",e=>{ const x=e.target.closest&&e.target.closest("[data-nh]"); if(!x) return; e.preventDefault(); e.stopPropagation(); const k=x.dataset.nhk||"r", M=k!=="r"&&typeof NANHA_M!=="undefined"&&(NANHA_M[x.dataset.nh]||[])[+k.slice(1)]; const N=M?(M[3]||[]):((typeof NANHA!=="undefined"&&NANHA[x.dataset.nh])||[]); if(!N.length&&!M) return; const [b,c,v]=x.dataset.nh.split("-").map(Number);
   const Q=!M&&b>=40&&N.some(r=>r[0]<40); /* 12-02 목사님: 신약이 구약을 인용한 난외주는 두 구절을 나란히, 같은 말에 형광펜 */
