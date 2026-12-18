@@ -1339,7 +1339,7 @@ function pBooks(q){ const f=F(q); const bl=bookList(q); const ds=qDays(q); const
     ...(ED.ax26?[['부록 · 대림절과 송구영신 묵상',n],...ED.ax26.rows.map((r,i)=>['   '+r[1]+' — '+r[2],ED.ax26.start+4*i])]:[['부록 · '+((typeof MEM100!=='undefined'&&MEM100.title)||'꼭 외울 말씀 100'),n]])]
    :[[f.phead,3],['통독표 — 날마다 읽을 곳',5],[f.howhead,8],[f.symhead,10],[f.dshead,12],[f.gnhead+' · '+f.whhead,14],  /* 11-20 새 책머리 차례 */
     ['통독 — '+bookOf(ds[0].t)[0]+'부터 '+bookOf(last.t).slice(-1)[0]+'까지 · '+ds[0].m+'월 '+ds[0].d+'일 – '+last.m+'월 '+last.d+'일',FRONT+1],
-    ...(q===1?[['부록 · 성막',n]]:[]),[(F(q).rvhead||'이 권을 마치며'),n+axK(q)],['부록 · '+((typeof MEM100!=='undefined'&&MEM100.title)||'꼭 외울 말씀 100'),n+axK(q)+1]];
+    ...(q===1?[['부록 · 성막',n]]:[]),[(F(q).rvhead||'이 권을 마치며'),n+axK(q)],...(MEM27?[['부록 · '+((typeof MEM100!=='undefined'&&MEM100.title)||'꼭 외울 말씀 100'),n+axK(q)+1]]:[])];
   rows.sort((a,b)=>a[1]-b[1]);
   return `<div class="pg fm q${q}${!ED.trial&&f.sunln?' toc27':''}"><p class="fh">차례</p>
 <table class="ctoc">${rows.map(([t,pn])=>`<tr${/^\s/.test(t)?' class="sub"':''}><td class="ct"><span>${esc(t.trim())}</span></td><td class="cp">${pn}</td></tr>`).join('')}</table>
@@ -1508,11 +1508,13 @@ function pAxHow(q,no){ const S=[['읽기','오늘의 흐름과 본문 구조를 
 function pAxImg(q,no){ return `<div class="pg axim q${q}"><img src="${ED.ax26.dir}p${no}.png" alt="부록 ${no}쪽"></div>` }
 function ax26Spreads(q,n){ const A=ED.ax26; const out=[`<div class="spread">${pAxList(q,n)}${pAxHow(q,n+1)}</div>`];
   for(let i=0;i<A.n;i+=2) out.push(`<div class="spread">${pAxImg(q,A.start+i)}${pAxImg(q,A.start+i+1)}</div>`); return out }
+const MEM27=false;
 function appendixSpreads(q){ /* 11-13 목사님: 부록의 지도와 '체험판을 마치며'는 뺌 */
   const ds=qDays(q); const last=ds[ds.length-1]; const n=pageNo(last)+2;
   if(ED.trial) return ED.ax26?ax26Spreads(q,n):memSpreads(q,n);
-  if(q===1&&TABN) return tabSpreads(q,n).concat(memSpreads(q,n+axK(q)+1)); /* 12-12: 성막 아홉 쪽 */
-  return q===1?[`<div class="spread">${pTabernacle(q,n)}${pReview(q,n+1)}</div>`].concat(memSpreads(q,n+2)):[`<div class="spread">${blankPage(q)}${pReview(q,n+1)}</div>`].concat(memSpreads(q,n+2)); /* 11-20: 성막 부록은 출애굽기가 든 1권에만 */
+  const M=k=>MEM27?memSpreads(q,k):[]; /* 12-18 목사님: 2027 가이드북 끝의 '꼭 외울 말씀 100'은 뺌. 되살리려면 MEM27=true */
+  if(q===1&&TABN) return tabSpreads(q,n).concat(M(n+axK(q)+1)); /* 12-12: 성막 아홉 쪽 */
+  return q===1?[`<div class="spread">${pTabernacle(q,n)}${pReview(q,n+1)}</div>`].concat(M(n+2)):[`<div class="spread">${blankPage(q)}${pReview(q,n+1)}</div>`].concat(M(n+2)); /* 11-20: 성막 부록은 출애굽기가 든 1권에만 */
 }
 /* 부록 · 꼭 외울 말씀 100 (2026-11-13 목사님: 이 백 구절 밖에서는 외우라고 하지 않는다). 본문은 tools/mem100_build.py가 개역개정에서 그대로 넣음 */
 const MEM_PG=8;
