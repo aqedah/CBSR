@@ -2546,7 +2546,7 @@ const pageTitle = (title, side) => `<div style="display:flex;align-items:baselin
 
 /* ── 속지 2판 (2026-12-16 목사님 지시서): 2027년부터는 모임 순서와 안내 글을 고정하고, 질문 네 개와 '함께 기도' 문장만 주마다 바꿈.
    S.frame 이 있으면 그 값(1 예전 틀, 2 새 틀), 없으면 날짜로 정함. 예전 주보는 예전 틀 그대로 그려짐 ── */
-const FRAME2_FROM = '2027-01-01';
+const FRAME2_FROM = '2026-12-27';   // 12-20 목사님: 속지를 묵상 나눔 + 기도 중심으로 바꾼 뒤 첫 주보부터
 const frame2 = S => S && S.frame ? +S.frame === 2 : ((S && S.date) || '') >= FRAME2_FROM;
 const HELP2 = {
   note: '설교의 주요 내용과 그 근거가 되는 말씀을 적어 보세요.',
@@ -2556,7 +2556,10 @@ const HELP2 = {
   read: '설교 본문을 함께 소리 내어 읽습니다.',
   check: '성경 본문에서 답을 찾아 함께 이야기합니다.',
   share: '말씀에 비추어 자신을 돌아보고 서로의 이야기를 나눕니다.',
-  pray: '오늘 나눈 말씀과 삶을 기억하며 서로를 위해 기도합니다.'
+  pray: '오늘 나눈 말씀과 삶을 기억하며 서로를 위해 기도합니다.',
+  prayShare: '서로의 기도제목을 나누고, 들은 기도제목을 붙들고 함께 기도합니다.',
+  /* 12-20 목사님: 속지 맨 아래에는 통독 일정 대신 함께 드리는 기도 세 가지 */
+  topics: ['나라와 민족을 위해', '세계 열방과 선교를 위해', '교회와 청년부를 위해']
 };
 /* 질문 끝의 근거 장절 "(9:7–10)" 이 한 줄에 홀로 떨어지지 않게: 괄호와 그 앞 낱말을 한 덩이로 묶음 */
 function keepRef(html) {
@@ -2614,16 +2617,11 @@ function sharePanel(S, cfg) {
 <span style="flex:none;${HEAD(fs(13), 1.5)};color:${ROSE}">${label}</span><span style="flex:1;min-width:0;${BODY(700, fs(14.5), 1.5)};white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere" data-e="${id}">${(F2 ? keepRef(esc(text)) : esc(text)) || '&nbsp;'}</span></div>
 ${n ? `<div style="margin:0 0 4px 26px">${rules(n, 24)}</div>` : ''}`;
   const parts = [];
-  if (F2) {   // 2판: 지난 한 주 → ① 붙잡은 말씀 → ② 말씀 다시 읽기 → ③ 본문 살펴보기(질문 1·2) → ④ 묵상과 나눔(질문 3·4) → ⑤ 함께 기도(주마다 바뀌는 문장 + 기도제목 줄)
-    const pre = `<div style="display:flex;align-items:baseline;gap:9px;margin-bottom:${Math.round(8 * k)}px"><span style="flex:none;${HEAD(fs(13), 1.4)};color:${ROSE}">지난 한 주</span><span style="flex:1;min-width:0;${BODY(400, fs(12.5), 1.4)};color:${NOTE};word-break:keep-all">${HELP2.week}</span></div>`;
-    if (S.openOn) parts.push(head('붙잡은 말씀 나누기', true) + help(HELP2.open));
-    parts.push(head('말씀 다시 읽기', !parts.length) + help(HELP2.read));
-    parts.push(head('본문 살펴보기', false) + help(HELP2.check) + q('질문 1', S.q1, cfg.c, 'f-q1') + q('질문 2', S.q2, cfg.c, 'f-q2'));
-    parts.push(head('묵상과 나눔', false) + help(HELP2.share) + q('질문 3', S.s1, cfg.s1, 'f-s1') + q('질문 4', S.s2, cfg.s2, 'f-s2'));
-    if (S.prayOn) parts.push(head('함께 기도', false) +
-      `<div style="margin:2px 0 0 26px;${BODY(400, fs(12.5), 1.4)};color:${NOTE};white-space:pre-wrap;word-break:keep-all" data-e="f-prayLine">${esc((S.prayLine || '').trim() || HELP2.pray)}</div>` +
-      (cfg.p ? `<div style="display:flex;align-items:flex-end;gap:9px;margin:${Math.round(3 * k)}px 0 0 26px"><span style="flex:none;${HEAD(fs(13), 1.2)};color:${ROSE};padding-bottom:3px">서로의 기도제목</span><div style="flex:1;min-width:0">${rules(1, 22)}</div></div>${cfg.p > 1 ? `<div style="margin-left:26px">${rules(cfg.p - 1, 24)}</div>` : ''}` : ''));
-    parts.unshift(pre);
+  if (F2) {   // 2판(12-20 목사님이 줄임): ① 묵상 나눔(질문 둘) → ② 기도제목 나눔(적는 줄). 앞선 순서(지난 한 주 · 붙잡은 말씀 · 본문 읽기 · 본문 살펴보기)는 목장리더가 익혀 목장 형편에 맞게 진행하므로 주보에 싣지 않음
+    parts.push(head('묵상 나눔', true) + help(HELP2.share) + q('질문 1', S.s1, cfg.s1, 'f-s1') + q('질문 2', S.s2, cfg.s2, 'f-s2'));
+    if (S.prayOn) parts.push(head('기도제목 나눔', false) +
+      `<div style="margin:2px 0 0 26px;${BODY(400, fs(12.5), 1.4)};color:${NOTE};white-space:pre-wrap;word-break:keep-all" data-e="f-prayLine">${esc((S.prayLine || '').trim() || HELP2.prayShare)}</div>` +
+      (cfg.p ? `<div style="margin-left:26px">${rules(cfg.p, 26)}</div>` : ''));
   } else {
   if (S.openOn) parts.push(head('붙잡은 말씀 나누기', !parts.length) + help(H.open));
   parts.push(head('설교 요약', !parts.length) +
@@ -2636,7 +2634,8 @@ ${n ? `<div style="margin:0 0 4px 26px">${rules(n, 24)}</div>` : ''}`;
 ${F2 ? '' : headBand(bandText(S))}
 ${pageTitle('목장 나눔', esc(S.passage))}
 <div data-fit="share" style="flex:1 1 0;min-height:0;overflow:hidden;margin-top:13px">${parts.join('\n')}</div>
-${S.reading ? `<div style="flex:none;margin-top:8px;border-top:1px solid ${RULE};padding-top:7px;display:flex;align-items:baseline;gap:10px;color:${NOTE}"><span style="flex:none;${HEAD(12, 1.45)};color:${ROSE}">이번 주 통독</span><span style="flex:1;min-width:0;${BODY(400, 12.5, 1.45)};white-space:pre-wrap;word-break:keep-all" data-e="f-reading">${esc(S.reading)}</span></div>` : ''}
+${F2 ? `<div style="flex:none;margin-top:10px;border-top:1px solid ${RULE};padding-top:9px"><div style="display:flex;align-items:baseline;gap:10px"><span style="flex:none;${HEAD(14, 1.4)};color:${ROSE}">함께 드리는 기도</span><span style="${BODY(400, 12, 1.4)};color:${NOTE}">모임을 마치며 한마음으로 기도합니다.</span></div>
+<div style="margin-top:5px;display:flex;gap:6px">${HELP2.topics.map((t, i) => `<div style="flex:1 1 0;min-width:0;border:1.2px solid ${B2};border-radius:11px;padding:7px 2px;text-align:center;${BODY(700, 12.5, 1.35)};white-space:nowrap;letter-spacing:-.02em;color:${INK}"><span style="color:${ROSE};${HEAD(11.5, 1.35)}">${i + 1}</span> ${t}</div>`).join('')}</div></div>` : S.reading ? `<div style="flex:none;margin-top:8px;border-top:1px solid ${RULE};padding-top:7px;display:flex;align-items:baseline;gap:10px;color:${NOTE}"><span style="flex:none;${HEAD(12, 1.45)};color:${ROSE}">이번 주 통독</span><span style="flex:1;min-width:0;${BODY(400, 12.5, 1.45)};white-space:pre-wrap;word-break:keep-all" data-e="f-reading">${esc(S.reading)}</span></div>` : ''}
 </div>`;
 }
 
@@ -2680,7 +2679,7 @@ function drawInner(sheet, S) {
   }
   const cut = over(body);
   if (!cut && cfg.scale === 1) {
-    const max = { p: S.prayOn ? (F2 ? 8 : 2) : 0, c: F2 ? 0 : 1, s1: F2 ? 0 : 3, s2: F2 ? 0 : 3 };   // 2판: 질문 아래에는 쓰는 줄을 두지 않고, 남는 자리는 기도제목 줄로 채움
+    const max = { p: S.prayOn ? (F2 ? 14 : 2) : 0, c: F2 ? 0 : 1, s1: F2 ? 0 : 3, s2: F2 ? 0 : 3 };   // 2판: 질문 아래에는 쓰는 줄을 두지 않고, 남는 자리는 기도제목 줄로 채움
     for (const key of ['p', 's2', 's1', 'c', 's2', 's1', 'p']) {
       if (cfg[key] >= max[key]) continue;
       cfg[key]++; body = put();
