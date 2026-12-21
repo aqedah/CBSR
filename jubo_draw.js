@@ -2555,7 +2555,7 @@ const HELP2 = {
   open: '오늘 붙잡은 말씀 한 구절과 그 이유를 돌아가며 나눕니다.',
   read: '설교 본문을 함께 소리 내어 읽습니다.',
   check: '성경 본문에서 답을 찾아 함께 이야기합니다.',
-  share: '말씀에 비추어 자신을 돌아보고 서로의 이야기를 나눕니다.',
+  share: '말씀에 비추어 자신을 돌아보며 생각을 적고 서로의 이야기를 나눕니다.',
   pray: '오늘 나눈 말씀과 삶을 기억하며 서로를 위해 기도합니다.',
   prayShare: '서로의 기도제목을 나누고, 들은 기도제목을 붙들고 함께 기도합니다.',
   /* 12-20 목사님: 속지 맨 아래에는 통독 일정 대신 함께 드리는 기도 세 가지 */
@@ -2669,7 +2669,7 @@ function drawInner(sheet, S) {
   const left = notePanel(S, n);
   // 오른쪽: 질문 3·4 아래 두 줄씩, 기도 한 줄에서 시작. 넘치면 기도 줄 → 질문 3 줄 → 질문 4 줄 → 글자 순으로 줄이고, 남으면 줄을 더함
   const F2 = frame2(S), pMin = F2 && S.prayOn ? 2 : 0;   // 2판: 기도제목 줄은 두 줄 아래로 줄이지 않음
-  const cfg = { c: 0, s1: F2 ? 0 : 2, s2: F2 ? 0 : 2, p: S.prayOn ? (F2 ? 2 : 1) : 0, scale: 1 };
+  const cfg = { c: 0, s1: 2, s2: 2, p: S.prayOn ? (F2 ? 2 : 1) : 0, scale: 1 };
   const put = () => { sheet.innerHTML = left + sharePanel(S, cfg); return sheet.querySelector('[data-fit="share"]'); };
   let body = put(), guard = 0;
   while (over(body) && guard++ < 24) {
@@ -2679,13 +2679,20 @@ function drawInner(sheet, S) {
   }
   const cut = over(body);
   if (!cut && cfg.scale === 1) {
-    const max = { p: S.prayOn ? (F2 ? 14 : 2) : 0, c: F2 ? 0 : 1, s1: F2 ? 0 : 3, s2: F2 ? 0 : 3 };   // 2판: 질문 아래에는 쓰는 줄을 두지 않고, 남는 자리는 기도제목 줄로 채움
+    const max = { p: S.prayOn ? (F2 ? 8 : 2) : 0, c: F2 ? 0 : 1, s1: F2 ? 4 : 3, s2: F2 ? 4 : 3 };   // 2판(12-21 목사님): 질문 아래에도 답 쓰는 줄을 두고, 남는 자리는 기도제목 줄과 질문 줄에 번갈아 나눔
     for (const key of ['p', 's2', 's1', 'c', 's2', 's1', 'p']) {
       if (cfg[key] >= max[key]) continue;
       cfg[key]++; body = put();
       if (over(body)) { cfg[key]--; body = put(); }
     }
-    while (F2 && cfg.p < max.p) { cfg.p++; body = put(); if (over(body)) { cfg.p--; body = put(); break; } }
+    for (let grew = F2; grew;) {
+      grew = false;
+      for (const key of ['p', 's1', 's2']) {
+        if (cfg[key] >= max[key]) continue;
+        cfg[key]++; body = put();
+        if (over(body)) { cfg[key]--; body = put(); } else grew = true;
+      }
+    }
   }
   return { scale: cfg.scale, cut, noteLines: n };
 }
