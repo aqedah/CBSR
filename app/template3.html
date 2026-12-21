@@ -3046,7 +3046,7 @@ const MODE=window.CBSR_MODE||"rj", PI=Object.assign({},PLAN_INFO[MODE]);
 /* 11-20 목사님(2번): 2027년 전에 가이드북 QR(?ldr=날 번호)로 들어오면 2027 통독표의 그 주일 인도자 화면을 엶.
    이때 적은 기록은 이 기기의 '2027 준비 칸'(ldr27:)에 두었다가, 2027년에 앱을 처음 열 때 실제 기록(mem.ldr)으로 옮김. 지금 해 기록은 건드리지 않음 */
 (()=>{ try{ const q=new URLSearchParams(location.search), SS=sessionStorage; if(q.get("now")){ SS.removeItem("cbsr-ldrpre"); return; }
-  const n=+(q.get("ldr")||0); if(n>=1&&n<=365&&new Date()<new Date(2027,0,1)){ const d=new Date(2027,0,n); SS.setItem("cbsr-now",`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`); SS.setItem("cbsr-ldrpre","1"); } }catch(e){} })();
+  SS.removeItem("cbsr-ldrpre"); const n=0; /* 12-21: 소그룹 인도 화면을 없애 ?ldr=의 2027 준비 화면도 끔 */ if(n>=1&&n<=365&&new Date()<new Date(2027,0,1)){ const d=new Date(2027,0,n); SS.setItem("cbsr-now",`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`); SS.setItem("cbsr-ldrpre","1"); } }catch(e){} })();
 const LDRPRE=(()=>{ try{ return sessionStorage.getItem("cbsr-ldrpre")==="1"&&!!sessionStorage.getItem("cbsr-now")&&new Date()<new Date(2027,0,1); }catch(e){ return false; } })();
 const NOWOFF=(()=>{ try{ const u=new URLSearchParams(location.search).get("now"); if(u==="0"){ sessionStorage.removeItem("cbsr-now"); sessionStorage.removeItem("cbsr-ldrpre"); } else if(u&&/^\d{4}-\d{2}-\d{2}$/.test(u)) sessionStorage.setItem("cbsr-now",u); const s=sessionStorage.getItem("cbsr-now"); if(!s) return 0; const [y,m,d]=s.split("-").map(Number), n=new Date(); return new Date(y,m-1,d,n.getHours(),n.getMinutes(),n.getSeconds())-n; }catch(e){ return 0; } })();
 const NOW=()=>new Date(Date.now()+NOWOFF);
@@ -6956,57 +6956,7 @@ function smtText(s){ const P=ELEV&&ELEV.p; if(!P) return ""; const N=String((s.b
     const jw=t=>{ const c=t.charCodeAt(t.length-1); return c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28?"과":"와"; }; return `${a}${jw(a)} ${b}는 땅 높이가 비슷합니다(약 ${nfm(x)}m · ${nfm(y)}m).`; }
   const a=N.find(n=>P[n]!=null); if(!a) return ""; const wh=PD_ANCH.includes(a)?"":pdWhere(a); return `${a}: ${wh&&!/^넓은|^위치를/.test(wh)?wh+", ":""}땅 높이 약 ${nfm(P[a])}m${P[a]<0?"로 바다보다 낮습니다":"입니다"}.`; }
 function smtFill(nf,s){ const el=nf.querySelector(".smterr"); if(!el) return; elevGet().then(()=>{ const t=smtText(s); if(t&&document.body.contains(el)){ el.textContent=t; el.hidden=false; try{ sFit(nf); }catch(e){} } }); }
-/* 소그룹 인도(2026-12-21 목사님: 간략화, 같은 날 한 번 더 "담백하게만"). 목장모임은 가이드북이 아니라 주보 속지로 하므로 순서 다섯 가지만 한 화면에 —
-   1 아이스브레이킹 2 설교 말씀 나누기 3 오늘의 본문 읽기 4 묵상 나눔 질문(그 주일 주보에 올라온 질문 둘, jubo/{날짜}) 5 기도제목 나눔.
-   예전의 모임 전 준비 · 일곱 순서 진행 · 인도자가 할 말 · 사람별 다짐과 기도제목 기록 · 기록 넘겨주기는 모두 뺌(예전 기록 mem.ldr · mem.ldrIn은 지우지 않고 그대로 둠). */
-const LDR_Y=()=>Y27?2027:2026;
-function ldrSun(n){ for(let k=0;k<7&&n+k<=365;k++){ const [w,d]=dayWD(n+k); try{ if(phDayOk(w,d)&&dateOf(w,d).getDay()===0) return n+k; }catch(e){} } return n; }
-const ldrMD=(w,d)=>{ try{ return fmt(dateOf(w,d),{month:"long",day:"numeric"}); }catch(e){ return ""; } };
-function ldrUn64(s){ s=String(s||"").replace(/-/g,"+").replace(/_/g,"/"); while(s.length%4) s+="="; return JSON.parse(decodeURIComponent(escape(atob(s)))); }
-const LDR_JUBO=new Map();   /* 주일 날짜 → 그 주일 주보(열람용). 한 번 받은 것은 다시 받지 않음 */
-function ldrModel(n){ const [w,d]=dayWD(n); let iso=""; try{ const t=dateOf(w,d); iso=`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")}`; }catch(e){}
-  return {n,w,d,md:ldrMD(w,d),iso}; }
-
-function leaderOpen(w,d,opt){ document.querySelector(".ldr")?.remove(); opt=opt||{}; try{ localStorage.setItem("cbsr-ldr-used","1"); }catch(e){}
-  let n=opt.exact?dayNo(w,d):ldrSun(dayNo(w,d)), M=null;
-  const el=document.createElement("div"); el.className="ldr"; el.setAttribute("role","dialog"); el.setAttribute("aria-label","소그룹 인도"); document.body.appendChild(el);
-  const close=pop=>{ if(pop!==true) ovDone(close); el.remove(); window.__ldrClose=null; }; ovOpen(close); window.__ldrClose=close;
-  /* 그 주일 주보: 올라와 있으면 본문과 질문 둘을 보여 줌. 아직 없거나 연결이 없으면 주보를 보라는 한 줄만 */
-  const jubo=()=>{ const k=M.iso; if(!k) return null; if(LDR_JUBO.has(k)) return LDR_JUBO.get(k); LDR_JUBO.set(k,null);
-    if(window.SYNC&&SYNC.jubo) SYNC.jubo(k).then(x=>{ if(!x) return; LDR_JUBO.set(k,x); if(document.body.contains(el)&&M&&M.iso===k) draw(); }).catch(()=>{ LDR_JUBO.delete(k); });
-    return null; };
-  function page(){ const J=jubo(), T=x=>String((J&&J[x])||"").trim(), qs=[T("s1"),T("s2")].filter(Boolean);
-    const li=(k,t,body)=>`<li><p class="lsh"><span class="no">${k}</span>${t}</p>${body}</li>`, sm=x=>`<p class="lsm">${x}</p>`;
-    return `<div class="lhd"><span class="lk">${esc(M.md)} 목장모임</span><h2>목장 나눔 순서</h2></div>
-    <ol class="lsteps">
-      ${li(1,"아이스브레이킹",sm("한 주간의 삶을 나눕니다."))}
-      ${li(2,"설교 말씀 나누기",sm("기억에 남은 것, 찔렸던 것, 와닿은 것을 나눕니다."))}
-      ${li(3,"오늘의 본문 읽기",T("passage")?`<p class="lq" style="margin:6px 0 0"><b>${esc(T("passage"))}</b>${T("title")?` · ${esc(T("title"))}`:""}</p>`:sm("주보에 실린 설교 본문을 함께 읽습니다."))}
-      ${li(4,"묵상 나눔 질문",qs.length?qs.map((q,k)=>`<div class="lsay"><small>질문 ${k+1}</small>${esc(q)}</div>`).join(""):sm("주보 속지의 질문 둘로 나눕니다. 주보가 올라오면 이 자리에 질문이 보입니다."))}
-      ${li(5,"기도제목 나눔",sm("서로의 기도제목을 나누고 함께 기도합니다."))}
-    </ol>`; }
-  function draw(){ M=ldrModel(n); const [w2,d2]=dayWD(n); let wd=""; try{ wd=fmt(dateOf(w2,d2),{weekday:"long"}); }catch(e){}
-    const pv=n-7>=1&&phDayOk(...dayWD(n-7)), nxk=n+7<=365&&phDayOk(...dayWD(n+7));
-    el.innerHTML=`<div class="ldrtop"><div class="libtop lbar2"><button class="libx" data-lx aria-label="닫기">‹</button><b>소그룹 인도</b><span class="lwk2"><button data-lk="-7" aria-label="지난 주일" ${pv?"":"disabled"}>‹</button><span>${esc(M.md)} ${esc(wd)}</span><button data-lk="7" aria-label="다음 주일" ${nxk?"":"disabled"}>›</button></span></div></div>
-      <div class="ldrbody"><div class="ldrin">${page()}</div></div>`; }
-  el.addEventListener("click",e=>{ const t=e.target;
-    if(t.closest("[data-lx]")){ close(); return; }
-    const lk=t.closest("[data-lk]"); if(lk&&!lk.disabled){ n+=+lk.dataset.lk; draw(); } });
-  draw(); }
-/* 넘겨받은 기록 링크(?ldrin=) — 받은 사람 계정의 mem.ldrIn에 사본으로 */
-async function ldrReceive(code){ try{ const u=new URL(location.href); u.searchParams.delete("ldrin"); history.replaceState(history.state,"",u.pathname+(u.search||"")+u.hash); }catch(e){}
-  /* 11-20: 링크의 번호로 서버에서 내용을 받아 옴(옛 방식 링크 — 내용이 주소에 든 것 — 도 받기는 함) */
-  let P=null, srv=false, net=false; if(String(code).length<=40){ try{ P=await SYNC.handoff.get(code); srv=true; }catch(e){ P=null; net=true; } } else { try{ P=ldrUn64(code); }catch(e){} }
-  if(net){ sheet("기록을 받지 못했습니다",`<div class="ldrget"><p class="lead">인터넷 연결이 불안정해 기록을 불러오지 못했습니다. 링크는 그대로 남아 있습니다.</p><div class="row"><button class="btn" id="ldrRetry">다시 시도</button></div></div>`); const rb=document.getElementById("ldrRetry"); if(rb) rb.onclick=()=>{ const cb=document.getElementById("sheetClose"); if(cb) cb.click(); ldrReceive(code); }; return; }
-  if(!P||!P.day||!Array.isArray(P.items)){ toast(srv||String(code).length<=40?"이미 받은 기록이거나 14일이 지난 링크입니다. 보낸 분께 다시 보내 달라고 해 주세요.":"기록 링크를 읽지 못했습니다."); return; }
-  /* 11-21: 2027 기록을 2026 화면에서 열면 2027 준비 화면으로 다시 엶(링크는 아직 그대로) */
-  if((P.y||2026)===2027&&!Y27&&new Date()<new Date(2027,0,1)){ location.href=location.pathname+"?ldrin="+encodeURIComponent(code)+"&ldr="+Math.min(365,(+P.day||1)+7); return; }
-  const k=P.from+"|"+P.at, had=(mem.ldrIn||[]).some(x=>x.from+"|"+x.at===k);
-  let nmd=""; try{ const [w7,d7]=dayWD(Math.min(365,(+P.day||1)+7)); nmd=ldrMD(w7,d7); }catch(e){}
-  sheet(`${P.from}님이 보낸 소그룹 기록`,`<div class="ldrget"><p><b>${P.grp?esc(P.grp)+" · ":""}${P.y||""}년 ${esc(P.date||"")} ${esc(P.lab||"")}</b> 모임 기록입니다.${P.to==="p"?"":nmd?`<br>다음 인도에 사용할 날짜: ${esc(nmd)}`:""}</p><ul>${P.items.map(m=>`<li>${esc(m.n||"목원")}: ${m.p?"다짐 "+esc(m.p):""}${m.p&&m.r?", ":""}${m.r?"기도제목 "+esc(m.r):""}</li>`).join("")}${P.memo?`<li>모임 메모: ${esc(P.memo)}</li>`:""}</ul>${P.note?`<p>${esc(P.note)}</p>`:""}<p class="lead">앱에서 모임 기록을 적고 넘겨주는 기능은 없어졌습니다. 받은 내용은 지금 확인해 두세요.</p><div class="row"><button class="btn" id="ldrTake">확인</button></div></div>`);
-  const b=document.getElementById("ldrTake"); if(b) b.onclick=()=>{ /* 11-21: 먼저 내 기록에 저장하고, 저장이 된 것을 확인한 뒤 링크를 닫음 */ if(!had){ const keep=mem.ldrIn; mem.ldrIn=[...(mem.ldrIn||[]),{y:P.y||LDR_Y(),day:+P.day,date:String(P.date||""),lab:String(P.lab||""),from:String(P.from||"인도자").slice(0,30),grp:String(P.grp||"").slice(0,20),to:P.to==="p"?"p":"b",items:P.items.slice(0,40).map(m=>({n:String(m.n||"").slice(0,30),p:String(m.p||"").slice(0,300),r:String(m.r||"").slice(0,300)})),memo:String(P.memo||"").slice(0,600),note:String(P.note||"").slice(0,300),at:+P.at||Date.now(),got:Date.now()}]; if(save()===false){ mem.ldrIn=keep; toast("이 기기에 저장하지 못했습니다. 저장 공간을 확인하고 다시 눌러 주세요. 링크는 그대로 남아 있습니다."); return; } }
-    if(srv) SYNC.handoff.del(code);
-    const cb=document.getElementById("sheetClose"); if(cb) cb.click(); const nd=Math.min(365,(+P.day||1)+(P.to==="p"?0:7)); try{ const [w,d]=dayWD(nd); setTimeout(()=>leaderOpen(w,d,{exact:true,mode:P.to==="p"?"rec":"run"}),80); }catch(e){}  }; }
+/* 소그룹 인도 화면은 2026-12-21 목사님 지시로 없앰(목장모임은 주보 속지로 함). 예전 기록(mem.ldr · mem.ldrIn)은 지우지 않고 그대로 둠 */
 /* 성경 지구(11-21 목사님: 구글어스식 지도, 출시 전 완성). 지구 지도 본체는 earth.js(필요할 때만 불러옴).
    여기서는 지금 자료를 그대로 읽어 넘겨줌: 큰 여정 BM_TOURS(장면마다 성구는 BIBLE에서 그대로), 주인공 묶음 BM_WHO, 오늘 나오는 곳(bmDayPl·PLACE). 원본 자료와 지금 지도는 그대로 둠 */
 const EARTH_KEY="AAPTaUqt1XIMnMStRcL1mBHpKMw..2Gs-y_vTrVxMvf8M0LJMc3dxaWsiCTd6XfbfpC2mm_-jZv-5Rn3oC12tUMZPV-h24hdYepP18btpoV5NQsVgcHdnoDKweEk-4axC17FusPahec591QOe8jgZDbu8lqOyvvEDuo1okCssWfTVNlzj-iQq9xmdFpyJkWVwxJ4geRi2fMyf6S1I-noYUvh45Fsl1c_koh1pqw1CJjz6tzbD-3o3OsOVSr6y-55sbAaEWxEzBiOCjT-6AT1_6DsUMdSL";
@@ -8213,7 +8163,7 @@ function renderGuideV2(){ const rj=false, sd=parseD(mem.start);
   const row=(pg,t,v)=>`<button class="mrow" data-mgo="${pg}"><span>${t}</span><em>${v||""}</em><i aria-hidden="true">›</i></button>`;
   const pg=(id,t,body)=>`<section class="mpage" data-pg="${id}" hidden><button class="mback" data-mback="1">‹ 메뉴</button><h3 class="mpt">${t}</h3>${body}</section>`;
   const top=`<div class="mtop">
-    <p class="mgh">통독</p><div class="mgrp">${row("tr","성경 번역",esc(TR_INFO[TR].name))}<button class="mrow" id="leaderGo"><span>소그룹 인도</span><em>${(()=>{ try{ const [w,d]=dayWD(ldrSun(dayNo(view.w,view.d))); return esc(fmt(dateOf(w,d),{month:"long",day:"numeric"})+" 모임"); }catch(e){ return ""; } })()}</em><i aria-hidden="true">›</i></button>${SUN().length?`<button class="mrow" data-sun=""><span>주일 공과</span><em>${(()=>{ const N=sunNext(); return N?esc(sunDl(N.date)+" · "+N.no):""; })()}</em><i aria-hidden="true">›</i></button>`:""}${Y27?"":row("start","시작일",esc(fmt(sd,{month:"long",day:"numeric"})))}${row("view","읽기 설정",RD_OPT().para?"문단 나누기":"")}</div>
+    <p class="mgh">통독</p><div class="mgrp">${row("tr","성경 번역",esc(TR_INFO[TR].name))}${SUN().length?`<button class="mrow" data-sun=""><span>주일 공과</span><em>${(()=>{ const N=sunNext(); return N?esc(sunDl(N.date)+" · "+N.no):""; })()}</em><i aria-hidden="true">›</i></button>`:""}${Y27?"":row("start","시작일",esc(fmt(sd,{month:"long",day:"numeric"})))}${row("view","읽기 설정",RD_OPT().para?"문단 나누기":"")}</div>
     <p class="mgh">화면</p><div class="mgrp"><div class="mrow mseg"><span>화면 밝기</span><div class="seg" role="radiogroup">${[["auto","기기"],["light","주간"],["dark","야간"]].map(([k,n])=>`<button role="radio" aria-checked="${THEME()===k}" data-theme-set="${k}">${n}</button>`).join("")}</div></div>${innerWidth>=700?`<div class="mrow mseg mstack"><span>보기 방식<small style="display:block;font-size:11.5px;color:var(--muted);font-weight:400">가이드북이 있는 날, 본문 화면에 보일 내용</small></span><div class="seg" role="radiogroup">${[["both","함께"],["text","본문만"],["guide","가이드북만"]].map(([k,n])=>`<button role="radio" aria-checked="${tbkPref()===k}" data-view-set="${k}">${n}</button>`).join("")}</div></div>`:""}</div>
     <p class="mgh">도움말</p><div class="mgrp">${row("about","CBSR 안내","")}<button class="mrow" id="tourAgain"><span>둘러보기</span><i aria-hidden="true">›</i></button>${row("howto","쓰는 방법","")}${row("install","홈 화면에 추가","")}</div>
     <p class="mgh">바로 가기</p><div class="mbans">
@@ -8294,7 +8244,6 @@ function openMenu(){
   document.getElementById("drawerBg").onclick=e=>{if(e.target.id==="drawerBg")closeMenu();};
   const ag=document.getElementById("adminGo"); if(ag) ag.onclick=()=>{ closeMenu(); view.tab="admin"; render(); window.scrollTo({top:0}); };
   const ta=document.getElementById("tourAgain"); if(ta) ta.onclick=()=>{ closeMenu(); tour2Start(); };
-  const lg=document.getElementById("leaderGo"); if(lg) lg.onclick=()=>{ closeMenu(); leaderOpen(view.w,view.d); };
   r.querySelectorAll("[data-rdopt]").forEach(x=>x.onchange=()=>{ setReadOpt(x.dataset.rdopt,x.checked); render(); });
   r.querySelectorAll("[data-simple]").forEach(b=>b.onclick=()=>{ try{ localStorage.setItem("cbsr-simple",b.dataset.simple); }catch(e){} r.querySelectorAll("[data-simple]").forEach(x=>x.setAttribute("aria-checked",x===b)); view.moreOpen=false; render(); });
   bindVoices(r);
@@ -9281,7 +9230,6 @@ function tbkSync(){
   const split=!!D&&tbkWide()&&pref==="both"&&!TBK.open&&tbkFits(), full=!!D&&!split&&(TBK.open||(tbkWide()&&pref==="guide"));
   document.body.classList.toggle("tbksplit",split); document.body.classList.toggle("tbkfull",full); document.body.style.setProperty("--tbkr",tbkRatio());
   if(!D||(!split&&!full)){ if(pane) pane.hidden=true;
-    if(D&&!tbkWide()){ /* 11-20 목사님: 휴대폰은 (가이드북) 위에 (인도자) — 그 주 주일 소그룹 인도자 화면 */ const lb=document.createElement("button"); lb.className="tbkopen tbkldr"; lb.textContent="인도자"; lb.setAttribute("aria-label","소그룹 인도자"); lb.onclick=()=>{ const [w,d]=dayWD(D.n); leaderOpen(w,d); }; document.body.appendChild(lb); }
     if(D){ /* 11-12 GPT 검수 R06: 휴대폰에서도 가이드북(쓴 글·손글씨)을 열 수 있게 */ const b=document.createElement("button"); b.className="tbkopen"; b.textContent="가이드북"; if(tbkWide()&&pref==="both") b.title="화면이 좁아 한 칸씩 봅니다"; b.onclick=()=>{ /* 11-13 목사님: 본문만으로 둔 뒤 [가이드북]을 누르면, 자리가 되면 본문과 함께 */ if(tbkWide()&&tbkFits()){ tbkSetPref("both"); TBK.open=false; } else TBK.open=true; tbkSync(); }; document.body.appendChild(b); }
     /* 11-20 GPT 2차: 가이드북 원고가 아직 없는 날(지금 1–93일 뒤)과 받지 못한 경우를 '원고 없는 날'과 구분해 알림 */
     if(!D&&GBON&&view.tab==="read"&&!view.pre){ const n=dayNo(view.w,view.d), Q=TBK.data&&TBK.data.qt, mx=Q?Math.max(0,...Object.keys(Q).map(Number).filter(x=>x>0)):0; /* f0(책머리) 같은 숫자 아닌 열쇠는 뺌 */
@@ -9347,7 +9295,7 @@ function tbkDraw(D0){ TBK.editing=null; TBK_PG.length=0; TBK_PG.push(...(tbkShow
   const D=TBK.useOld&&TBK.oldQt&&TBK.oldFor===D0.key?{...D0,qt:TBK.oldQt}:D0;
   const sc0=pane.querySelector(".tbksc"); if(sc0&&TBK.drawn){ TBK.sy[TBK.drawn]=sc0.scrollTop; tbkSySave(); } const keepY=TBK.sy[lay]||0;
   const pv=typeof NOWOFF!=="undefined"&&NOWOFF&&new Date()<new Date("2027-01-01T00:00:00");
-  pane.innerHTML=`<div class="tbkhd">${!document.body.classList.contains("tbksplit")?`<button class="tbkx" id="tbkClose">‹ 본문</button>${tbkWide()&&tbkPref()==="both"?`<span class="tbknote" title="보기 방식은 함께지만 이 화면 폭에서는 두 칸이 모두 읽기 좋은 크기가 되지 않습니다">지금은 한 칸씩</span>`:""}`:`<button class="tbkx" id="tbkView">보기: 함께 ▾</button>`}${sp||TBK_PG.length===1?`<span class="tbkspt">${TBK_PG.length===1?"묵상 · ":""}${esc(D.p.label)}${TBK.zoom>1.02?` · ${Math.round(TBK.zoom*100)}%`:""}</span>`:`<div class="tbkseg"><button data-tbkp="a" class="on">읽기 안내</button><button data-tbkp="m">묵상·해설</button></div>`}${tbkWide()?`<button class="tbkx tbkmore" id="tbkVMore" aria-label="보기 설정" aria-expanded="false">보기 ▾</button>`:""}<div class="tbkopts">${tbkWide()&&!document.body.classList.contains("tbksplit")&&tbkFits()?`<button class="tbkx" data-vset="both">본문과 함께 보기</button>`:""}${tbkWide()?`<button class="tbkx tbkldrb" id="tbkLdr" title="이 주 주일 소그룹 인도 화면">소그룹 인도 ›</button>`:""}<button class="tbkx" id="tbkShowA">${TBK_PG.length>1?"읽기 안내 숨기기":"읽기 안내 보기"}</button>${TBK_PG.length>1?`<button class="tbkx tbkone" id="tbkOne">${sp?"한 쪽씩 보기":"두 쪽 나란히 보기"}</button>`:""}${pv?`<a class="tbkyr" href="?now=0" title="미리 보기 끄기">${ED} 미리 보기 · 끄기</a>`:""}</div></div>
+  pane.innerHTML=`<div class="tbkhd">${!document.body.classList.contains("tbksplit")?`<button class="tbkx" id="tbkClose">‹ 본문</button>${tbkWide()&&tbkPref()==="both"?`<span class="tbknote" title="보기 방식은 함께지만 이 화면 폭에서는 두 칸이 모두 읽기 좋은 크기가 되지 않습니다">지금은 한 칸씩</span>`:""}`:`<button class="tbkx" id="tbkView">보기: 함께 ▾</button>`}${sp||TBK_PG.length===1?`<span class="tbkspt">${TBK_PG.length===1?"묵상 · ":""}${esc(D.p.label)}${TBK.zoom>1.02?` · ${Math.round(TBK.zoom*100)}%`:""}</span>`:`<div class="tbkseg"><button data-tbkp="a" class="on">읽기 안내</button><button data-tbkp="m">묵상·해설</button></div>`}${tbkWide()?`<button class="tbkx tbkmore" id="tbkVMore" aria-label="보기 설정" aria-expanded="false">보기 ▾</button>`:""}<div class="tbkopts">${tbkWide()&&!document.body.classList.contains("tbksplit")&&tbkFits()?`<button class="tbkx" data-vset="both">본문과 함께 보기</button>`:""}<button class="tbkx" id="tbkShowA">${TBK_PG.length>1?"읽기 안내 숨기기":"읽기 안내 보기"}</button>${TBK_PG.length>1?`<button class="tbkx tbkone" id="tbkOne">${sp?"한 쪽씩 보기":"두 쪽 나란히 보기"}</button>`:""}${pv?`<a class="tbkyr" href="?now=0" title="미리 보기 끄기">${ED} 미리 보기 · 끄기</a>`:""}</div></div>
   <div class="tbksc"><div class="tbkpages${sp?" spread":""}">${TBK_PG.map(g=>`<div class="tbkwrap" data-pg="${g}"><div class="tbkpage${TBK.book?" book":""}">${TBK.book?`<iframe class="tbkbook" src="${Y27?"guide.html":"trial26.html"}?embed=1&amp;no=${D.n}&amp;side=${g==="a"?"L":"R"}&amp;ao=${(()=>{ const q=mem.qt[D.key]||{}; return q.ao||q.done?1:0; })()}" title="가이드북 ${g==="a"?"왼쪽":"오른쪽"} 쪽" scrolling="no" tabindex="-1"></iframe>`:g==="a"?tbkPageA(D):tbkPageM(D)}</div><canvas class="tbkink" data-pg="${g}"></canvas></div>`).join("")}</div></div>
   <div class="tbktools"><button data-tt="pen" title="펜으로 쓰기" aria-label="펜"><svg viewBox="0 0 24 24">${TBK_IC.pen}</svg><span class="tl">펜</span></button><span class="tbkcols">${TBK_COL.map((c,i)=>`<button class="sw" data-tc="${c}" style="--c:${c}" title="${["검정","파랑","빨강"][i]}" aria-label="${["검정","파랑","빨강"][i]}"><i></i></button>`).join("")}</span><i class="sep"></i><button data-tt="hl" title="형광펜"><svg viewBox="0 0 24 24">${TBK_IC.hl}</svg><span class="tl">형광펜</span></button><button data-tt="er" title="지우개"><svg viewBox="0 0 24 24">${TBK_IC.er}</svg><span class="tl">지우개</span></button><button data-tt="tx" class="tbktxb" title="자판으로 글자 쓰기" aria-label="글자로 쓰기"><b class="tbkga">가</b><span class="tl">글자</span></button><button data-tt="box" title="쪽 아무 데나 글상자 넣기" aria-label="글상자"><svg viewBox="0 0 24 24">${TBK_IC.box}</svg><span class="tl">글상자</span></button><i class="sep"></i><button id="tbkUn" title="되돌리기"><svg viewBox="0 0 24 24">${TBK_IC.un}</svg><span class="tl">되돌리기</span></button><button id="tbkRe" title="다시"><svg viewBox="0 0 24 24">${TBK_IC.re}</svg><span class="tl">다시</span></button><button id="tbkFg" title="손가락으로 쓰기" class="${TBK.finger?"on":""}"><svg viewBox="0 0 24 24">${TBK_IC.fg}</svg><span class="tl">손가락</span></button><button id="tbkMore" title="사진·백업"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg><span class="tl">더보기</span></button><span class="tbkst" id="tbkSt"></span></div>`;
   TBK.drawn=lay;
@@ -9364,7 +9312,6 @@ function tbkDraw(D0){ TBK.editing=null; TBK_PG.length=0; TBK_PG.push(...(tbkShow
     document.querySelectorAll("#sheetRoot [data-vs]").forEach(b=>b.onclick=()=>{ tbkSetPref(b.dataset.vs); TBK.open=b.dataset.vs==="guide"; document.getElementById("sheetClose").click(); tbkSync(); }); };
   const cl=pane.querySelector("#tbkClose"); if(cl) cl.onclick=()=>{ TBK.open=false; if(tbkPref()==="guide") tbkSetPref("both"); tbkSync(); };
   const mo=pane.querySelector("#tbkVMore"); if(mo) mo.onclick=e=>{ e.stopPropagation(); const hd=pane.querySelector(".tbkhd"), op=hd.classList.toggle("open"); mo.setAttribute("aria-expanded",op); if(op) setTimeout(()=>document.addEventListener("click",function f(ev){ if(!hd.contains(ev.target)){ hd.classList.remove("open"); mo.setAttribute("aria-expanded","false"); } document.removeEventListener("click",f); }),0); };
-  const lg=pane.querySelector("#tbkLdr"); if(lg) lg.onclick=()=>{ pane.querySelector(".tbkhd")?.classList.remove("open"); const [w,d]=dayWD(D0.n); leaderOpen(w,d); };
   const sa=pane.querySelector("#tbkShowA"); if(sa) sa.onclick=()=>{ const q=mem.qt[D0.key]||{}; if(TBK_PG.length>1){ if(q.inkA){ toast("이 날은 읽기 안내에 쓴 필기가 있어 함께 보입니다"); return; } TBK.showA=false; } else TBK.showA=true; TBK.ikey=""; tbkDraw(D0); tbkInkLoad(D0); };
   pane.querySelectorAll("[data-vset]").forEach(b=>b.onclick=()=>{ tbkSetPref(b.dataset.vset); TBK.open=false; tbkSync(); });
   const bk=pane.querySelector("#tbkBook"); if(bk) bk.onclick=()=>{ TBK.book=!TBK.book; TBK.zoom=1; TBK.ikey=""; if(TBK.tool==="tx") TBK.tool="pen"; try{ localStorage.setItem("cbsr-tbkbook",TBK.book?"1":"0"); }catch(e){} tbkDraw(D0); tbkInkLoad(D0); };
@@ -9552,7 +9499,6 @@ function tbkBookHit(fr,e){ try{ const r=fr.getBoundingClientRect(), doc=fr.conte
     if(el&&el.closest&&doc.documentElement.classList.contains("aoblur")&&el.closest(".after")) return mk(()=>{ const D=TBK.cur0; if(!D) return; const q=qtOf(D.key); q.ao=1; touchQ(q,"ao"); save(); doc.documentElement.classList.remove("aoblur"); });
     if(el&&el.closest&&(el.closest(".mplay")||el.closest(".map[data-play]"))) return mk(()=>tbkPlay(fr));
     { const hy=el&&el.closest&&el.closest(".hy27"); if(hy) return mk(()=>hymnSheet(hy.dataset.no,hy.dataset.t,hy.dataset.why)); } /* 11-21 목사님: 가이드북 새찬송가 단추 */
-    if(el&&el.closest&&el.closest(".qr27")) return mk(()=>{ const D=TBK.cur0; if(!D) return; const [w,d]=dayWD(D.n); leaderOpen(w,d,{exact:dateOf(w,d).getDay()===0}); }); /* 11-20 목사님: 가이드북 주일 QR을 누르면 앱 안에서 인도자 화면 */
     if(!vs) return fr;
     const D=TBK.cur0; if(!D) return fr; tbkRefs("",D.p); const ab=TBK_ABRE.m;
     const P=/^(?:(\d?[가-힣]{1,3})\s?)?(\d{1,3}):(\d{1,3})(?:[상하ab])?(?:[–-](?:(\d{1,3}):)?(\d{1,3}))?/;
@@ -9802,11 +9748,7 @@ const sunNext=()=>{ const t=ymdOf(today0()); return SUN().find(x=>x.date>=t)||nu
 const sunDt=s=>{ const [y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d); };
 const sunDl=s=>{ const d=sunDt(s); return `${d.getMonth()+1}월 ${d.getDate()}일`; };
 /* 11-22 목사님(인도자 진입이 어렵다): 소그룹을 한 번이라도 인도해 본 사람에게는 토요일(내일 모임 준비)·주일(오늘 모임)에 오늘 탭 카드 */
-function tdLdr(w,d,dt){ const g=dt.getDay(); if(g!==0&&g!==6) return ""; let used=false; try{ used=localStorage.getItem("cbsr-ldr-used")==="1"; }catch(e){} if(!used&&!(mem.ldr&&Object.keys(mem.ldr).length)) return "";
-  let n=0, lab=""; try{ n=ldrSun(dayNo(w,d)); const [w2,d2]=dayWD(n); lab=(dayPlan(w2,d2)||{}).label||""; }catch(e){ return ""; }
-  return `<button class="tdtrip tdsun tdldr" data-ldrgo="${n}"><i class="sunic" aria-hidden="true">인도</i><span><small>소그룹 인도 · ${g===0?"오늘 모임":"내일 모임 준비"}</small><b>${esc(lab)}</b></span><em>${g===0?"모임 진행":"준비하기"} ›</em></button>`; }
-document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-ldrgo]"); if(!b) return; const n=+b.dataset.ldrgo; try{ const [w,d]=dayWD(n); leaderOpen(w,d,{exact:true}); }catch(x){} });
-document.addEventListener("click",e=>{ if(e.target.closest&&e.target.closest(".bnav .tab")&&window.__ldrClose) window.__ldrClose(); },true);
+function tdLdr(){ return ""; }   /* 12-21: 소그룹 인도 단추 없앰 */
 /* 12-15 목사님: 메인과 메뉴에서 주보 단추를 뺌 — CBSR은 주보 저장 서버로만 씀(jubo.html·jubo_edit.html은 주소로 직접 열 때만) */
 function tdSun(dt){ if(dt.getDay()!==0) return ""; const L=sunFor(dt); if(!L) return "";
   return `<button class="tdtrip tdsun" data-sun="${L.date}"><i class="sunic" aria-hidden="true">공과</i><span><small>주일 공과 · ${esc(L.no)}</small><b>${esc(L.title)}</b></span><em>${esc(L.ref)} ›</em></button>`; }
@@ -10056,10 +9998,10 @@ window.addEventListener("message",e=>{ try{ if(e.origin!==location.origin||!e.da
   const go=()=>whenBible(()=>{ view.allowFut=true; if(r){ render(); SV.i=Math.min(i||0,Math.max(0,(storySlides(view.w,view.d)||[]).length-1)); storyShow(); } else { render(); storyOpen(i||0); } }); go(); }catch(x){ console.warn("story preview",x); } });
 { const sd=+(new URLSearchParams(location.search).get("day")||0); if(sd>=1&&sd<=(365)&&true){ view.w=Math.floor((sd-1)/7)+1; view.d=(sd-1)%7; view.tab="today"; const ci=+(new URLSearchParams(location.search).get("card")||0); setTimeout(()=>whenBible(()=>{ render(); storyOpen(Math.max(0,ci)); }),300); } }
 /* 11-20: 넘겨받은 소그룹 기록 링크(?ldrin=) */
-{ const lc=new URLSearchParams(location.search).get("ldrin"); if(lc) setTimeout(()=>whenBible(()=>ldrReceive(lc)),500); }
+{ const lc=new URLSearchParams(location.search).get("ldrin"); if(lc){ try{ const u=new URL(location.href); u.searchParams.delete("ldrin"); history.replaceState(history.state,"",u.pathname+(u.search||"")+u.hash); }catch(e){} setTimeout(()=>{ try{ toast("소그룹 기록을 주고받는 기능은 없어졌습니다."); }catch(e){} },800); } }
 /* 11-20: 가이드북 주일 지면의 QR(?ldr=날 번호) → 그날 소그룹 인도자용 한 장을 바로 엶 */
 /* 11-21: 체험판 가이드북 주일 QR(?ldr26=날) — 2026판 인도자 화면. 2027년에 열면 그냥 앱으로 */
-{ const l6=+(new URLSearchParams(location.search).get("ldr26")||0); if(l6>=1&&l6<=365&&!Y27){ try{ const [w,d]=dayWD(l6); view.w=w; view.d=d; }catch(e){} view.tab="today"; setTimeout(()=>whenBible(()=>{ render(); leaderOpen(view.w,view.d,{exact:true}); }),300); } }
+{ const l6=+(new URLSearchParams(location.search).get("ldr26")||0); if(l6>=1&&l6<=365&&!Y27){ try{ const [w,d]=dayWD(l6); view.w=w; view.d=d; }catch(e){} view.tab="today"; setTimeout(()=>whenBible(()=>{ render(); }),300); } }
 /* 11-27 세라핌 청년 기도회 스토리(STORY_SERA["sera-1201"] …): 365일 스토리 화면(카드·그림·인용 상자·생각거리)을 그대로 쓰되
    날 번호에 묶인 것(통독표 날·지도·묵상 탭·'오늘 다시 안 보기')은 쓰지 않음. 닫으면 그 회 묵상지(season.html)로 */
 var SERA_CUR=null;
@@ -10153,7 +10095,7 @@ function seraQtClose(pop){ if(pop!==true) ovDone(seraQtClose); const r=document.
 /* 시험 입구(11-21): ?earth=1 이면 성경 지구를 바로 엶. 앱의 지도 단추 연결은 다음 단계 */
 if(new URLSearchParams(location.search).get("earth")) setTimeout(()=>earthOpen(),600);
 if(new URLSearchParams(location.search).get("shelf")) setTimeout(()=>shelfOpen(),600);
-{ const ln=+(new URLSearchParams(location.search).get("ldr")||0); if(ln>=1&&ln<=365){ view.w=Math.floor((ln-1)/7)+1; view.d=(ln-1)%7; view.tab="today"; setTimeout(()=>whenBible(()=>{ render(); leaderOpen(view.w,view.d,{exact:true}); }),300); } }
+{ const ln=+(new URLSearchParams(location.search).get("ldr")||0); if(ln>=1&&ln<=365){ view.w=Math.floor((ln-1)/7)+1; view.d=(ln-1)%7; view.tab="today"; setTimeout(()=>whenBible(()=>{ render(); }),300); } }
 /* 11-23 목사님: 아래(왼쪽) 탭에서 '묵상'을 누르면 먼저 그날 스토리를 띄우고, 끝까지 보거나 ✕로 닫으면 묵상 본문이 나옴.
    마지막 카드에서 '오늘 다시 안 보기'를 고른 날은 바로 묵상으로 */
 /* 11-23 목사님: 마지막 스토리 카드의 '오늘 다시 안 보기'를 고른 날만 묵상 탭에서 스토리를 건너뜀 */

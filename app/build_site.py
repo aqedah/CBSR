@@ -303,7 +303,7 @@ def _ldrd(Q,y27=False):
         if isinstance(v.get('hymn'),dict) and v['hymn'].get('no'): d['h']=v['hymn']  # 11-21 인도자 화면 찬송 = 가이드북 그날 찬송  # 11-21 인도자 '이번 주 읽은 곳'은 가이드북 소제목 먼저
         out[int(n)]=d
     return out
-data+='const LDRD27='+J(_ldrd(_GQ,True))+';\nconst LDRD26='+J(_ldrd(_TQ))+';\n'
+# 12-21 목사님: 앱의 소그룹 인도 화면을 없애 인도자 자료(LDRD27·LDRD26)는 앱에 싣지 않음
 # 11-12: 원고 성구 약칭이 빠진 곳이 있으면 알림(다른 저장으로 덮였을 때)
 try:
     import subprocess as _sp

@@ -150,8 +150,6 @@
       async del(day){ const w=await this.who(); if(!w) throw new Error("no-login"); await init(); /* 연결이 없으면 지우기 약속이 끝나지 않으므로 12초에 실패로 봄 */ await Promise.race([fs.doc(`together/${day}/p/${w}`).delete(),new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),12000))]); },
       async list(day){ await init(); const q=await fs.collection(`together/${day}/p`).limit(300).get(); return q.docs.map(d=>({who:d.id,...d.data()})); }
     },
-    /* 그 주일 청년부 주보(열람용, 누구나 읽음) — 소그룹 인도 화면이 질문 둘을 보여 줄 때 씀(2026-12-21) */
-    async jubo(date){ await init(); const s=await Promise.race([fs.doc(`jubo/${date}`).get(),new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),12000))]); return s.exists?s.data():null; },
     /* 소그룹 기록 넘겨주기(2026-11-20): 내용은 서버에 두고 링크에는 추측할 수 없는 번호만. 14일이 지나거나 받은 사람이 담으면 사라짐 */
     handoff:{
       async put(obj){ await init(); const b=crypto.getRandomValues(new Uint8Array(18)); const code=btoa(String.fromCharCode(...b)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
