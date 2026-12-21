@@ -257,6 +257,12 @@ body.vw .wk .pg{margin:14px auto;background:#fff;box-shadow:0 1px 6px rgba(0,0,0
 .a5w .p4 .ln{border-bottom:.22mm dotted #888;height:7.2mm}
 .a5w .ln.lbl{position:relative}.ln.lbl span{position:absolute;left:0;bottom:.6mm;font-size:7pt;color:#999}
 .a5w .p4 .pr4{margin-top:8mm}
+.a5w .pr2{margin-top:2.4mm;flex:none}
+.a5w .med.two .lab4{margin:1.8mm 0 .4mm}
+.a5w .med.two .ln{height:6mm}
+.a5w .pr2 .pc2{display:grid;grid-template-columns:1fr 1fr;gap:0 5mm}
+.a5w .pr2 h4{font-size:7.6pt;margin:.6mm 0 0;color:var(--c)}
+.a5w .pr2 .pln{height:5.6mm;line-height:5.6mm;font-size:8.4pt;padding:0 1mm;overflow:hidden;white-space:nowrap}
 .a5w .stc{float:right;width:50mm;margin:0 0 1mm 3mm;border:.3mm solid #ccc;border-radius:1mm;padding:1.6mm 2.2mm;font-size:8.2pt;line-height:1.45;background:#fff}
 .a5w .stc .sth{font-size:7.6pt;color:#777;margin-bottom:.8mm;font-weight:700}
 .a5w .stc .sr{display:flex;gap:1.2mm;margin:.4mm 0;line-height:1.35}.stc .sr b{font-weight:700;color:#333}.stc .sr i{font-style:normal;font-weight:700;color:var(--c);width:3mm;flex:none}
@@ -362,10 +368,14 @@ function sheet(w,edit,pray){ return `<div class="sheet wk" id="w${esc(w.key)}" s
 /* ── 3단계 틀(12-15 목사님 "만화와 묵상 위치를 변경합시다. 12/15부터 부록 세라핌 가이드북 모두 변경하세요")
    1쪽 ① 오늘의 흐름(본문 구조 상자, 장면 단추 없음) · 말뜻 · ② 성경 읽기(표시할 곳만, 눈여겨볼 것은 원고에만) · 마음에 남은 말씀
    2쪽 만화(sera_cut.js, 15칸) / 3쪽 ③ 나의 묵상 1–4 / 4쪽 해설 · 성경 전체로 · 함께 드리는 기도(번호 없음)
-   어느 회가 새 틀인지: w.frame==='3' 또는 2026-12-15–12-31 회(세라핌 부록). w.frame==='5'이면 예전 틀. */
+   어느 회가 새 틀인지: w.frame==='3' 또는 2026-12-15 이후 회(세라핌·절기). w.frame==='5'이면 예전 틀.
+   12-21 목사님 "가이드북처럼 세라핌, 절기도 두 페이지에 넣어둡시다. 4페이지 너무 많은거 같아요. 압축하세요."
+   → 두 쪽(펼침면): 왼쪽 ① 흐름 · 말뜻 · ② 성경 읽기 · 마음에 남은 말씀 / 오른쪽 ③ 나의 묵상 1–4 + 함께 드리는 기도(작게).
+     만화(2쪽), 해설·성경 전체로(4쪽)는 원고(season.json, sera_cut.js)에 남기고 지면에서만 뺌. 예전 네 쪽은 주소에 ?pages=4 */
 // 만화 줄 이름: 숫자면 본문 구조(struct)의 그 줄 '글자 · 범위 소제목', null이면 앞 줄에 이어짐(이름 없음)
 const crl=(w,r)=>{ if(r==null||r==='') return ''; if(typeof r!=='number') return String(r); const l=String(w.struct||'').split('\n').map(x=>x.split('|').map(y=>y.trim())).filter(x=>x.length>=3)[r]; return l?`${l[0]} · ${l[1].replace(/^\S+\s+/,'')} ${l[2]}`:'' };
-const F3=w=>w.frame==='3'||(w.frame!=='5'&&String(w.ymd||'')>='2026-12-15'&&String(w.ymd||'')<='2026-12-31');
+const F3=w=>w.frame==='3'||(w.frame!=='5'&&String(w.ymd||'')>='2026-12-15');
+const P4=/[?&]pages=4\b/.test(location.search);   // 예전 네 쪽(만화·해설)으로 보기
 function four3(w,pray,edit){ const D=dateOf(w), st=`--c:${w.color};--l:${w.light};--hl:#F3E6A0;--main:${w.color}`, LN=n=>'<div class="ln"></div>'.repeat(n);
   const hd=`<div class="hd sans"><div class="dt"><b><i>${D.m}/</i>${D.d}</b><small>${D.wd}요일</small></div><div class="tt"><div class="lb">${esc(w.label)}${w.season?' · '+esc(w.season):''}</div><b>${esc(w.title)}</b><span>${esc(w.sub)}</span></div></div><div class="st sans">성경 읽기 약 <b>${Math.max(1,Math.round((+w.vv||0)/7.5))}분</b></div>`;
   const sr=structOf(w), mb=mapBlock(w);
@@ -388,7 +398,14 @@ function four3(w,pray,edit){ const D=dateOf(w), st=`--c:${w.color};--l:${w.light
   const p4=`<div class="sh sans shw" style="margin-top:0">해설<small>다 쓴 뒤에 읽고, 내 묵상과 비교해 봅니다</small></div><div class="note">${inl(w.note)}</div>`
     +(wh.length?`<div class="sh sans shw">성경 전체로<small>${esc(w.whole_title||'')}</small></div>`+wh.map(x=>`<div class="wh"><span class="chip">${esc(x.lab)}</span><span><b>${esc(x.ref)}</b>${inl(x.text)}</span></div>`).join(''):'')
     +`<div class="pr4"><div class="sh sans shw">함께 드리는 기도</div><h4 class="sans">청년부 기도제목</h4>`+Array.from({length:5},(_,i)=>`<div class="pln sans"${ce} data-k="y${i}">${esc(yv[i]||'')}</div>`).join('')+'<h4 class="sans">교회 기도제목</h4>'+Array.from({length:3},(_,i)=>`<div class="pln sans"${ce} data-k="c${i}">${esc(cv[i]||'')}</div>`).join('')+'</div>';
-  return {P:[p1,p2,p3,p4],st,run:`${w.season||w.label||''} · ${w.title||''}`,cl:[' b1','',' med',''],f3:1}; }
+  const run=`${w.season||w.label||''} · ${w.title||''}`;
+  if(P4) return {P:[p1,p2,p3,p4],st,run,cl:[' b1','',' med',''],f3:1};
+  const LT=n=>'<div class="ln"></div>'.repeat(n), q3=`<div class="sh sans" style="margin-top:0"><span class="n">3</span>나의 묵상</div>${lab4(1,'본문 관찰')}<div class="oq">${String(w.obs_ref||'').trim()?`<span class="ref sans">${esc(w.obs_ref)}</span>`:''}${inl(w.obs||'')}</div>${obsSteps(w,LT,1)}`
+    +lab4(2,'하나님의 성품')+`<div class="oq">${gref?`<span class="ref sans">${esc(gref)}</span>`:''}${inl(gst)} <b>${inl(w.god_q||'')}</b></div><div class="ans">${LT(2)}</div>`
+    +lab4(3,'적용')+`<div class="oq">${inl(w.ap_lead||'')}${String(w.ap_fu||'').trim()?` <b>→ ${inl(w.ap_fu)}</b>`:''}</div><div class="ans">${LT(2)}</div>`
+    +lab4(4,'나의 기도','오늘 마음에 남은 말씀과 내 응답을 하나님께')+'<div class="ans last">'+LT(1)+'</div>';
+  const pr2=`<div class="pr2"><div class="lab4 sans">함께 드리는 기도</div><div class="pc2"><div><h4 class="sans">청년부</h4>`+Array.from({length:4},(_,i)=>`<div class="pln sans"${ce} data-k="y${i}">${esc(yv[i]||'')}</div>`).join('')+'</div><div><h4 class="sans">교회</h4>'+Array.from({length:3},(_,i)=>`<div class="pln sans"${ce} data-k="c${i}">${esc(cv[i]||'')}</div>`).join('')+'</div></div></div>';
+  return {P:[p1,q3+pr2],st,run,cl:[' b1',' med two'],f3:2}; }
 /* 3쪽(나의 묵상): 남는 자리는 나의 기도 줄로 채움 */
 function fillMed(p){ const bx=p&&p.querySelector('.bx5'), last=bx&&bx.querySelector('.ans.last'); if(!last) return; let n=0;
   while(bx.scrollHeight<=bx.clientHeight+1&&n<12){ last.insertAdjacentHTML('beforeend','<div class="ln"></div>'); n++; }
@@ -431,9 +448,9 @@ function a5flow(out,weeks,start,prayFn){ let pn=start; const bad=[];
 const structOf=w=>L(w.struct).map(x=>{const p=x.split('|').map(t=>t.trim());return [p[0]||'',p[1]||'',p[2]||'']});
 const lab4=(n,t,sm)=>`<div class="lab4 sans">${n?`<b>${n}</b>`:''}${t}${sm?`<small>${sm}</small>`:''}</div>`;
 /* 본문 관찰 '찾기 → 잇기'(11-25 견본): 찾기 물음이 있으면 찾기 한 줄, 잇기 물음 아래 (문장 앞머리 줄)+두 줄 */
-const obsSteps=(w,LN)=>{ if(!String(w.obs_find||'').trim()) return `<div class="ans">${LN(4)}</div>`;
+const obsSteps=(w,LN,short)=>{ if(!String(w.obs_find||'').trim()) return `<div class="ans">${LN(4)}</div>`;
   const st=String(w.obs_start||'').trim(), first=st?`<div class="ln fl sans"><span>${inl(st)}</span><i></i></div>`:LN(1);
-  return `<div class="oq stp"><b class="sn sans">찾기</b><b>${inl(w.obs_find)}</b></div><div class="ans">${LN(1)}</div><div class="oq stp"><svg class="lar" viewBox="0 0 12 9" aria-hidden="true"><path d="M2 0V4.5Q2 7 4.5 7H10.5M8.3 4.8L10.6 7L8.3 9.2" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg><b class="sn sans">잇기</b><b>${inl(w.obs_link||'')}</b></div><div class="ans">${first}${LN(2)}</div>`; };
+  return `<div class="oq stp"><b class="sn sans">찾기</b><b>${inl(w.obs_find)}</b></div><div class="ans">${LN(1)}</div><div class="oq stp"><svg class="lar" viewBox="0 0 12 9" aria-hidden="true"><path d="M2 0V4.5Q2 7 4.5 7H10.5M8.3 4.8L10.6 7L8.3 9.2" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg><b class="sn sans">잇기</b><b>${inl(w.obs_link||'')}</b></div><div class="ans">${first}${LN(short?1:2)}</div>`; };
 function four(w,pray,edit){ if(F3(w)) return four3(w,pray,edit); const J=a5parts(w,pray), st=`--c:${w.color};--l:${w.light};--hl:#F3E6A0`, LN=n=>'<div class="ln"></div>'.repeat(n);
   const i3=J.A.findIndex(x=>x.includes('눈여겨볼 것')); let p1=J.A.slice(0,i3).filter(x=>!/class="wd/.test(x)&&!/class="map/.test(x));
   const i1=p1.findIndex(x=>x.includes('오늘의 흐름')), mb=mapBlock(w), sr=structOf(w);
@@ -458,12 +475,12 @@ function four(w,pray,edit){ if(F3(w)) return four3(w,pray,edit); const J=a5parts
   return {P:[p1.join(''),p2,p3,p4],st,run:J.run}; }
 const sec5=(h,i,num,st,run,right,cl)=>`<section class="p5 p4${right?' r':''}" style="${st}"><div class="bx5${cl?cl[i]:i<2?' b1':''}">${h}</div><span class="pn sans">${num}</span><span class="rn sans">${esc(run)}</span></section>`;
 /* out 안에 한 회를 그림. mode 'x2' = A4 가로 두 쪽씩(1–4쪽), 'one' = A5 낱쪽(start부터 매김) */
-function drawFour(out,w,pray,mode,start,edit){ const F=four(w,pray,edit), bad=[];
-  if(mode==='x2'){ for(let i=0;i<4;i+=2){ const sh=document.createElement('div'); sh.className='x2'; sh.innerHTML=sec5(F.P[i],i,i+1,F.st,F.run,0,F.cl)+sec5(F.P[i+1],i+1,i+2,F.st,F.run,1,F.cl); out.appendChild(sh); } }
+function drawFour(out,w,pray,mode,start,edit){ const F=four(w,pray,edit), bad=[], N=F.P.length;
+  if(mode==='x2'){ for(let i=0;i<N;i+=2){ const sh=document.createElement('div'); sh.className='x2'; sh.innerHTML=sec5(F.P[i],i,i+1,F.st,F.run,0,F.cl)+sec5(F.P[i+1],i+1,i+2,F.st,F.run,1,F.cl); out.appendChild(sh); } }
   else { const d=document.createElement('div'); d.className='one'; d.innerHTML=F.P.map((h,i)=>sec5(h,i,start+i,F.st,F.run,(start+i)%2,F.cl)).join(''); out.appendChild(d); }
-  const ps=[...out.querySelectorAll('.p5')].slice(-4); if(F.f3) fillMed(ps[2]); const f=fit4(ps[0],ps[3]); if(!F.f3) fit4(ps[1],null);
+  const ps=[...out.querySelectorAll('.p5')].slice(-N); if(F.f3===2) fillMed(ps[1]); else if(F.f3) fillMed(ps[2]); const f=fit4(ps[0],N>3?ps[3]:null); if(!F.f3) fit4(ps[1],null);
   ps.forEach((p,i)=>{ const b=p.firstElementChild; if(b.scrollHeight>b.clientHeight+1) bad.push(String(mode==='x2'?i+1:start+i)); });
-  bad.fit=f; return bad; }
+  bad.fit=f; bad.n=N; return bad; }
 /* A5 4쪽 맞춤 (11-24 목사님)
    1쪽: 남는 자리를 쪽 아래에 몰지 않고 나눔(칸 머리 앞 → 항목 사이).
    4쪽: 해설과 성경 전체로가 넘치면 위아래 행간을 줄이고(1.28까지, 장평은 줄이지 않음), 그래도 넘치면 성경 전체로를 뒤에서부터 덜어 기도 칸을 지킴. */
@@ -645,18 +662,18 @@ function drawPrev(){ const p=$('prev'), w=curW(), s=curSet();
   if(!w){ p.innerHTML='<div class="empty">왼쪽에서 회를 고르거나 ＋ 새 회를 누르세요.</div>'; return; }
   if(FMT.fmt==='a5'){ const st=FMT.start; p.innerHTML=`<div class="a5w a5prev">${st%2?'<div class="gap"></div>':''}</div>`; const box=p.firstElementChild;
     const bad=drawFour(box,w,prayOf(s.id,w.key),'one',st); box.querySelectorAll('.one').forEach(o=>{ while(o.firstChild) box.insertBefore(o.firstChild,o); o.remove(); }); box.style.zoom=Math.min(1,(p.clientWidth-30)/(2*559));
-    const wn=$('warn'); if(wn){ wn.className=bad.length?'bad':'ok'; wn.textContent=bad.length?`넘치는 쪽: ${bad.join(', ')}쪽 — 글을 줄이세요.`:`A5 ${st}–${st+3}쪽에 맞습니다.`+fitMsg(bad)+(st%2?' 첫 쪽이 홀수라 1·2쪽이 마주 보지 않습니다.':''); }
+    const wn=$('warn'); if(wn){ wn.className=bad.length?'bad':'ok'; wn.textContent=bad.length?`넘치는 쪽: ${bad.join(', ')}쪽 — 글을 줄이세요.`:`A5 ${st}–${st+bad.n-1}쪽에 맞습니다.`+fitMsg(bad)+(st%2?' 첫 쪽이 홀수라 1·2쪽이 마주 보지 않습니다.':''); }
     return; }
   p.innerHTML='<div class="a5w x2prev"></div>'; const box=p.firstElementChild; const bad=drawFour(box,w,prayOf(s.id,w.key),'x2',1);
   box.style.zoom=Math.min(1,(p.clientWidth-30)/1123);
-  const wn=$('warn'); if(wn){ wn.className=bad.length?'bad':'ok'; wn.textContent=bad.length?`넘치는 쪽: ${bad.join(', ')}쪽 — 글을 줄이세요.`:'A5 4쪽(A4 가로 양면 한 장)에 맞습니다. 글자 크기는 가이드북 본문과 같습니다.'+fitMsg(bad); }
+  const wn=$('warn'); if(wn){ wn.className=bad.length?'bad':'ok'; wn.textContent=bad.length?`넘치는 쪽: ${bad.join(', ')}쪽 — 글을 줄이세요.`:(bad.n===2?'A5 두 쪽(A4 가로 한 면)에 맞습니다.':'A5 4쪽(A4 가로 양면 한 장)에 맞습니다.')+' 글자 크기는 가이드북 본문과 같습니다.'+fitMsg(bad); }
 }
 window.addEventListener('resize',()=>{ if(document.body.className==='ws') drawPrev() });
 function doPrint(){ const s=curSet(); if(!s) return; const all=$('selPrint').value==='all'; const ws=all?s.weeks:[curW()].filter(Boolean);
   $('printroot').innerHTML='<div class="a5w"></div>'; const root=$('printroot').firstElementChild; const bad=[];
-  ws.forEach((w,k)=>{ const b=drawFour(root,w,prayOf(s.id,w.key),FMT.fmt==='a5'?'one':'x2',FMT.start+4*k); if(b.length) bad.push(dateOf(w).m+'/'+dateOf(w).d+' '+b.join(',')+'쪽'); });
-  if(FMT.fmt==='a5'){ $('pgsz').textContent='@page{size:148mm 210mm;margin:0}'; $('status').textContent=`${ws.length}회 · A5 ${ws.length*4}쪽(${FMT.start}쪽부터)${bad.length?' · 넘침 '+bad.join(' / '):''} — 용지 A5, 여백 없음, 배경 그래픽 켜기`; }
-  else { $('pgsz').textContent='@page{size:297mm 210mm;margin:0}'; $('status').textContent=`${ws.length}회 · A4 가로 양면 ${ws.length}장${bad.length?' · 넘침 '+bad.join(' / '):''} — 용지 A4 가로, 여백 없음, 배경 그래픽 켜기, 양면은 짧은 쪽으로 넘기기`; }
+  let pg=FMT.start, sides=0; ws.forEach(w=>{ const b=drawFour(root,w,prayOf(s.id,w.key),FMT.fmt==='a5'?'one':'x2',pg); pg+=b.n; sides+=b.n/2; if(b.length) bad.push(dateOf(w).m+'/'+dateOf(w).d+' '+b.join(',')+'쪽'); });
+  if(FMT.fmt==='a5'){ $('pgsz').textContent='@page{size:148mm 210mm;margin:0}'; $('status').textContent=`${ws.length}회 · A5 ${pg-FMT.start}쪽(${FMT.start}쪽부터)${bad.length?' · 넘침 '+bad.join(' / '):''} — 용지 A5, 여백 없음, 배경 그래픽 켜기`; }
+  else { $('pgsz').textContent='@page{size:297mm 210mm;margin:0}'; $('status').textContent=`${ws.length}회 · A4 가로 ${sides}면${bad.length?' · 넘침 '+bad.join(' / '):''} — 용지 A4 가로, 여백 없음, 배경 그래픽 켜기, 양면은 짧은 쪽으로 넘기기`; }
   addEventListener('afterprint',()=>{$('pgsz').textContent='@page{size:A4;margin:0}'},{once:true});
   (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>setTimeout(()=>print(),200)); }
 /* ── 인용 확인: 큰따옴표 속 말이 개역개정 어딘가에 그대로 있는지 ── */
