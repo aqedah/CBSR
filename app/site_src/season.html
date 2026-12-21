@@ -475,10 +475,20 @@ function four(w,pray,edit){ if(F3(w)) return four3(w,pray,edit); const J=a5parts
   return {P:[p1.join(''),p2,p3,p4],st,run:J.run}; }
 const sec5=(h,i,num,st,run,right,cl)=>`<section class="p5 p4${right?' r':''}" style="${st}"><div class="bx5${cl?cl[i]:i<2?' b1':''}">${h}</div><span class="pn sans">${num}</span><span class="rn sans">${esc(run)}</span></section>`;
 /* out 안에 한 회를 그림. mode 'x2' = A4 가로 두 쪽씩(1–4쪽), 'one' = A5 낱쪽(start부터 매김) */
+/* 12-21 목사님 "한 단어가 내려온 경우 자간 조절해서 위로 올릴 수 있죠?": 끝줄에 낱말 하나(4.5글자 안쪽)만 걸친 칸은
+   자간을 조금씩(최대 -0.05em) 줄여 윗줄로 올림. 안 올라가면 그대로 둠. (guide27/sera/widow.js와 같은 방식) */
+function wLines(el){ const r=document.createRange(); r.selectNodeContents(el); const rs=[...r.getClientRects()].filter(x=>x.width>0.3&&x.height>0.3); if(!rs.length) return {n:0,last:0,fs:0};
+  const z=el.getBoundingClientRect().width/(el.offsetWidth||1)||1, fs=parseFloat(getComputedStyle(el).fontSize)*z, L=[];
+  rs.forEach(x=>{ const c=(x.top+x.bottom)/2; let g=L.find(l=>Math.abs(l.c-c)<fs*0.55); if(!g){ g={c,l:x.left,r:x.right}; L.push(g) } else { g.l=Math.min(g.l,x.left); g.r=Math.max(g.r,x.right) } });
+  L.sort((a,b)=>a.c-b.c); const q=L[L.length-1]; return {n:L.length,last:q.r-q.l,fs} }
+function widow5(ps){ ps.forEach(p=>p.querySelectorAll('.oq, .mk, .blk p, .wd, .note, .wh, .oh').forEach(el=>{
+  const a=wLines(el); if(a.n<2||a.last>a.fs*4.5) return; const cs=getComputedStyle(el), fs=parseFloat(cs.fontSize), base=(parseFloat(cs.letterSpacing)||0)/fs, keep=el.style.letterSpacing;
+  for(const d of [0.01,0.02,0.03,0.04,0.05]){ el.style.letterSpacing=(base-d).toFixed(3)+'em'; if(wLines(el).n<a.n) return; }
+  el.style.letterSpacing=keep; })); }
 function drawFour(out,w,pray,mode,start,edit){ const F=four(w,pray,edit), bad=[], N=F.P.length;
   if(mode==='x2'){ for(let i=0;i<N;i+=2){ const sh=document.createElement('div'); sh.className='x2'; sh.innerHTML=sec5(F.P[i],i,i+1,F.st,F.run,0,F.cl)+sec5(F.P[i+1],i+1,i+2,F.st,F.run,1,F.cl); out.appendChild(sh); } }
   else { const d=document.createElement('div'); d.className='one'; d.innerHTML=F.P.map((h,i)=>sec5(h,i,start+i,F.st,F.run,(start+i)%2,F.cl)).join(''); out.appendChild(d); }
-  const ps=[...out.querySelectorAll('.p5')].slice(-N); if(F.f3===2) fillMed(ps[1]); else if(F.f3) fillMed(ps[2]); const f=fit4(ps[0],N>3?ps[3]:null); if(!F.f3) fit4(ps[1],null);
+  const ps=[...out.querySelectorAll('.p5')].slice(-N); widow5(ps); if(F.f3===2) fillMed(ps[1]); else if(F.f3) fillMed(ps[2]); const f=fit4(ps[0],N>3?ps[3]:null); if(!F.f3) fit4(ps[1],null);
   ps.forEach((p,i)=>{ const b=p.firstElementChild; if(b.scrollHeight>b.clientHeight+1) bad.push(String(mode==='x2'?i+1:start+i)); });
   bad.fit=f; bad.n=N; return bad; }
 /* A5 4쪽 맞춤 (11-24 목사님)
