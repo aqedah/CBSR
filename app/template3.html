@@ -3046,7 +3046,7 @@ const MODE=window.CBSR_MODE||"rj", PI=Object.assign({},PLAN_INFO[MODE]);
 /* 11-20 목사님(2번): 2027년 전에 가이드북 QR(?ldr=날 번호)로 들어오면 2027 통독표의 그 주일 인도자 화면을 엶.
    이때 적은 기록은 이 기기의 '2027 준비 칸'(ldr27:)에 두었다가, 2027년에 앱을 처음 열 때 실제 기록(mem.ldr)으로 옮김. 지금 해 기록은 건드리지 않음 */
 (()=>{ try{ const q=new URLSearchParams(location.search), SS=sessionStorage; if(q.get("now")){ SS.removeItem("cbsr-ldrpre"); return; }
-  const n=+(q.get("ldr")||0); if(n>=1&&n<=365&&new Date()<new Date(2027,0,1)){ const d=new Date(2027,0,n); SS.setItem("cbsr-now",`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`); SS.setItem("cbsr-ldrpre","1"); } }catch(e){} })();
+  SS.removeItem("cbsr-ldrpre"); const n=0; /* 12-21: 소그룹 인도 화면을 없애 ?ldr=의 2027 준비 화면도 끔 */ if(n>=1&&n<=365&&new Date()<new Date(2027,0,1)){ const d=new Date(2027,0,n); SS.setItem("cbsr-now",`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`); SS.setItem("cbsr-ldrpre","1"); } }catch(e){} })();
 const LDRPRE=(()=>{ try{ return sessionStorage.getItem("cbsr-ldrpre")==="1"&&!!sessionStorage.getItem("cbsr-now")&&new Date()<new Date(2027,0,1); }catch(e){ return false; } })();
 const NOWOFF=(()=>{ try{ const u=new URLSearchParams(location.search).get("now"); if(u==="0"){ sessionStorage.removeItem("cbsr-now"); sessionStorage.removeItem("cbsr-ldrpre"); } else if(u&&/^\d{4}-\d{2}-\d{2}$/.test(u)) sessionStorage.setItem("cbsr-now",u); const s=sessionStorage.getItem("cbsr-now"); if(!s) return 0; const [y,m,d]=s.split("-").map(Number), n=new Date(); return new Date(y,m-1,d,n.getHours(),n.getMinutes(),n.getSeconds())-n; }catch(e){ return 0; } })();
 const NOW=()=>new Date(Date.now()+NOWOFF);
@@ -6956,261 +6956,7 @@ function smtText(s){ const P=ELEV&&ELEV.p; if(!P) return ""; const N=String((s.b
     const jw=t=>{ const c=t.charCodeAt(t.length-1); return c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28?"과":"와"; }; return `${a}${jw(a)} ${b}는 땅 높이가 비슷합니다(약 ${nfm(x)}m · ${nfm(y)}m).`; }
   const a=N.find(n=>P[n]!=null); if(!a) return ""; const wh=PD_ANCH.includes(a)?"":pdWhere(a); return `${a}: ${wh&&!/^넓은|^위치를/.test(wh)?wh+", ":""}땅 높이 약 ${nfm(P[a])}m${P[a]<0?"로 바다보다 낮습니다":"입니다"}.`; }
 function smtFill(nf,s){ const el=nf.querySelector(".smterr"); if(!el) return; elevGet().then(()=>{ const t=smtText(s); if(t&&document.body.contains(el)){ el.textContent=t; el.hidden=false; try{ sFit(nf); }catch(e){} } }); }
-/* 소그룹 인도자(2026-11-20 목사님 시안 확정): 모임 전 준비 / 모임 진행(일곱 순서) / 기록.
-   질문·대표 표시·적용·기도는 가이드북 원고(LDRD27·LDRD26)에서 그대로, 인도자용 칸(core·grd·flow·paras·fol·nx…)은 주일 원고의 ldr에서. 없으면 기본 말.
-   기록은 내 계정(mem.ldr)에만 남고, 넘겨주기는 링크(?ldrin=)로 받은 사람 계정에 사본(mem.ldrIn). */
-const LDR_FOL0={1:"그 일과 이어진 말씀은 어느 장면이었어요?",4:"어느 절에서 그렇게 느끼셨어요?",5:"그 사람에게 실제로 어떤 말이나 행동을 하시겠어요?"};
-const LDR_HELP=[["대답이 없을 때","잠시 기다린 뒤 \"본문의 어느 말이 눈에 들어오나요?\" 하고 묻습니다."],["생각이 서로 다를 때","\"어느 구절에서 그렇게 생각했나요?\" 하고 묻고, 그 절을 함께 폅니다."],["한 사람의 이야기가 길어질 때","\"나눠 주셔서 고맙습니다. 다른 분의 생각도 들어 볼까요?\""],["인도자도 답을 모를 때","\"좋은 질문입니다. 함께 본문을 더 보고, 다음 주에 나누겠습니다.\" 질문을 적어 두었다가 담당 교역자에게 묻습니다."],["마음 아픈 이야기를 들을 때","끝까지 듣고, 그 사람을 위해 함께 기도합니다."],["시간이 부족할 때","본문 읽기, 본문 관찰 질문 하나(구절 확인까지), 적용과 다짐, 마무리 기도를 남기고 다른 순서를 줄입니다. 그래야 다짐이 오늘 읽은 말씀에서 이어집니다."]];
-const LDR_Y=()=>Y27?2027:2026;
-function ldrD(n){ try{ const T=Y27?LDRD27:LDRD26; return (T&&T[n])||null; }catch(e){ return null; } }
-const ldrB=s=>esc(String(s||"")).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>");
-function ldrRef(s){ const m=String(s).trim().match(/^(\S+)\s+(\d+):(\d+)(?:[–-](\d+))?$/); if(!m) return null; const b=PLAN.abbr.indexOf(m[1])+1; if(b<1) return null; return {s:String(s).trim(),b,c:+m[2],v:+m[3],e:Math.max(+m[3],+(m[4]||m[3]))}; }
-const ldrVB=s=>String(s).split(/;\s*/).map(x=>{ const r=ldrRef(x); return r?`<button class="lvb" data-lv="${esc(r.s)}">${esc(r.s)}</button>`:esc(x); }).join(" ");
-function ldrVText(s){ const r=ldrRef(s); if(!r) return ""; let o=""; for(let v=r.v;v<=r.e;v++){ const t=vtxt([r.b,r.c,v]); if(t) o+=`${r.e>r.v?`<sup>${v}</sup>`:""}${esc(t)} `; } return o.trim(); }
-function ldrSun(n){ for(let k=0;k<7&&n+k<=365;k++){ const [w,d]=dayWD(n+k); try{ if(phDayOk(w,d)&&dateOf(w,d).getDay()===0) return n+k; }catch(e){} } return n; }
-function ldrParas(p){ const out=[]; for(const x of (p.ch||[])){ const b=x[0], c=x[1], n=((BIBLE&&BIBLE[b-1]&&BIBLE[b-1][c-1])||[]).length; if(!n) continue; const k=n<=16?1:Math.max(1,Math.round(n/14)), sz=Math.ceil(n/k); for(let s=1;s<=n;s+=sz) out.push(`${PLAN.abbr[b-1]} ${c}:${s}–${Math.min(n,s+sz-1)}`); } return out; }
-const ldrMD=(w,d)=>{ try{ return fmt(dateOf(w,d),{month:"long",day:"numeric"}); }catch(e){ return ""; } };
-function ldrRec(n){ return (mem.ldr&&mem.ldr[n])||null; }
-function ldrIns(n){ const Y=LDR_Y(); return (mem.ldrIn||[]).filter(x=>(x.y||Y)===Y&&x.day>=n-7&&x.day<n); }
-function ldrB64(o){ return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); }
-function ldrUn64(s){ s=String(s||"").replace(/-/g,"+").replace(/_/g,"/"); while(s.length%4) s+="="; return JSON.parse(decodeURIComponent(escape(atob(s)))); }
-
-function ldrModel(n){ const [w,d]=dayWD(n), p=dayPlan(w,d)||{label:"",ch:[]}, D=ldrD(n)||{}, L=D.l||{}, Y=Y27;
-  const lab=p.label||"", md=ldrMD(w,d), rt=L.rt||Math.max(10,Math.ceil((tdMins(w,d)||10)*1.4/5)*5);
-  const paras=(L.paras&&L.paras.length)?L.paras:ldrParas(p);
-  const flow=(L.flow&&L.flow.length)?`<ul class="lflow2">${L.flow.map(x=>{ const [a,b]=String(x).split("|"); return b!=null?`<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`:`<li><span></span><span>${esc(x)}</span></li>`; }).join("")}</ul>`:(D.f?`<p class="lflow">${esc(D.f)}</p>`:"");
-  const guide=(L.core&&L.core.length)||(L.grd&&L.grd.length)?`${L.core&&L.core.length?`<ol class="lcore">${L.core.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>`:""}${L.grd&&L.grd.length?`<div class="lgrd"><p><b>말씀의 근거</b> 설명은 짐작으로 덧붙이지 않고, 아래 구절을 함께 펴서 안내합니다.</p>${L.grd.map(g=>`<p>${ldrVB(g[0])} ${esc(g[1]||"")}</p>`).join("")}</div>`:""}`:"";
-  const fol=k=>(L.fol&&L.fol[k])||LDR_FOL0[k]||"", nx=(k,def)=>(L.nx&&L.nx[k])||def;
-  const week=[]; for(let k=n-6;k<n;k++){ if(k<1) continue; const [w2,d2]=dayWD(k), p2=dayPlan(w2,d2); if(!p2) continue; let dl=""; try{ dl=fmt(dateOf(w2,d2),{weekday:"short"}); }catch(e){} week.push([dl,p2.label||"",((ldrD(k)||{}).t)||p2.topic||""]); }
-  /* 11-20 목사님: 본문 읽기 전에는 앞으로 읽을 사건이 아니라 '지난 이야기'를 이어 준다 — 왜 오늘 이야기가 여기서 시작하는지. 원고에 L.prev가 있으면 그것 */
-  const bkn=x=>String(x||"").replace(/\s*\d.*$/,"").trim(), Dp=ldrD(n-1)||{}, prevSay=L.prev||(week.length?`지난 한 주 동안 우리는 ${week[0][1]}부터 ${week[week.length-1][1]}까지 읽었습니다.${Dp.f?` 어제 읽은 이야기는 이렇습니다. ${Dp.f}`:""} ${bkn(week[week.length-1][1])===bkn(lab)?`오늘은 바로 그다음 이야기, ${lab}을 읽습니다.`:`오늘부터 ${bkn(lab)}을 읽습니다. 누가, 누구에게, 어떤 형편에서 쓴 책인지 먼저 짚어 주세요.`}`:`오늘은 ${lab}을 읽습니다.`);
-  const N=x=>Y?x:x.replace(/^가이드북 [①②③④⑤] /,"가이드북 ");
-  let gq="", gquote="";
-  if(D.g&&D.g[1]){ const m=String(D.g[0]||"").match(/^(.*?)\s*\(([^()]*)\)\s*$/); const ref=m&&m[2]?(/^\d/.test(m[2])&&p.ch&&p.ch[0]?`${PLAN.abbr[p.ch[0][0]-1]} ${m[2]}`:m[2]):""; gquote=D.g[0]?`<blockquote>${esc(m?m[1]:D.g[0])}${ref?`<cite>${esc(ref)}</cite>`:""}</blockquote>`:""; gq=ldrB(D.g[1]); }
-  else gq="오늘 본문에서 눈에 들어온 하나님의 모습이 내게는 어떻게 다가옵니까?";
-  /* 11-20 GPT 인도자 UX 평가: 질문 속 오늘 본문 주소(창 50:24–25, (47:30))를 바로 여는 단추로 */
-  const bk=p.ch&&p.ch[0]?PLAN.abbr[p.ch[0][0]-1]:"";
-  const vrow=t=>{ const R=[], seen=new Set(); String(t||"").replace(/(?:([1-3]?[가-힣]{1,2})\s?)?(\d{1,3}):(\d{1,3}(?:[–-]\d{1,3})?)/g,(m0,ab,c,v)=>{ const b=ab&&PLAN.abbr.includes(ab)?ab:bk; if(!b) return m0; const r=`${b} ${c}:${v}`; if(!seen.has(r)&&ldrRef(r)){ seen.add(r); R.push(r); } return m0; }); return R.length?`<div class="lvrow"><small>본문 확인</small>${R.map(ldrVB).join("")}</div>`:""; };
-  const S=[
-   {t:"시작 기도",do:"인도자가 짧게 기도하거나, 미리 부탁한 목원이 기도합니다.",say:"오늘도 함께 말씀을 읽고 서로의 삶을 나누겠습니다. 먼저 기도로 시작하겠습니다.",nx:nx(0,"함께 기도한 뒤, 한 주 동안 살아온 이야기와 읽은 말씀으로 시작합니다.")},
-   {part:"모임의 머리",t:"한 주의 삶과 말씀 나누기",share:1,week,fol:L.fol1||"누군가가 해 준 말이나 연락 하나는 떠오르나요?",
-    /* 11-21: 원고에 공통 장면(L.scene 2–3문장, L.sref 짧은 본문, L.lifeQ 모두에게 같은 질문)이 있으면 그것으로 시작. 없으면 이번 주 읽은 곳으로 */
-    scene:L.scene||"",sref:L.sref||"",hy:D.h&&D.h.no?{no:D.h.no,t:D.h.t||"",line:D.h.line||""}:null, /* 11-21 목사님: 찬송은 가이드북 그날 찬송과 같게 */link:L.link||"",q2:L.lifeQ||L.ask||"이번 주에 읽은 이야기 가운데 기억나는 장면 하나와, 그 장면을 들으며 떠오르는 내 한 주의 일을 들려주세요.",
-    nx:nx(1,`나눠 주셔서 고맙습니다. 이제 오늘 본문 ${lab}을 함께 읽겠습니다.`)},
-   {part:"오늘의 말씀",t:"오늘 본문 함께 읽기",read:1,do:`${lab}, 본문 읽기 약 ${rt}분`,
-    say3:prevSay+" 각자 성경책을 펴 주세요.",
-    rq:L.rq||D.r||"", rqFrom:Y?"가이드북 ② 대표 표시":"가이드북 읽기 도구",
-    nx:"본문을 다 읽었으면, 각자 가이드북에 묵상을 적는 시간을 갖겠습니다."},
-   /* 12-09 목사님: 주일에는 미리 써 오지 않고, 함께 읽은 뒤 모임 안에서 개인 묵상 시간을 줌 */
-   {part:"오늘의 말씀",t:"개인 묵상과 기록",do:"각자 조용히 가이드북 ④ 나의 묵상을 적습니다. 10분쯤 기다리고, 해설(⑤)은 나눈 뒤에 함께 읽습니다.",from:N("가이드북 ④ 나의 묵상"),
-    say:"이제 10분쯤 각자 가이드북에 묵상을 적겠습니다. 마음에 남은 말씀, 본문 관찰, 하나님의 성품, 적용, 기도 순서로 적어 주세요. 적은 만큼 나누면 됩니다.",
-    nx:nx(2,"방금 적은 것을 붙들고 본문 관찰 질문부터 나눠 보겠습니다.")},
-   {part:"오늘의 말씀",t:"본문 관찰 나눔",do:"가이드북의 본문 관찰 질문을 던지고, 목원들의 대답을 충분히 듣습니다.",from:N("가이드북 ④ 본문 관찰"),
-    q:D.q?ldrB(D.q):"오늘 본문에서 가장 눈에 들어온 장면은 어디입니까? 그 장면에서 하나님은 무엇을 하십니까?",vr:vrow(D.q),fol:fol(3),folT:"본문 근거를 확인할 때",
-    more:guide?`<details><summary>인도자 가이드</summary>${guide}</details>`:"",
-    nx:nx(3,"본문에서 본 것을 붙들고, 그 일을 하신 하나님은 어떤 분이신지 나눠 보겠습니다.")},
-   {part:"오늘의 말씀",t:"하나님의 성품 나눔",do:"방금 가이드북에 쓴 문장을 읽어 달라고 하면 나누기가 쉬워집니다. 어느 절에서 그렇게 생각했는지도 함께 듣습니다.",from:N("가이드북 ④ 하나님의 성품"),
-    quote:gquote,q:gq,vr:vrow((D.g&&D.g[1])||""),fol:fol(4),folT:"어느 절인지 물을 때",nx:nx(4,"그 하나님 앞에서 이번 주를 어떻게 살아갈지 나눠 보겠습니다.")},
-   /* 11-20 GPT 인도자 UX: 그날의 적용 질문이 있으면 그것이 중심. 같은 요구를 되풀이하던 일반 문구·보충 질문·보기는 '답을 구체화하려면' 안에 접음 */
-   {part:"오늘의 말씀",t:"적용과 다짐, 그리고 기도제목",must:1,from:D.a?N("가이드북 ④ 적용"):"",q:D.a?ldrB(D.a):"",vr:vrow(D.a),
-    say:D.a?"":"오늘 말씀을 붙들고 이번 주에 무엇을 하겠습니까? 누구에게, 언제, 무엇을 할지 나눠 주세요.",add:"이어서 함께 기도할 제목도 나눠 주세요.",
-    inrec:1,more:`<details class="lmore"><summary>답을 구체화하려면</summary><div class="lfol"><small>답이 막연할 때</small>${esc(fol(5)||"이번 주 어느 때, 어떤 말이나 행동으로 해 볼 수 있을까요?")}</div><p class="lform">누구에게 · 언제 · 무엇을 — 이 셋이 들어가면 구체적인 다짐입니다.</p><div class="lex"><small>보기</small>이번 주 목요일 점심에, 요즘 힘들어하는 직장 동료와 밥을 먹으며 이야기를 들어 주겠습니다.</div><p class="lsm">이번 주 안에 실천할 수 있는 한 가지로 정하도록 돕습니다. 답이 이미 구체적이면 묻지 않고 다음 분의 이야기를 듣습니다.</p></details><p class="lsm">생명이나 안전에 관한 이야기를 들으면 담당 교역자에게 알립니다.</p>`,
-    nx:nx(5,"나눈 다짐과 기도제목을 품고 함께 기도하겠습니다.")},
-   {t:"마무리 기도",pray:1,do:D.p?"나눈 다짐과 기도제목을 품고, 가이드북의 기도로 모임을 마칩니다.":"나눈 다짐과 기도제목을 품고, 인도자가 기도로 모임을 마칩니다.",from:D.p?N("가이드북 ⑤ 기도"):"",q:D.p?esc(D.p):""}
-  ];
-  ["시작 기도","삶과 말씀 나눔","본문 함께 읽기","개인 묵상","본문 관찰","하나님의 성품","적용과 기도제목","마무리 기도"].forEach((x,k)=>{ if(S[k]) S[k].sh=x; });
-  S[1].folT="이야기가 짧을 때";
-  /* 11-20 목사님: '읽을 차례'는 단락 이름(가이드북 장면 띠)과 함께. 인도자 원고에 단락이 있으면 그 단락에 장면 이름을 붙임 */
-  const units=ldrUnits(p,paras,D.s,!!(L.paras&&L.paras.length));
-  return {n,w,d,p,D,L,lab,md,rt,paras,units,flow,guide,S,ctr:D.c||""}; }
-function ldrUnits(p,paras,scenes,custom){ const bk=p.ch&&p.ch[0]?PLAN.abbr[p.ch[0][0]-1]:"";
-  const sc=(scenes||[]).map(x=>{ const m=String(x).match(/^(\S+)\s+(.*)$/)||[0,String(x),""], r=m[1]; let a=null; let q;
-    if((q=r.match(/^(\d+)(?:[–-](\d+))?장$/))) a={c1:+q[1],v1:1,c2:+(q[2]||q[1]),v2:999};
-    else if((q=r.match(/^(\d+):(\d+)[–-](?:(\d+):)?(\d+)$/))) a={c1:+q[1],v1:+q[2],c2:+(q[3]||q[1]),v2:+q[4]};
-    return {r,name:m[2],a}; });
-  const inA=(a,c,v)=>a&&(c>a.c1||(c===a.c1&&v>=a.v1))&&(c<a.c2||(c===a.c2&&v<=a.v2));
-  if(!custom&&sc.length&&sc.every(x=>x.a||!/^\d/.test(x.r))) return sc.map(x=>({ref:/^\d/.test(x.r)?`${bk} ${x.r}`:x.r,name:x.name}));
-  return paras.map(x=>{ const m=String(x).match(/(\d+):(\d+)/); const c=m?+m[1]:0, v=m?+m[2]:0; const f=sc.find(y=>inA(y.a,c,v)); return {ref:x,name:f?f.name:""}; }); }
-
-function leaderOpen(w,d,opt){ document.querySelector(".ldr")?.remove(); opt=opt||{}; try{ localStorage.setItem("cbsr-ldr-used","1"); }catch(e){}
-  let n=opt.exact?dayNo(w,d):ldrSun(dayNo(w,d)), M=null, R=null;
-  let ui={mode:"prep",i:0,done:false,st:false}; try{ const u=JSON.parse(localStorage.getItem("cbsr-ldr-ui")||"null"); if(u&&u.n===n&&u.y===LDR_Y()){ ui=Object.assign(ui,u); if(u.st==null) ui.st=ui.i>0||ui.mode==="run"; } }catch(e){}
-  if(opt.mode) ui.mode=opt.mode;
-  const el=document.createElement("div"); el.className="ldr"; el.setAttribute("role","dialog"); el.setAttribute("aria-label","소그룹 인도자"); document.body.appendChild(el);
-  let shOff=null;
-  const close=pop=>{ if(shOff) shOff(true); if(pop!==true) ovDone(close); el.remove(); window.__ldrClose=null; }; ovOpen(close); window.__ldrClose=close;
-  const keepUI=()=>{ try{ localStorage.setItem("cbsr-ldr-ui",JSON.stringify({n,y:LDR_Y(),mode:ui.mode,i:ui.i,done:ui.done,st:ui.st,rd:ui.rd||null})); }catch(e){} };
-  const seed=()=>{ const P=ldrRec(n-7); return P&&P.mem&&P.mem.length?P.mem.map(m=>({n:m.n,ok:!!m.ok,p:"",r:""})):[{n:"",ok:false,p:"",r:""},{n:"",ok:false,p:"",r:""}]; };
-  const load=()=>{ M=ldrModel(n); const r=ldrRec(n); R=r?JSON.parse(JSON.stringify(r)):{mem:seed(),memo:"",chk:{}}; R.mem=Array.isArray(R.mem)?R.mem:[]; R.chk=R.chk||{}; ui.i=Math.max(0,Math.min(M.S.length-1,+ui.i||0)); };
-  /* 11-20 GPT 감사 P0-2: '기록 동의'를 하지 않은 목원의 이름·다짐·기도제목은 저장하지 않음(화면에서 쓰는 동안만 보이고, 기기·계정에는 빈칸으로) */
-  const store=()=>{ mem.ldr=mem.ldr||{}; R.at=Date.now(); const C=JSON.parse(JSON.stringify(R)); C.mem=(C.mem||[]).map(m=>m.ok?m:{n:"",ok:false,p:"",r:""}); mem.ldr[n]=C; R.sv=save()!==false; return R.sv; };
-  /* 11-21: 저장 표시는 실제 결과대로. 동의 전 칸은 저장되지 않는다고 따로 알림 */
-  const svTxt=()=>{ if(!R.at) return ""; if(R.sv===false) return "저장하지 못함 · 입력 내용은 화면에 남아 있음"; const un=R.mem.some(m=>!m.ok&&(m.n||m.p||m.r)); return ldrSavedTxt(R.at)+(un?" · 기록 동의 전 칸은 저장되지 않음":""); };
-  const $=s=>el.querySelector(s);
-  function openSh(title,html){ let sh=$(".ldrsh"); if(!sh){ sh=document.createElement("div"); sh.className="ldrsh"; el.appendChild(sh); }
-    sh.innerHTML=`<div role="dialog" aria-label="${esc(title)}"><h4><span>${esc(title)}</span><button data-lshx aria-label="닫기">✕</button></h4>${html}</div>`; sh.hidden=false;
-    if(!shOff){ shOff=pop=>{ const s=$(".ldrsh"); if(s) s.hidden=true; const f=shOff; shOff=null; if(pop!==true) ovDone(f); }; ovOpen(shOff); }
-    try{ sh.querySelector("[data-lshx]").focus({preventScroll:true}); }catch(e){} return sh; }
-  const closeSh=()=>{ if(shOff) shOff(); };
-
-  function sceneLine(){ const U=M.units||[]; const N=[...new Set(U.map(x=>x.name).filter(Boolean))]; return N.length?`<p class="lscn"><small>오늘 장면</small>${N.map(x=>`<span>${esc(x)}</span>`).join("")}</p>`:""; }
-  function memRows(){ return R.mem.map((m,k)=>`<div class="lmem${m.ok?"":" off"}"><div class="mh"><input type="text" data-ln="${k}" value="${esc(m.n)}" placeholder="이름" aria-label="이름"><label class="ok"><input type="checkbox" data-lok="${k}" ${m.ok?"checked":""}> 기록 동의</label><button class="mx" data-lrm="${k}" aria-label="이 목원 칸 지우기">✕</button></div>
-     <div class="f"><span>다짐</span><textarea rows="2" data-lp="${k}" placeholder="누구에게, 언제, 무엇을" aria-label="다짐">${esc(m.p)}</textarea></div>
-     <div class="f"><span>기도제목</span><textarea rows="2" data-lr="${k}" placeholder="함께 기도할 제목" aria-label="기도제목">${esc(m.r)}</textarea></div></div>`).join("")+`<button class="laddm" data-lgo="add">+ 목원 더하기</button>`; }
-  function readList(edit){ const U=M.units||[]; if(!U.length) return ""; ui.rd=ui.rd||{as:{},ok:{}}; const as=ui.rd.as||{}, ok=ui.rd.ok||{}; const now=U.findIndex((x,k)=>!ok[k]);
-    return `<ol class="lread">${U.map((x,k)=>edit?`<li><span class="rn">${k+1}</span><span class="rt"><b>${esc(x.ref)}</b>${x.name?`<small>${esc(x.name)}</small>`:""}</span><input type="text" data-las="${k}" value="${esc(as[k]||"")}" placeholder="읽을 사람" aria-label="${k+1}단락 읽을 사람"></li>`
-      :`<li data-lrd="${k}" class="${ok[k]?"done":k===now?"now":""}" role="button" aria-pressed="${!!ok[k]}"><span class="rn">${ok[k]?"✓":k+1}</span><span class="rt"><b>${esc(x.ref)}</b>${x.name?`<small>${esc(x.name)}</small>`:""}</span>${as[k]?`<span class="rw">${esc(as[k])}</span>`:""}</li>`).join("")}</ol>`; }
-  const dayHd=()=>`<div class="lhd"><span class="lk">${esc(M.md)} 소그룹 모임</span><h2>${esc(M.lab)}</h2></div>`;
-  function prep(){ const p=M.p;
-    return `${dayHd()}${M.ctr?`<p class="lh3">오늘의 중심</p><p class="lctr">${esc(M.ctr)}</p>`:""}
-    <p class="lh3">준비할 것</p><ul class="lchk">${[["c1",`${M.lab} 읽기`],["c2",`가이드북 ${M.md} 묵상 써 오기`],["c4","시작 기도를 부탁할 사람 정하기"],["c5","지난주 다짐과 기도제목 다시 보기"]].map(([id,t])=>`<li><input type="checkbox" id="lck_${id}" data-lck="${id}" ${R.chk[id]?"checked":""}><label for="lck_${id}">${esc(t)}</label></li>`).join("")}</ul>
-    ${M.flow?`<details><summary>오늘의 흐름</summary>${M.flow}</details>`:""}
-    ${M.L.mark&&M.L.mark.length?`<details><summary>미리 표시할 구절</summary><div class="lvl">${M.L.mark.map(ldrVB).join("")}</div></details>`:""}
-    ${M.guide?`<details><summary>인도자 가이드</summary>${M.guide}</details>`:""}
-    <p class="lsm">모임은 1시간 안팎이고, 시간은 인도자가 정합니다.</p>
-    ${ui.done?`<button class="lbig" data-lgo="rec">모임 기록 보기</button><button class="llink" data-lgo="run0">처음부터 다시 진행</button>`
-      :ui.st?`<button class="lbig lres" data-lgo="resume"><span>모임 이어가기</span><small>${ui.i+1} / ${M.S.length} · ${esc((M.S[ui.i]||M.S[0]).sh)}</small></button><button class="llink" data-lgo="run0">처음부터 다시 시작</button>`
-      :`<button class="lbig" data-lgo="run0">모임 진행 시작</button>`}`; }
-
-  function lastBox(){ const own=ldrRec(n-7), O=own?(own.mem||[]).filter(m=>m.ok&&(m.p||m.r)):[], I=ldrIns(n);
-    const li=m=>`<li>${esc(m.n||"목원")}<small>${m.p?"다짐: "+esc(m.p):""}${m.p&&m.r?" / ":""}${m.r?"기도제목: "+esc(m.r):""}</small></li>`;
-    if(!O.length&&!I.length&&!(own&&own.memo)) return "";
-    return `${O.length||(own&&own.memo)?`<details open><summary>지난주 기록 <span class="ltag">내 기록</span></summary><ul class="llast">${O.map(li).join("")}${own&&own.memo?`<li>모임 메모<small>${esc(own.memo)}</small></li>`:""}</ul></details>`:""}
-     ${I.map(x=>`<details open><summary>지난주 기록 <span class="ltag">${esc(x.from)}에게 받음 · ${esc(x.date||"")}</span></summary><ul class="llast">${(x.items||[]).map(li).join("")}${x.memo?`<li>모임 메모<small>${esc(x.memo)}</small></li>`:""}${x.note?`<li>전하는 말<small>${esc(x.note)}</small></li>`:""}</ul></details>`).join("")}`; }
-
-  function run(){ const S=M.S; if(ui.done){ const nm=R.mem.filter(m=>m.ok);
-      return `<div class="ldone"><div class="ck" aria-hidden="true">✓</div><h2>오늘 모임을 마쳤습니다</h2><p>다짐 ${nm.filter(m=>m.p).length}개, 기도제목 ${nm.filter(m=>m.r).length}개를 적어 두었습니다.</p><p>필요하면 기록에서 대신 인도할 목원이나 담당 교역자에게 넘겨줄 수 있습니다.</p><div class="lrow2"><button class="pri" data-lgo="rec">기록 보기</button><button data-lgo="run0">진행 다시 보기</button></div></div>`; }
-    const s=S[ui.i];
-    /* 11-20 GPT 인도자 UX: 모든 순서에서 '지금 소리 내어 읽을 문장'은 같은 모양(갈색 상자) — 가이드북 질문이 있으면 그것, 없으면 인도자가 할 말.
-       보충 질문은 쓰는 때를 밝혀 한 단계 약하게 */
-    const main=s.q?`<div class="lsay"><small>${s.t==="마무리 기도"?"함께 드릴 기도":"목원에게 물을 질문"}${s.from?` · ${esc(s.from.replace(/[①②③④⑤]\s?/,"· ").replace("가이드북 · ","가이드북 · "))}`:""}</small>${s.q}</div>${s.say?`<p class="lq">${esc(s.say)}</p>`:""}`:(s.say?`<div class="lsay"><small>인도자가 할 말</small>${esc(s.say)}</div>`:"");
-    const head=`<div class="lstep"><p class="lpart">${esc(s.part||(ui.i===0?"모임의 시작":"모임의 끝"))}</p><button class="lord" data-lgo="order" aria-label="모임 순서 보기">${ui.i+1} / ${S.length} 순서 ▾</button></div><div class="ldots" aria-hidden="true">${S.map((x,k)=>`<i class="${k<=ui.i?"on":""}"></i>`).join("")}</div><h2 class="lstt">${esc(s.t)}${s.must?'<span class="tag">꼭</span>':""}</h2>${s.do?`<p class="ldo">${esc(s.do)}</p>`:""}`;
-    /* 11-20 목사님: 나눔의 기준을 '이번 주 읽은 말씀'으로 — 먼저 한 주 이야기를 함께 떠올려 읽은 사람과 못 읽은 사람의 차이를 줄이고, 인도자가 먼저 본보기로 나눈 뒤 돌아가며 */
-    const wkl=(s.week||[]).length?`<ul class="lweek">${s.week.map(x=>`<li><span>${esc(x[0])}</span><span><b>${esc(x[1])}</b>${x[2]?` ${esc(x[2])}`:""}</span></li>`).join("")}</ul>`:"";
-    /* 11-21 목사님: 찬송을 함께 부른 뒤 삶을 나눔 — 원고에 찬송(L.hymnNo)이 있으면 이 순서 */
-    if(s.share&&s.hy) return `${head}<ol class="lsteps">
-      <li><p class="lsh"><span class="no">1</span>찬송을 함께 부릅니다</p><div class="lsay"><small>인도자가 할 말</small>오늘은 찬송가 ${esc(s.hy.no)}장 「${esc(s.hy.t)}」로 시작하겠습니다.</div><p class="lsm"><button class="lvb" data-lhy="${esc(s.hy.no)}|${esc(s.hy.t)}">새찬송가 ${esc(s.hy.no)}장 · ${esc(s.hy.t)}</button> 찬송가를 펴서 함께 부릅니다.</p></li>
-      <li><p class="lsh"><span class="no">2</span>찬송에 이어 삶을 나눕니다</p><div class="lsay"><small>목원에게 물을 질문</small>${s.hy.line?`찬송 가사에 "${esc(s.hy.line)}"라고 합니다. `:""}${esc(s.q2)}</div>${s.hy.line?"":`<p class="lsm">방금 부른 찬송에서 한 소절을 짚어 주고 질문을 이어 가면 좋습니다.</p>`}<div class="lsay"><small>순서를 알리는 말</small>제가 먼저 나누고, 이쪽부터 한 분씩 듣겠습니다. 한 가지씩 떠올려 보세요.</div><p class="lsm">인도자가 먼저 1분 안에 본보기로 나눕니다. 지난주 다짐이나 기도제목이 있는 분에게는 그 사람의 차례 끝에 "지난주에 이야기한 그 일은 그 뒤에 어떻게 되었나요?" 하고 이어 묻습니다.</p>${lastBox()}</li>
-      ${s.link?`<li><p class="lsh"><span class="no">3</span>말씀으로 잇습니다</p><div class="lsay"><small>인도자가 할 말</small>${esc(s.link)}</div>${wkl?`<details><summary>이번 주 읽은 곳</summary>${wkl}</details>`:""}</li>`:""}
-    </ol>${s.fol?`<div class="lfol"><small>${esc(s.folT||"답이 짧을 때")}</small>${esc(s.fol)}</div>`:""}${s.nx?`<div class="lnx"><small>다음 순서로 넘어가는 말</small>${esc(s.nx)}</div>`:""}`;
-    if(s.share) return `${head}<ol class="lsteps">
-      ${s.scene?`<li><p class="lsh"><span class="no">1</span>지난주 장면 하나를 함께 봅니다</p><div class="lsay"><small>인도자가 할 말</small>${esc(s.scene)}</div>${s.sref?`<p class="lsm">함께 펴 볼 말씀 ${ldrVB(s.sref)}</p><p class="lvt">${ldrVText(s.sref.split(/;\s*/)[0])}</p>`:""}${wkl?`<details><summary>이번 주 읽은 곳</summary>${wkl}</details>`:""}</li>`
-      :`<li><p class="lsh"><span class="no">1</span>이번 주 이야기를 함께 떠올립니다</p><div class="lsay"><small>인도자가 할 말</small>이번 주에 우리가 읽은 이야기를 먼저 함께 떠올려 보겠습니다.</div>${wkl}<p class="lsm">주일 인도자 원고에 '함께 볼 장면'이 들어오면, 이 자리에 지난주 장면 하나와 짧은 본문이 나옵니다.</p></li>`}
-      <li><p class="lsh"><span class="no">2</span>인도자가 먼저 나눕니다<small>1분</small></p><p class="lsm">마음에 남은 장면 하나와, 그 말씀이 내 한 주에 이어진 일을 짧게 나눕니다. 인도자의 본보기가 오늘 나눔의 기준이 됩니다.</p></li>
-      <li><p class="lsh"><span class="no">3</span>돌아가며 나눕니다</p><div class="lsay"><small>목원에게 물을 질문</small>${esc(s.q2)}</div><div class="lsay"><small>순서를 알리는 말</small>제가 먼저 나누고, 이쪽부터 한 분씩 듣겠습니다. 한 가지씩 떠올려 보세요.</div><p class="lsm">지난주 다짐이나 기도제목이 있는 분에게는 그 사람의 차례 끝에 "지난주에 이야기한 그 일은 그 뒤에 어떻게 되었나요?" 하고 이어 묻습니다.</p>${lastBox()}</li>
-    </ol>${s.fol?`<div class="lfol"><small>${esc(s.folT||"답이 짧을 때")}</small>${esc(s.fol)}</div>`:""}${s.nx?`<div class="lnx"><small>다음 순서로 넘어가는 말</small>${esc(s.nx)}</div>`:""}`;
-    if(s.read) return `${head}<ol class="lsteps">
-      <li><p class="lsh"><span class="no">1</span>지난 이야기를 이어 줍니다</p><div class="lsay"><small>인도자가 할 말</small>${esc(s.say3)}</div><p class="lsm">왜 오늘 이야기가 여기서 시작하는지 잡아 주면, 지난 본문을 읽지 못한 분도 따라 읽을 수 있습니다.</p></li>
-      <li><p class="lsh"><span class="no">2</span>함께 읽습니다<small>약 ${M.rt}분</small></p>${sceneLine()}<p class="lsm">돌아가며 읽을지, 교독할지, 함께 소리 내어 읽을지는 인도자가 정합니다.</p></li>
-      ${s.rq?`<li><p class="lsh"><span class="no">3</span>다 읽은 뒤, 성경을 펴 둔 채로 묻습니다</p><div class="lsay"><small>목원에게 물을 질문 · ${esc(s.rqFrom)}</small>${esc(s.rq)}</div></li>`:""}
-    </ol>${s.nx?`<div class="lnx"><small>다음 순서로 넘어가는 말</small>${esc(s.nx)}</div>`:""}`;
-    const prl=s.pray?R.mem.filter(m=>m.r&&m.r.trim()):[];
-    return `${head}${s.last?lastBox():""}${s.pre||""}${prl.length?`<details open><summary>오늘 나눈 기도제목 ${prl.length}</summary><ul class="llast">${prl.map(m=>`<li>${m.n?esc(m.n):`<span style="color:var(--muted)">이름 미입력</span>`}<small>${esc(m.r)}</small></li>`).join("")}</ul></details>`:""}
-    ${s.quote||""}${main}${s.add?`<p class="ladd">${esc(s.add)}</p>`:""}${s.vr||""}
-    ${s.fol&&!s.add?`<div class="lfol"><small>${esc(s.folT||"답이 짧을 때")}</small>${esc(s.fol)}</div>`:""}
-    ${s.more||""}${s.inrec?`<div class="linrec"><p class="lh3">나누는 대로 바로 적습니다</p><p class="lsm" style="margin:0 0 8px">기록 동의를 받은 사람의 다짐과 기도제목만 저장됩니다. 마무리 기도 때 이 목록을 보며 기도합니다.</p><p class="lsaved" aria-live="polite">${svTxt()}</p>${memRows()}</div>`:""}${s.nx?`<div class="lnx"><small>다음 순서로 넘어가는 말</small>${esc(s.nx)}</div>`:""}`; }
-
-  function rec(){ const I=ldrIns(n), lin=!LDRPRE&&window.SYNC&&SYNC.loggedIn&&SYNC.loggedIn(), live=ui.st&&!ui.done, cur=M.S[ui.i]||M.S[0], all=(mem.ldrIn||[]).filter(x=>(x.y||LDR_Y())===LDR_Y()).slice().reverse();
-    return `${dayHd()}${live?`<p class="lctx">${esc(cur.sh||cur.t)} 나눔 중 기록 · ${ui.i+1}/${M.S.length}</p>`:""}${I.length?`<div class="linbox"><b>받은 기록 ${I.length}</b> · ${I.map(x=>`${esc(x.from)}이(가) ${esc(x.date||"")} 모임 기록을 넘겨주었습니다`).join(", ")}. 진행 화면 "한 주의 삶과 말씀 나누기"에 보입니다.</div>`:""}
-    <p class="lh3">${esc(M.md)} 다짐과 기도제목</p>
-    <p class="lsm" style="margin:0 0 8px">기록 동의를 받은 사람만 적습니다. ${LDRPRE?"지금 적는 것은 이 기기의 2027 준비 칸에 남았다가, 1월 1일부터 앱 기록으로 이어집니다.":lin?"이 기록은 내 계정에만 남습니다.":"이 기록은 이 기기에만 남습니다. 메뉴에서 로그인하면 내 계정에 남아 다른 기기에서도 볼 수 있습니다."}</p>
-    <p class="lsaved" aria-live="polite">${svTxt()}</p>
-    ${memRows()}
-    <p class="lh3">모임 메모</p>
-    <div class="lmem"><input type="text" data-lmemo value="${esc(R.memo||"")}" placeholder="다음 인도자나 교역자가 알면 좋을 일" aria-label="모임 메모"></div>
-    ${live?`<button class="lbig" data-lgo="resume">‘${esc(cur.sh||cur.t)}’ 순서로 돌아가기 · ${ui.i+1}/${M.S.length}</button><div class="lrow2"><button data-lgo="share">기록 넘겨주기</button></div>`:`<div class="lrow2"><button class="pri" data-lgo="share">기록 넘겨주기</button></div>`}
-    ${all.length?`<details open><summary>받은 기록 모두 (${all.length})</summary><ul class="linl">${all.map(x=>`<li><div><b>${esc(x.from)}</b>${x.grp?` · ${esc(x.grp)}`:""} · ${esc(x.date||"")} 모임${x.to==="p"?" · 교역자에게":""}<small>${(x.items||[]).map(m=>esc(m.n||"목원")+(m.p?" 다짐 "+esc(m.p):"")+(m.r?" 기도제목 "+esc(m.r):"")).join(" / ")}${x.memo?" / 메모 "+esc(x.memo):""}${x.note?" / "+esc(x.note):""}</small></div><button data-ldel="${esc(x.from+"|"+x.at)}" aria-label="받은 기록 지우기">✕</button></li>`).join("")}</ul></details>`:""}`; }
-
-  function shareSheet(){ const ok=R.mem.map((m,k)=>[m,k]).filter(([m])=>m.ok&&(m.p||m.r));
-    const sh=openSh("기록 넘겨주기",`<p class="lsm" style="margin:0 0 6px">보낼 내용을 고른 뒤 카카오톡이나 문자에서 받는 사람을 고르세요. 받은 사람은 링크에서 내용을 확인하고 자기 기록에 담습니다. 메시지에는 모임 정보와 전하는 말이 표시되고, 목원의 다짐과 기도제목은 링크 안에만 있습니다. 받은 사람이 담으면 링크는 닫히고, 14일이 지나면 열리지 않습니다.</p>
-    <label class="lsm" for="lgrp" style="display:block;margin:6px 0 4px">모임 이름</label><input type="text" id="lgrp" value="${esc(mem.ldrGrp||"")}" placeholder="예: 3목장, 청년 2조" maxlength="20" style="width:100%;margin-bottom:8px">
-    <div class="lseg"><label><span><input type="radio" name="lto" value="b" checked> <b>대신 인도할 목원</b></span><span class="lsm" style="margin:0">다음 주일 진행 화면에 보입니다</span></label><label><span><input type="radio" name="lto" value="p"> <b>담당 교역자</b></span><span class="lsm" style="margin:0">돌봄에 필요한 것만 고릅니다</span></label></div>
-    <p class="lh3" style="margin-top:4px">보낼 것</p>
-    <ul class="lpick">${ok.length?ok.map(([m,k])=>`<li><input type="checkbox" id="lsp${k}" data-ls="${k}" checked><label for="lsp${k}">${esc(m.n||"목원")}<small>${m.p?"다짐: "+esc(m.p):""}${m.p&&m.r?" / ":""}${m.r?"기도제목: "+esc(m.r):""}</small></label></li>`).join(""):`<li><span class="lsm" style="margin:0">기록 동의를 받은 사람의 다짐이나 기도제목을 먼저 적어 주세요.</span></li>`}
-     <li><input type="checkbox" id="lspm" ${R.memo?"checked":""}><label for="lspm">모임 메모<small>${esc(R.memo)||"(비어 있음)"}</small></label></li></ul>
-    <label class="lsm" for="lnote" style="display:block;margin:0 0 4px">한 줄 전하는 말</label><textarea id="lnote" rows="2">다음 주일 인도 부탁드립니다. 지난주 기록을 보내 드려요.</textarea>
-    <div class="lrow2"><button class="pri" data-lgo="send">넘겨주기</button></div><div id="lsent"></div>`);
-    sh.querySelectorAll('input[name=lto]').forEach(r=>r.onchange=()=>{ const t=sh.querySelector("#lnote"); if(r.checked&&r.value==="p"&&/인도 부탁/.test(t.value)) t.value="함께 기도해 주세요. 돌봄이 필요한 분이 있습니다."; if(r.checked&&r.value==="b"&&/함께 기도해/.test(t.value)) t.value="다음 주일 인도 부탁드립니다. 지난주 기록을 보내 드려요."; }); }
-  async function send(){ const sh=$(".ldrsh"); if(!sh) return; const to=(sh.querySelector('input[name=lto]:checked')||{}).value||"b";
-    const items=[...sh.querySelectorAll("[data-ls]:checked")].map(x=>R.mem[+x.dataset.ls]).filter(Boolean).map(m=>({n:m.n||"목원",p:m.p||"",r:m.r||""}));
-    const memo=sh.querySelector("#lspm").checked?(R.memo||""):"", note=sh.querySelector("#lnote").value.trim();
-    if(!items.length&&!memo){ sh.querySelector("#lsent").innerHTML=`<p class="lsm">보낼 것을 하나 이상 골라 주세요.</p>`; return; }
-    const from=(window.SYNC&&SYNC.name&&SYNC.name())||"인도자", grp=(sh.querySelector("#lgrp").value||"").trim().slice(0,20); if(grp!==(mem.ldrGrp||"")){ mem.ldrGrp=grp; save(); }
-    const P={v:1,y:LDR_Y(),day:n,date:M.md,lab:M.lab,from,grp,to,items,memo,note,at:Date.now()};
-    /* 11-20 목사님 "넘겨주기 링크에 보안": 내용(이름·다짐·기도제목)은 서버에 두고, 링크에는 추측할 수 없는 번호만. 메시지 글에도 내용을 쓰지 않음. 14일이 지나거나 받은 사람이 담으면 사라짐 */
-    const st=sh.querySelector("#lsent"); st.innerHTML=`<p class="lsm">보낼 링크를 만드는 중…</p>`;
-    let code=""; try{ code=await SYNC.handoff.put(P); }catch(e){ st.innerHTML=`<p class="lsm">링크를 만들지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.</p>`; return; }
-    const url=location.origin+location.pathname+"?ldrin="+code+(LDRPRE?"&ldr="+Math.min(365,n+7):""); /* 11-21: 2027 준비 기록은 받는 쪽도 2027 준비 화면으로 */
-    const txt=`[소그룹 기록] ${grp?grp+" · ":""}${M.md} ${M.lab}\n보낸 사람: ${from} · ${items.length?items.length+"명의 기록":""}${memo?(items.length?" · ":"")+"모임 메모":""}${note?`\n\n${note}`:""}\n\n이야기통독 앱에서 받기(14일 안에): ${url}`;
-    let how="";
-    try{ if(navigator.share){ await navigator.share({title:"소그룹 기록",text:txt}); how="공유 창으로 보냈습니다. 받은 분이 링크를 열어 담으면 전달이 끝납니다"; } else throw 0; }
-    catch(e){ if(e&&e.name==="AbortError") return; try{ await navigator.clipboard.writeText(txt); how="복사했습니다. 메시지에 붙여 넣어 보내 주세요"; }catch(x){ how=""; } }
-    sh.querySelector("#lsent").innerHTML=`<div class="lrecv"><p class="rh">${how?esc(how):"아래 글을 길게 눌러 복사해 보내 주세요"} · ${to==="b"?"대신 인도할 목원":"담당 교역자"}</p><ul>${items.map(m=>`<li>${esc(m.n)}: ${m.p?"다짐 "+esc(m.p):""}${m.p&&m.r?", ":""}${m.r?"기도제목 "+esc(m.r):""}</li>`).join("")}${memo?`<li>모임 메모: ${esc(memo)}</li>`:""}</ul>${note?`<p>${esc(note)}</p>`:""}<p>${to==="b"?"받은 사람이 링크를 열면, 그 사람의 다음 주일 진행 화면에 이 기록이 보입니다.":"교역자가 링크를 열면 교역자 계정의 받은 기록에 남습니다."}</p>${how?"":`<textarea rows="5" readonly style="margin-top:8px">${esc(txt)}</textarea>`}</div>`; }
-
-  /* 11-22 목사님(태블릿 UI): 넓은 화면의 모임 진행 = 왼쪽 지금 질문·말씀 · 오른쪽 모임 순서와 '막힐 때'(아래 창이 질문을 덮지 않게). 좁으면 CSS로 숨고 지금처럼 아래 창 */
-  function side(){ const s=M.S[ui.i]||{}, pre=ui.mode==="prep", fin=ui.mode==="run"&&ui.done, cu=k=>!pre&&!fin&&k===ui.i;
-    return `<aside class="ldrside" aria-label="모임 순서와 도움"><p class="lh3">모임 순서${pre?` <small class="lsm">누르면 그 순서부터 진행</small>`:""}</p><ol class="lordl">${M.S.map((x,k)=>`<li><button data-ljump="${k}"${cu(k)?' aria-current="step"':""}><span>${fin?"✓":k+1}</span>${esc(x.sh||x.t)}${cu(k)?"<small>지금</small>":""}</button></li>`).join("")}</ol>
-      <details class="lsidehelp"${s.fol&&!pre?" open":""}><summary>막힐 때</summary><dl>${s.fol?`<dt>이 순서에서 한 번 더 물을 때</dt><dd>${esc(s.fol)}</dd>`:""}${LDR_HELP.map(x=>`<dt>${esc(x[0])}</dt><dd>${esc(x[1])}</dd>`).join("")}</dl></details>
-      <button class="lsiderec" data-lgo="rec">기록 열기</button></aside>`; }
-  function draw(keep){ const sy=keep?(($(".ldrbody")||{}).scrollTop||0):0; load(); const S=M.S, [w2,d2]=dayWD(n); let wd=""; try{ wd=fmt(dateOf(w2,d2),{weekday:"long"}); }catch(e){}
-    const pv=n-7>=1&&phDayOk(...dayWD(n-7)), nxk=n+7<=365&&phDayOk(...dayWD(n+7));
-    /* 11-22 목사님("급하게 추가된 느낌, 통일성이 없다"): 앱의 다른 화면과 같은 부품으로 — 제목줄(‹ 소그룹 인도)은 스토리 모음·주일 공과와 같은 꼴, 칸 바꾸기는 내 노트와 같은 둥근 칸, 날짜 머리는 묵상 카드와 같은 꼴 */
-    el.innerHTML=`<div class="ldrtop"><div class="libtop lbar2"><button class="libx" data-lx aria-label="닫기">‹</button><b>소그룹 인도</b><span class="lwk2"><button data-lk="-7" aria-label="지난 주일" ${pv?"":"disabled"}>‹</button><span>${esc(M.md)} ${esc(wd)}</span><button data-lk="7" aria-label="다음 주일" ${nxk?"":"disabled"}>›</button></span></div>
-      <div class="lnseg ldrseg" role="tablist">${[["prep","모임 전 준비"],["run","모임 진행"],["rec","기록"]].map(([k,t])=>`<button role="tab" data-ltab="${k}" aria-selected="${ui.mode===k}">${t}</button>`).join("")}</div></div>
-      <div class="ldrbody">${ui.mode==="run"||ui.mode==="prep"?`<div class="ldrgrid"><div class="ldrin">${ui.mode==="prep"?prep():ui.done?run():(()=>{ /* 11-27 목사님: 다음 순서로 넘어가는 말은 카드 밖으로 따로 */ const rh=run(), m=rh.match(/<div class="lnx">[\s\S]*?<\/div>/); return m?`<div class="lcard">${rh.replace(m[0],"")}</div>${m[0].replace('class="lnx"','class="lnx lnxo"')}`:`<div class="lcard">${rh}</div>`; })()}</div>${side()}</div>`:`<div class="ldrin">${ui.mode==="prep"?prep():ui.mode==="rec"?rec():run()}</div>`}</div>
-      ${ui.mode==="run"&&!ui.done?`<div class="ldrnav"><button data-lgo="prev" ${ui.i===0?"disabled":""} aria-label="앞 순서">‹ 이전</button><button class="help" data-lgo="help">막힐 때</button><button class="nx" data-lgo="next">${ui.i===S.length-1?"모임 마침":`${esc(S[ui.i+1].sh||"다음")} ›`}</button></div>`:""}`;
-    shOff&&(shOff(),0);
-    { const b=$(".ldrbody"); if(b) b.scrollTop=keep?sy:0; } keepUI(); }
-
-  el.addEventListener("click",e=>{ const t=e.target;
-    if(t.closest("[data-lx]")){ close(); return; }
-    if(t.closest("[data-lshx]")||t.classList.contains("ldrsh")){ closeSh(); return; }
-    const lh=t.closest("[data-lhy]"); if(lh){ const [no,tt]=lh.dataset.lhy.split("|"); openSh(`새찬송가 ${no}장`,`<p><b>${esc(tt)}</b></p><p class="lsm">찬송가를 펴서 함께 부릅니다.</p><p><a class="lvb" href="https://www.youtube.com/results?search_query=${encodeURIComponent("새찬송가 "+no+"장 "+tt)}" target="_blank" rel="noopener">찬송 찾아 듣기</a></p>`); return; }
-    const lv=t.closest("[data-lv]"); if(lv){ openSh(lv.dataset.lv,`<p class="lvt">${ldrVText(lv.dataset.lv)||"본문을 불러오지 못했습니다."}</p>`); return; }
-    const lk=t.closest("[data-lk]"); if(lk&&!lk.disabled){ n+=+lk.dataset.lk; ui={mode:ui.mode==="rec"?"rec":"prep",i:0,done:false,st:false}; draw(); return; }
-    const rd=t.closest("[data-lrd]"); if(rd){ ui.rd=ui.rd||{as:{},ok:{}}; ui.rd.ok=ui.rd.ok||{}; const k=rd.dataset.lrd; ui.rd.ok[k]=!ui.rd.ok[k]; draw(true); return; }
-    const oj=t.closest("[data-ljump]"); if(oj){ ui.mode="run"; ui.st=true; ui.done=false; ui.i=+oj.dataset.ljump; draw(); return; }
-    const tb=t.closest("[data-ltab]"); if(tb){ ui.mode=tb.dataset.ltab; if(ui.mode==="run") ui.st=true; draw(); return; }
-    const dl=t.closest("[data-ldel]"); if(dl){ const k=dl.dataset.ldel; mem.ldrIn=(mem.ldrIn||[]).filter(x=>x.from+"|"+x.at!==k); mem.ldrInDel=[...(mem.ldrInDel||[]),k].slice(-200); save(); draw(true); return; }
-    const rm=t.closest("[data-lrm]"); if(rm){ const k=+rm.dataset.lrm, gone=R.mem.splice(k,1)[0]; store(); draw(true);
-      if(gone&&(gone.n||gone.p||gone.r)){ const u=document.createElement("div"); u.className="lundo"; u.innerHTML=`<span>${esc(gone.n||"목원")} 칸을 지웠습니다</span><button>되돌리기</button>`; el.appendChild(u);
-        const tm=setTimeout(()=>u.remove(),7000); u.querySelector("button").onclick=()=>{ clearTimeout(tm); u.remove(); R.mem.splice(Math.min(k,R.mem.length),0,gone); store(); draw(true); }; }
-      return; }
-    const g=t.closest("[data-lgo]"); if(!g) return; const a=g.dataset.lgo;
-    if(a==="run0"){ ui.mode="run"; ui.i=0; ui.done=false; ui.st=true; draw(); }
-    else if(a==="resume"){ ui.mode="run"; ui.st=true; draw(); }
-    else if(a==="order"){ openSh("모임 순서",`<ol class="lordl">${M.S.map((x,k)=>`<li><button data-ljump="${k}"${k===ui.i?' aria-current="step"':""}><span>${k+1}</span>${esc(x.sh||x.t)}${k===ui.i?"<small>지금</small>":""}</button></li>`).join("")}</ol>`); }
-    else if(a==="rec"){ ui.mode="rec"; draw(); }
-    else if(a==="prev"){ if(ui.i>0){ ui.i--; draw(); } }
-    else if(a==="next"){ if(ui.i<M.S.length-1){ ui.i++; } else ui.done=true; draw(); }
-    else if(a==="help"){ const s=ui.mode==="run"&&!ui.done?M.S[ui.i]:null; openSh("막힐 때",`<dl>${s&&s.fol?`<dt>이 순서에서 한 번 더 물을 때</dt><dd>${esc(s.fol)}</dd>`:""}${LDR_HELP.map(x=>`<dt>${esc(x[0])}</dt><dd>${esc(x[1])}</dd>`).join("")}</dl>`); }
-    else if(a==="add"){ R.mem.push({n:"",ok:false,p:"",r:""}); store(); draw(true); const ins=el.querySelectorAll("[data-ln]"); const l=ins[ins.length-1]; if(l) try{ l.focus(); }catch(x){} }
-    else if(a==="share") shareSheet();
-    else if(a==="send") send(); });
-  el.addEventListener("change",e=>{ const t=e.target;
-    if(t.dataset.lck){ R.chk[t.dataset.lck]=t.checked; store(); }
-    if(t.dataset.lok!==undefined){ R.mem[+t.dataset.lok].ok=t.checked; store(); const b=t.closest(".lmem"); if(b) b.classList.toggle("off",!t.checked); const sv=el.querySelector(".lsaved"); if(sv) sv.textContent=svTxt(); } });
-  el.addEventListener("input",e=>{ const t=e.target; let ch=true;
-    if(t.dataset.las!==undefined){ ui.rd=ui.rd||{as:{},ok:{}}; ui.rd.as=ui.rd.as||{}; ui.rd.as[t.dataset.las]=t.value.slice(0,20); keepUI(); return; }
-    if(t.dataset.ln!==undefined) R.mem[+t.dataset.ln].n=t.value; else if(t.dataset.lp!==undefined) R.mem[+t.dataset.lp].p=t.value; else if(t.dataset.lr!==undefined) R.mem[+t.dataset.lr].r=t.value; else if(t.hasAttribute("data-lmemo")) R.memo=t.value; else ch=false;
-    if(t.tagName==="TEXTAREA"&&(t.dataset.lp!==undefined||t.dataset.lr!==undefined)){ t.style.height="auto"; t.style.height=t.scrollHeight+"px"; }
-    if(ch){ store(); const sv=el.querySelector(".lsaved"); if(sv) sv.textContent=svTxt(); } });
-  draw(); }
-function ldrSavedTxt(at){ let t=""; try{ t=new Date(at).toLocaleTimeString("ko-KR",{hour:"numeric",minute:"2-digit"}); }catch(e){} return `이 기기에 저장됨${t?" · "+t:""}`; }
-/* 넘겨받은 기록 링크(?ldrin=) — 받은 사람 계정의 mem.ldrIn에 사본으로 */
-async function ldrReceive(code){ try{ const u=new URL(location.href); u.searchParams.delete("ldrin"); history.replaceState(history.state,"",u.pathname+(u.search||"")+u.hash); }catch(e){}
-  /* 11-20: 링크의 번호로 서버에서 내용을 받아 옴(옛 방식 링크 — 내용이 주소에 든 것 — 도 받기는 함) */
-  let P=null, srv=false, net=false; if(String(code).length<=40){ try{ P=await SYNC.handoff.get(code); srv=true; }catch(e){ P=null; net=true; } } else { try{ P=ldrUn64(code); }catch(e){} }
-  if(net){ sheet("기록을 받지 못했습니다",`<div class="ldrget"><p class="lead">인터넷 연결이 불안정해 기록을 불러오지 못했습니다. 링크는 그대로 남아 있습니다.</p><div class="row"><button class="btn" id="ldrRetry">다시 시도</button></div></div>`); const rb=document.getElementById("ldrRetry"); if(rb) rb.onclick=()=>{ const cb=document.getElementById("sheetClose"); if(cb) cb.click(); ldrReceive(code); }; return; }
-  if(!P||!P.day||!Array.isArray(P.items)){ toast(srv||String(code).length<=40?"이미 받은 기록이거나 14일이 지난 링크입니다. 보낸 분께 다시 보내 달라고 해 주세요.":"기록 링크를 읽지 못했습니다."); return; }
-  /* 11-21: 2027 기록을 2026 화면에서 열면 2027 준비 화면으로 다시 엶(링크는 아직 그대로) */
-  if((P.y||2026)===2027&&!Y27&&new Date()<new Date(2027,0,1)){ location.href=location.pathname+"?ldrin="+encodeURIComponent(code)+"&ldr="+Math.min(365,(+P.day||1)+7); return; }
-  const k=P.from+"|"+P.at, had=(mem.ldrIn||[]).some(x=>x.from+"|"+x.at===k);
-  let nmd=""; try{ const [w7,d7]=dayWD(Math.min(365,(+P.day||1)+7)); nmd=ldrMD(w7,d7); }catch(e){}
-  sheet(`${P.from}님이 보낸 소그룹 기록`,`<div class="ldrget"><p><b>${P.grp?esc(P.grp)+" · ":""}${P.y||""}년 ${esc(P.date||"")} ${esc(P.lab||"")}</b> 모임 기록입니다.${P.to==="p"?"":nmd?`<br>다음 인도에 사용할 날짜: ${esc(nmd)}`:""}</p><ul>${P.items.map(m=>`<li>${esc(m.n||"목원")}: ${m.p?"다짐 "+esc(m.p):""}${m.p&&m.r?", ":""}${m.r?"기도제목 "+esc(m.r):""}</li>`).join("")}${P.memo?`<li>모임 메모: ${esc(P.memo)}</li>`:""}</ul>${P.note?`<p>${esc(P.note)}</p>`:""}<p class="lead">${had?"이미 받은 기록입니다.":P.to==="p"?"내 기록에 담으면 소그룹 인도자 화면의 기록 탭 '받은 기록'에 보입니다.":"내 기록에 담으면 다음 주일 소그룹 인도자 화면의 \"한 주의 삶과 말씀 나누기\"에 보입니다."}</p><div class="row"><button class="btn" id="ldrTake">${had?"인도자 화면 열기":"내 기록에 담기"}</button></div></div>`);
-  const b=document.getElementById("ldrTake"); if(b) b.onclick=()=>{ /* 11-21: 먼저 내 기록에 저장하고, 저장이 된 것을 확인한 뒤 링크를 닫음 */ if(!had){ const keep=mem.ldrIn; mem.ldrIn=[...(mem.ldrIn||[]),{y:P.y||LDR_Y(),day:+P.day,date:String(P.date||""),lab:String(P.lab||""),from:String(P.from||"인도자").slice(0,30),grp:String(P.grp||"").slice(0,20),to:P.to==="p"?"p":"b",items:P.items.slice(0,40).map(m=>({n:String(m.n||"").slice(0,30),p:String(m.p||"").slice(0,300),r:String(m.r||"").slice(0,300)})),memo:String(P.memo||"").slice(0,600),note:String(P.note||"").slice(0,300),at:+P.at||Date.now(),got:Date.now()}]; if(save()===false){ mem.ldrIn=keep; toast("이 기기에 저장하지 못했습니다. 저장 공간을 확인하고 다시 눌러 주세요. 링크는 그대로 남아 있습니다."); return; } }
-    if(srv) SYNC.handoff.del(code);
-    const cb=document.getElementById("sheetClose"); if(cb) cb.click(); const nd=Math.min(365,(+P.day||1)+(P.to==="p"?0:7)); try{ const [w,d]=dayWD(nd); setTimeout(()=>leaderOpen(w,d,{exact:true,mode:P.to==="p"?"rec":"run"}),80); }catch(e){} if(!had) toast("받은 기록에 담았습니다."); }; }
+/* 소그룹 인도 화면은 2026-12-21 목사님 지시로 없앰(목장모임은 주보 속지로 함). 예전 기록(mem.ldr · mem.ldrIn)은 지우지 않고 그대로 둠 */
 /* 성경 지구(11-21 목사님: 구글어스식 지도, 출시 전 완성). 지구 지도 본체는 earth.js(필요할 때만 불러옴).
    여기서는 지금 자료를 그대로 읽어 넘겨줌: 큰 여정 BM_TOURS(장면마다 성구는 BIBLE에서 그대로), 주인공 묶음 BM_WHO, 오늘 나오는 곳(bmDayPl·PLACE). 원본 자료와 지금 지도는 그대로 둠 */
 const EARTH_KEY="AAPTaUqt1XIMnMStRcL1mBHpKMw..2Gs-y_vTrVxMvf8M0LJMc3dxaWsiCTd6XfbfpC2mm_-jZv-5Rn3oC12tUMZPV-h24hdYepP18btpoV5NQsVgcHdnoDKweEk-4axC17FusPahec591QOe8jgZDbu8lqOyvvEDuo1okCssWfTVNlzj-iQq9xmdFpyJkWVwxJ4geRi2fMyf6S1I-noYUvh45Fsl1c_koh1pqw1CJjz6tzbD-3o3OsOVSr6y-55sbAaEWxEzBiOCjT-6AT1_6DsUMdSL";
@@ -8417,7 +8163,7 @@ function renderGuideV2(){ const rj=false, sd=parseD(mem.start);
   const row=(pg,t,v)=>`<button class="mrow" data-mgo="${pg}"><span>${t}</span><em>${v||""}</em><i aria-hidden="true">›</i></button>`;
   const pg=(id,t,body)=>`<section class="mpage" data-pg="${id}" hidden><button class="mback" data-mback="1">‹ 메뉴</button><h3 class="mpt">${t}</h3>${body}</section>`;
   const top=`<div class="mtop">
-    <p class="mgh">통독</p><div class="mgrp">${row("tr","성경 번역",esc(TR_INFO[TR].name))}<button class="mrow" id="leaderGo"><span>소그룹 인도</span><em>${(()=>{ try{ const [w,d]=dayWD(ldrSun(dayNo(view.w,view.d))); return esc(fmt(dateOf(w,d),{month:"long",day:"numeric"})+" 모임"); }catch(e){ return ""; } })()}</em><i aria-hidden="true">›</i></button>${SUN().length?`<button class="mrow" data-sun=""><span>주일 공과</span><em>${(()=>{ const N=sunNext(); return N?esc(sunDl(N.date)+" · "+N.no):""; })()}</em><i aria-hidden="true">›</i></button>`:""}${Y27?"":row("start","시작일",esc(fmt(sd,{month:"long",day:"numeric"})))}${row("view","읽기 설정",RD_OPT().para?"문단 나누기":"")}</div>
+    <p class="mgh">통독</p><div class="mgrp">${row("tr","성경 번역",esc(TR_INFO[TR].name))}${SUN().length?`<button class="mrow" data-sun=""><span>주일 공과</span><em>${(()=>{ const N=sunNext(); return N?esc(sunDl(N.date)+" · "+N.no):""; })()}</em><i aria-hidden="true">›</i></button>`:""}${Y27?"":row("start","시작일",esc(fmt(sd,{month:"long",day:"numeric"})))}${row("view","읽기 설정",RD_OPT().para?"문단 나누기":"")}</div>
     <p class="mgh">화면</p><div class="mgrp"><div class="mrow mseg"><span>화면 밝기</span><div class="seg" role="radiogroup">${[["auto","기기"],["light","주간"],["dark","야간"]].map(([k,n])=>`<button role="radio" aria-checked="${THEME()===k}" data-theme-set="${k}">${n}</button>`).join("")}</div></div>${innerWidth>=700?`<div class="mrow mseg mstack"><span>보기 방식<small style="display:block;font-size:11.5px;color:var(--muted);font-weight:400">가이드북이 있는 날, 본문 화면에 보일 내용</small></span><div class="seg" role="radiogroup">${[["both","함께"],["text","본문만"],["guide","가이드북만"]].map(([k,n])=>`<button role="radio" aria-checked="${tbkPref()===k}" data-view-set="${k}">${n}</button>`).join("")}</div></div>`:""}</div>
     <p class="mgh">도움말</p><div class="mgrp">${row("about","CBSR 안내","")}<button class="mrow" id="tourAgain"><span>둘러보기</span><i aria-hidden="true">›</i></button>${row("howto","쓰는 방법","")}${row("install","홈 화면에 추가","")}</div>
     <p class="mgh">바로 가기</p><div class="mbans">
@@ -8498,7 +8244,6 @@ function openMenu(){
   document.getElementById("drawerBg").onclick=e=>{if(e.target.id==="drawerBg")closeMenu();};
   const ag=document.getElementById("adminGo"); if(ag) ag.onclick=()=>{ closeMenu(); view.tab="admin"; render(); window.scrollTo({top:0}); };
   const ta=document.getElementById("tourAgain"); if(ta) ta.onclick=()=>{ closeMenu(); tour2Start(); };
-  const lg=document.getElementById("leaderGo"); if(lg) lg.onclick=()=>{ closeMenu(); leaderOpen(view.w,view.d); };
   r.querySelectorAll("[data-rdopt]").forEach(x=>x.onchange=()=>{ setReadOpt(x.dataset.rdopt,x.checked); render(); });
   r.querySelectorAll("[data-simple]").forEach(b=>b.onclick=()=>{ try{ localStorage.setItem("cbsr-simple",b.dataset.simple); }catch(e){} r.querySelectorAll("[data-simple]").forEach(x=>x.setAttribute("aria-checked",x===b)); view.moreOpen=false; render(); });
   bindVoices(r);
@@ -9485,7 +9230,6 @@ function tbkSync(){
   const split=!!D&&tbkWide()&&pref==="both"&&!TBK.open&&tbkFits(), full=!!D&&!split&&(TBK.open||(tbkWide()&&pref==="guide"));
   document.body.classList.toggle("tbksplit",split); document.body.classList.toggle("tbkfull",full); document.body.style.setProperty("--tbkr",tbkRatio());
   if(!D||(!split&&!full)){ if(pane) pane.hidden=true;
-    if(D&&!tbkWide()){ /* 11-20 목사님: 휴대폰은 (가이드북) 위에 (인도자) — 그 주 주일 소그룹 인도자 화면 */ const lb=document.createElement("button"); lb.className="tbkopen tbkldr"; lb.textContent="인도자"; lb.setAttribute("aria-label","소그룹 인도자"); lb.onclick=()=>{ const [w,d]=dayWD(D.n); leaderOpen(w,d); }; document.body.appendChild(lb); }
     if(D){ /* 11-12 GPT 검수 R06: 휴대폰에서도 가이드북(쓴 글·손글씨)을 열 수 있게 */ const b=document.createElement("button"); b.className="tbkopen"; b.textContent="가이드북"; if(tbkWide()&&pref==="both") b.title="화면이 좁아 한 칸씩 봅니다"; b.onclick=()=>{ /* 11-13 목사님: 본문만으로 둔 뒤 [가이드북]을 누르면, 자리가 되면 본문과 함께 */ if(tbkWide()&&tbkFits()){ tbkSetPref("both"); TBK.open=false; } else TBK.open=true; tbkSync(); }; document.body.appendChild(b); }
     /* 11-20 GPT 2차: 가이드북 원고가 아직 없는 날(지금 1–93일 뒤)과 받지 못한 경우를 '원고 없는 날'과 구분해 알림 */
     if(!D&&GBON&&view.tab==="read"&&!view.pre){ const n=dayNo(view.w,view.d), Q=TBK.data&&TBK.data.qt, mx=Q?Math.max(0,...Object.keys(Q).map(Number).filter(x=>x>0)):0; /* f0(책머리) 같은 숫자 아닌 열쇠는 뺌 */
@@ -9551,7 +9295,7 @@ function tbkDraw(D0){ TBK.editing=null; TBK_PG.length=0; TBK_PG.push(...(tbkShow
   const D=TBK.useOld&&TBK.oldQt&&TBK.oldFor===D0.key?{...D0,qt:TBK.oldQt}:D0;
   const sc0=pane.querySelector(".tbksc"); if(sc0&&TBK.drawn){ TBK.sy[TBK.drawn]=sc0.scrollTop; tbkSySave(); } const keepY=TBK.sy[lay]||0;
   const pv=typeof NOWOFF!=="undefined"&&NOWOFF&&new Date()<new Date("2027-01-01T00:00:00");
-  pane.innerHTML=`<div class="tbkhd">${!document.body.classList.contains("tbksplit")?`<button class="tbkx" id="tbkClose">‹ 본문</button>${tbkWide()&&tbkPref()==="both"?`<span class="tbknote" title="보기 방식은 함께지만 이 화면 폭에서는 두 칸이 모두 읽기 좋은 크기가 되지 않습니다">지금은 한 칸씩</span>`:""}`:`<button class="tbkx" id="tbkView">보기: 함께 ▾</button>`}${sp||TBK_PG.length===1?`<span class="tbkspt">${TBK_PG.length===1?"묵상 · ":""}${esc(D.p.label)}${TBK.zoom>1.02?` · ${Math.round(TBK.zoom*100)}%`:""}</span>`:`<div class="tbkseg"><button data-tbkp="a" class="on">읽기 안내</button><button data-tbkp="m">묵상·해설</button></div>`}${tbkWide()?`<button class="tbkx tbkmore" id="tbkVMore" aria-label="보기 설정" aria-expanded="false">보기 ▾</button>`:""}<div class="tbkopts">${tbkWide()&&!document.body.classList.contains("tbksplit")&&tbkFits()?`<button class="tbkx" data-vset="both">본문과 함께 보기</button>`:""}${tbkWide()?`<button class="tbkx tbkldrb" id="tbkLdr" title="이 주 주일 소그룹 인도 화면">소그룹 인도 ›</button>`:""}<button class="tbkx" id="tbkShowA">${TBK_PG.length>1?"읽기 안내 숨기기":"읽기 안내 보기"}</button>${TBK_PG.length>1?`<button class="tbkx tbkone" id="tbkOne">${sp?"한 쪽씩 보기":"두 쪽 나란히 보기"}</button>`:""}${pv?`<a class="tbkyr" href="?now=0" title="미리 보기 끄기">${ED} 미리 보기 · 끄기</a>`:""}</div></div>
+  pane.innerHTML=`<div class="tbkhd">${!document.body.classList.contains("tbksplit")?`<button class="tbkx" id="tbkClose">‹ 본문</button>${tbkWide()&&tbkPref()==="both"?`<span class="tbknote" title="보기 방식은 함께지만 이 화면 폭에서는 두 칸이 모두 읽기 좋은 크기가 되지 않습니다">지금은 한 칸씩</span>`:""}`:`<button class="tbkx" id="tbkView">보기: 함께 ▾</button>`}${sp||TBK_PG.length===1?`<span class="tbkspt">${TBK_PG.length===1?"묵상 · ":""}${esc(D.p.label)}${TBK.zoom>1.02?` · ${Math.round(TBK.zoom*100)}%`:""}</span>`:`<div class="tbkseg"><button data-tbkp="a" class="on">읽기 안내</button><button data-tbkp="m">묵상·해설</button></div>`}${tbkWide()?`<button class="tbkx tbkmore" id="tbkVMore" aria-label="보기 설정" aria-expanded="false">보기 ▾</button>`:""}<div class="tbkopts">${tbkWide()&&!document.body.classList.contains("tbksplit")&&tbkFits()?`<button class="tbkx" data-vset="both">본문과 함께 보기</button>`:""}<button class="tbkx" id="tbkShowA">${TBK_PG.length>1?"읽기 안내 숨기기":"읽기 안내 보기"}</button>${TBK_PG.length>1?`<button class="tbkx tbkone" id="tbkOne">${sp?"한 쪽씩 보기":"두 쪽 나란히 보기"}</button>`:""}${pv?`<a class="tbkyr" href="?now=0" title="미리 보기 끄기">${ED} 미리 보기 · 끄기</a>`:""}</div></div>
   <div class="tbksc"><div class="tbkpages${sp?" spread":""}">${TBK_PG.map(g=>`<div class="tbkwrap" data-pg="${g}"><div class="tbkpage${TBK.book?" book":""}">${TBK.book?`<iframe class="tbkbook" src="${Y27?"guide.html":"trial26.html"}?embed=1&amp;no=${D.n}&amp;side=${g==="a"?"L":"R"}&amp;ao=${(()=>{ const q=mem.qt[D.key]||{}; return q.ao||q.done?1:0; })()}" title="가이드북 ${g==="a"?"왼쪽":"오른쪽"} 쪽" scrolling="no" tabindex="-1"></iframe>`:g==="a"?tbkPageA(D):tbkPageM(D)}</div><canvas class="tbkink" data-pg="${g}"></canvas></div>`).join("")}</div></div>
   <div class="tbktools"><button data-tt="pen" title="펜으로 쓰기" aria-label="펜"><svg viewBox="0 0 24 24">${TBK_IC.pen}</svg><span class="tl">펜</span></button><span class="tbkcols">${TBK_COL.map((c,i)=>`<button class="sw" data-tc="${c}" style="--c:${c}" title="${["검정","파랑","빨강"][i]}" aria-label="${["검정","파랑","빨강"][i]}"><i></i></button>`).join("")}</span><i class="sep"></i><button data-tt="hl" title="형광펜"><svg viewBox="0 0 24 24">${TBK_IC.hl}</svg><span class="tl">형광펜</span></button><button data-tt="er" title="지우개"><svg viewBox="0 0 24 24">${TBK_IC.er}</svg><span class="tl">지우개</span></button><button data-tt="tx" class="tbktxb" title="자판으로 글자 쓰기" aria-label="글자로 쓰기"><b class="tbkga">가</b><span class="tl">글자</span></button><button data-tt="box" title="쪽 아무 데나 글상자 넣기" aria-label="글상자"><svg viewBox="0 0 24 24">${TBK_IC.box}</svg><span class="tl">글상자</span></button><i class="sep"></i><button id="tbkUn" title="되돌리기"><svg viewBox="0 0 24 24">${TBK_IC.un}</svg><span class="tl">되돌리기</span></button><button id="tbkRe" title="다시"><svg viewBox="0 0 24 24">${TBK_IC.re}</svg><span class="tl">다시</span></button><button id="tbkFg" title="손가락으로 쓰기" class="${TBK.finger?"on":""}"><svg viewBox="0 0 24 24">${TBK_IC.fg}</svg><span class="tl">손가락</span></button><button id="tbkMore" title="사진·백업"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg><span class="tl">더보기</span></button><span class="tbkst" id="tbkSt"></span></div>`;
   TBK.drawn=lay;
@@ -9568,7 +9312,6 @@ function tbkDraw(D0){ TBK.editing=null; TBK_PG.length=0; TBK_PG.push(...(tbkShow
     document.querySelectorAll("#sheetRoot [data-vs]").forEach(b=>b.onclick=()=>{ tbkSetPref(b.dataset.vs); TBK.open=b.dataset.vs==="guide"; document.getElementById("sheetClose").click(); tbkSync(); }); };
   const cl=pane.querySelector("#tbkClose"); if(cl) cl.onclick=()=>{ TBK.open=false; if(tbkPref()==="guide") tbkSetPref("both"); tbkSync(); };
   const mo=pane.querySelector("#tbkVMore"); if(mo) mo.onclick=e=>{ e.stopPropagation(); const hd=pane.querySelector(".tbkhd"), op=hd.classList.toggle("open"); mo.setAttribute("aria-expanded",op); if(op) setTimeout(()=>document.addEventListener("click",function f(ev){ if(!hd.contains(ev.target)){ hd.classList.remove("open"); mo.setAttribute("aria-expanded","false"); } document.removeEventListener("click",f); }),0); };
-  const lg=pane.querySelector("#tbkLdr"); if(lg) lg.onclick=()=>{ pane.querySelector(".tbkhd")?.classList.remove("open"); const [w,d]=dayWD(D0.n); leaderOpen(w,d); };
   const sa=pane.querySelector("#tbkShowA"); if(sa) sa.onclick=()=>{ const q=mem.qt[D0.key]||{}; if(TBK_PG.length>1){ if(q.inkA){ toast("이 날은 읽기 안내에 쓴 필기가 있어 함께 보입니다"); return; } TBK.showA=false; } else TBK.showA=true; TBK.ikey=""; tbkDraw(D0); tbkInkLoad(D0); };
   pane.querySelectorAll("[data-vset]").forEach(b=>b.onclick=()=>{ tbkSetPref(b.dataset.vset); TBK.open=false; tbkSync(); });
   const bk=pane.querySelector("#tbkBook"); if(bk) bk.onclick=()=>{ TBK.book=!TBK.book; TBK.zoom=1; TBK.ikey=""; if(TBK.tool==="tx") TBK.tool="pen"; try{ localStorage.setItem("cbsr-tbkbook",TBK.book?"1":"0"); }catch(e){} tbkDraw(D0); tbkInkLoad(D0); };
@@ -9756,7 +9499,6 @@ function tbkBookHit(fr,e){ try{ const r=fr.getBoundingClientRect(), doc=fr.conte
     if(el&&el.closest&&doc.documentElement.classList.contains("aoblur")&&el.closest(".after")) return mk(()=>{ const D=TBK.cur0; if(!D) return; const q=qtOf(D.key); q.ao=1; touchQ(q,"ao"); save(); doc.documentElement.classList.remove("aoblur"); });
     if(el&&el.closest&&(el.closest(".mplay")||el.closest(".map[data-play]"))) return mk(()=>tbkPlay(fr));
     { const hy=el&&el.closest&&el.closest(".hy27"); if(hy) return mk(()=>hymnSheet(hy.dataset.no,hy.dataset.t,hy.dataset.why)); } /* 11-21 목사님: 가이드북 새찬송가 단추 */
-    if(el&&el.closest&&el.closest(".qr27")) return mk(()=>{ const D=TBK.cur0; if(!D) return; const [w,d]=dayWD(D.n); leaderOpen(w,d,{exact:dateOf(w,d).getDay()===0}); }); /* 11-20 목사님: 가이드북 주일 QR을 누르면 앱 안에서 인도자 화면 */
     if(!vs) return fr;
     const D=TBK.cur0; if(!D) return fr; tbkRefs("",D.p); const ab=TBK_ABRE.m;
     const P=/^(?:(\d?[가-힣]{1,3})\s?)?(\d{1,3}):(\d{1,3})(?:[상하ab])?(?:[–-](?:(\d{1,3}):)?(\d{1,3}))?/;
@@ -10006,11 +9748,7 @@ const sunNext=()=>{ const t=ymdOf(today0()); return SUN().find(x=>x.date>=t)||nu
 const sunDt=s=>{ const [y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d); };
 const sunDl=s=>{ const d=sunDt(s); return `${d.getMonth()+1}월 ${d.getDate()}일`; };
 /* 11-22 목사님(인도자 진입이 어렵다): 소그룹을 한 번이라도 인도해 본 사람에게는 토요일(내일 모임 준비)·주일(오늘 모임)에 오늘 탭 카드 */
-function tdLdr(w,d,dt){ const g=dt.getDay(); if(g!==0&&g!==6) return ""; let used=false; try{ used=localStorage.getItem("cbsr-ldr-used")==="1"; }catch(e){} if(!used&&!(mem.ldr&&Object.keys(mem.ldr).length)) return "";
-  let n=0, lab=""; try{ n=ldrSun(dayNo(w,d)); const [w2,d2]=dayWD(n); lab=(dayPlan(w2,d2)||{}).label||""; }catch(e){ return ""; }
-  return `<button class="tdtrip tdsun tdldr" data-ldrgo="${n}"><i class="sunic" aria-hidden="true">인도</i><span><small>소그룹 인도 · ${g===0?"오늘 모임":"내일 모임 준비"}</small><b>${esc(lab)}</b></span><em>${g===0?"모임 진행":"준비하기"} ›</em></button>`; }
-document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-ldrgo]"); if(!b) return; const n=+b.dataset.ldrgo; try{ const [w,d]=dayWD(n); leaderOpen(w,d,{exact:true}); }catch(x){} });
-document.addEventListener("click",e=>{ if(e.target.closest&&e.target.closest(".bnav .tab")&&window.__ldrClose) window.__ldrClose(); },true);
+function tdLdr(){ return ""; }   /* 12-21: 소그룹 인도 단추 없앰 */
 /* 12-15 목사님: 메인과 메뉴에서 주보 단추를 뺌 — CBSR은 주보 저장 서버로만 씀(jubo.html·jubo_edit.html은 주소로 직접 열 때만) */
 function tdSun(dt){ if(dt.getDay()!==0) return ""; const L=sunFor(dt); if(!L) return "";
   return `<button class="tdtrip tdsun" data-sun="${L.date}"><i class="sunic" aria-hidden="true">공과</i><span><small>주일 공과 · ${esc(L.no)}</small><b>${esc(L.title)}</b></span><em>${esc(L.ref)} ›</em></button>`; }
@@ -10260,10 +9998,10 @@ window.addEventListener("message",e=>{ try{ if(e.origin!==location.origin||!e.da
   const go=()=>whenBible(()=>{ view.allowFut=true; if(r){ render(); SV.i=Math.min(i||0,Math.max(0,(storySlides(view.w,view.d)||[]).length-1)); storyShow(); } else { render(); storyOpen(i||0); } }); go(); }catch(x){ console.warn("story preview",x); } });
 { const sd=+(new URLSearchParams(location.search).get("day")||0); if(sd>=1&&sd<=(365)&&true){ view.w=Math.floor((sd-1)/7)+1; view.d=(sd-1)%7; view.tab="today"; const ci=+(new URLSearchParams(location.search).get("card")||0); setTimeout(()=>whenBible(()=>{ render(); storyOpen(Math.max(0,ci)); }),300); } }
 /* 11-20: 넘겨받은 소그룹 기록 링크(?ldrin=) */
-{ const lc=new URLSearchParams(location.search).get("ldrin"); if(lc) setTimeout(()=>whenBible(()=>ldrReceive(lc)),500); }
+{ const lc=new URLSearchParams(location.search).get("ldrin"); if(lc){ try{ const u=new URL(location.href); u.searchParams.delete("ldrin"); history.replaceState(history.state,"",u.pathname+(u.search||"")+u.hash); }catch(e){} setTimeout(()=>{ try{ toast("소그룹 기록을 주고받는 기능은 없어졌습니다."); }catch(e){} },800); } }
 /* 11-20: 가이드북 주일 지면의 QR(?ldr=날 번호) → 그날 소그룹 인도자용 한 장을 바로 엶 */
 /* 11-21: 체험판 가이드북 주일 QR(?ldr26=날) — 2026판 인도자 화면. 2027년에 열면 그냥 앱으로 */
-{ const l6=+(new URLSearchParams(location.search).get("ldr26")||0); if(l6>=1&&l6<=365&&!Y27){ try{ const [w,d]=dayWD(l6); view.w=w; view.d=d; }catch(e){} view.tab="today"; setTimeout(()=>whenBible(()=>{ render(); leaderOpen(view.w,view.d,{exact:true}); }),300); } }
+{ const l6=+(new URLSearchParams(location.search).get("ldr26")||0); if(l6>=1&&l6<=365&&!Y27){ try{ const [w,d]=dayWD(l6); view.w=w; view.d=d; }catch(e){} view.tab="today"; setTimeout(()=>whenBible(()=>{ render(); }),300); } }
 /* 11-27 세라핌 청년 기도회 스토리(STORY_SERA["sera-1201"] …): 365일 스토리 화면(카드·그림·인용 상자·생각거리)을 그대로 쓰되
    날 번호에 묶인 것(통독표 날·지도·묵상 탭·'오늘 다시 안 보기')은 쓰지 않음. 닫으면 그 회 묵상지(season.html)로 */
 var SERA_CUR=null;
@@ -10357,7 +10095,7 @@ function seraQtClose(pop){ if(pop!==true) ovDone(seraQtClose); const r=document.
 /* 시험 입구(11-21): ?earth=1 이면 성경 지구를 바로 엶. 앱의 지도 단추 연결은 다음 단계 */
 if(new URLSearchParams(location.search).get("earth")) setTimeout(()=>earthOpen(),600);
 if(new URLSearchParams(location.search).get("shelf")) setTimeout(()=>shelfOpen(),600);
-{ const ln=+(new URLSearchParams(location.search).get("ldr")||0); if(ln>=1&&ln<=365){ view.w=Math.floor((ln-1)/7)+1; view.d=(ln-1)%7; view.tab="today"; setTimeout(()=>whenBible(()=>{ render(); leaderOpen(view.w,view.d,{exact:true}); }),300); } }
+{ const ln=+(new URLSearchParams(location.search).get("ldr")||0); if(ln>=1&&ln<=365){ view.w=Math.floor((ln-1)/7)+1; view.d=(ln-1)%7; view.tab="today"; setTimeout(()=>whenBible(()=>{ render(); }),300); } }
 /* 11-23 목사님: 아래(왼쪽) 탭에서 '묵상'을 누르면 먼저 그날 스토리를 띄우고, 끝까지 보거나 ✕로 닫으면 묵상 본문이 나옴.
    마지막 카드에서 '오늘 다시 안 보기'를 고른 날은 바로 묵상으로 */
 /* 11-23 목사님: 마지막 스토리 카드의 '오늘 다시 안 보기'를 고른 날만 묵상 탭에서 스토리를 건너뜀 */
