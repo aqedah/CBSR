@@ -15,7 +15,7 @@ srv.listen(0,'127.0.0.1',async()=>{ const {chromium}=require('playwright'); cons
     await p.addInitScript(()=>{ window.print=()=>{ window.__printed=1; }; });
     // jsdelivr가 막힌 곳(작업용 컨테이너)에서는 같은 파일을 GitHub에서 받음
     if(process.env.FONT_RAW) await p.route(/cdn\.jsdelivr\.net\/gh\//,async r=>{ const u=r.request().url().replace(/https:\/\/cdn\.jsdelivr\.net\/gh\/([^@]+)@([^/]+)\//,'https://raw.githubusercontent.com/$1/$2/'); const x=await fetch(u); await r.fulfill({status:x.status,body:Buffer.from(await x.arrayBuffer()),headers:{'access-control-allow-origin':'*','content-type':'font/woff2'}}); });
-    await p.goto(`http://127.0.0.1:${srv.address().port}/guide.html`,{waitUntil:'load'}); await p.waitForTimeout(2500);
+    await p.goto(`http://127.0.0.1:${srv.address().port}/guide.html`,{waitUntil:'load'}); await p.waitForTimeout(2500); await p.evaluate(()=>penReady); if(!await p.evaluate(()=>PENOK)) bad.push('만화 글꼴');
     const first=await p.evaluate(v=>{ const i=PLAN.findIndex(x=>x.m===v); const m=document.getElementById('selM'), d=document.getElementById('selD'); return {i,m:[...m.options].map(o=>o.value).slice(0,14),d:[...d.options].map(o=>o.value).slice(0,4),cur:typeof cur!=='undefined'?cur:null}; },vol);
     if(process.env.DEBUG) console.log(first);
     await p.evaluate(v=>{ cur=PLAN.findIndex(x=>x.m===v); const s=document.getElementById('selPrint'); s.value='book'; document.getElementById('btnPrint').click(); },vol);
