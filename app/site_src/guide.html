@@ -253,6 +253,7 @@ dialog .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
 .pg table.toc td.sb{color:#333;padding-right:2mm}
 .pg table.toc td.pgn{text-align:right;color:#666}
 /* 12-15: 통독표를 쪽 아래까지 채우고 체크 칸을 둠 */
+.pg.a4pl{padding:0;display:flex;align-items:center}.pg.a4pl img{display:block;width:128mm;margin-left:6mm}.pg.a4pl.r img{margin-left:14mm} /* 12-22: A4 365일 통독표를 한 쪽에(안쪽 14mm, 바깥 6mm) */
 .pg.tocpg{display:flex;flex-direction:column;padding-bottom:10mm}.pg.tocpg .fh,.pg.tocpg .fh2{flex:none}
 .pg.tocpg .tocfill{flex:1 1 0;min-height:0}.pg.tocpg table.toc.ck{height:100%;font-size:8.5pt}
 .pg table.toc.ck col.c0{width:6.6mm}.pg table.toc.ck col.c1{width:10.5mm}.pg table.toc.ck col.c2{width:28.5mm}
@@ -1372,7 +1373,8 @@ function pToc1(q){ const ds=qDays(q); let lb='';  /* 11-25: 체험판 통독표 
   return `<div class="pg fm r q${q}"><p class="fh">통독표</p><table class="toc t1"><colgroup><col class="c1"><col class="c2"><col><col class="c4"></colgroup>${rows}</table><div class="pn">5</div></div>`; }
 /* 12-15 목사님: 통독표 소제목이 한두 글자 넘쳐 두 줄이 되지 않게 — 글자 수로 너비를 어림해 넘칠 만큼만 가로로 좁힘 */
 function tocFit(t){ let w=0; for(const c of String(t||'')) w+=/[\s,.·:;'"“”‘’!?]/.test(c)?.32:/[0-9A-Za-z\-–]/.test(c)?.58:1; const mm=w*3.02, max=66.5; return mm>max?` style="transform:scaleX(${Math.max(.84,max/mm).toFixed(3)})"`:'' }
-function pToc(q,part){ const f=F(q); const ds=qDays(q); const per=Math.ceil(ds.length/3);
+function pA4(q,k){ return `<div class="pg fm a4pl ${k===1?'r':''} q${q}"><img src="img/plan27/a4_${k}.png" alt="365일 성경1독표 ${k===1?'1–6월':'7–12월'}"></div>` }
+function pToc(q,part,whole){ const f=F(q); const ds=qDays(q); const per=whole?ds.length:Math.ceil(ds.length/3);
   const seg=ds.slice(part*per,(part+1)*per); let last='';
   const rows=seg.map(p=>{ const bs=bookOf(p.t), b=bs[0]; let band='';
     if(b!==last){ band=`<tr class="band"><td colspan="5">${esc(bs.join(' · '))}</td></tr>`; last=bs[bs.length-1] }
@@ -1380,9 +1382,9 @@ function pToc(q,part){ const f=F(q); const ds=qDays(q); const per=Math.ceil(ds.l
     return band+`<tr><td class="ck"><i></i></td><td class="dt">${p.m}/${p.d}</td><td class="tx">${(a=>a.map((x,i)=>`<span class="nw">${esc(x)}${i<a.length-1?' ·':''}</span>`).join(' '))(shortRef(p.t).split(' · '))}</td><td class="sb"><span${tocFit((qt&&qt.sub)||p.sub)}>${esc((qt&&qt.sub)||p.sub||'')}</span></td><td class="pgn">${pageNo(p)}</td></tr>`;
   }).join('');
   /* 12-15 목사님: 아래 여백까지 써서 칸을 키우고, 읽은 날을 표시할 ㅁ칸을 둠 */
-  return `<div class="pg fm tocpg ${part===1?'':'r'} q${q}">${part===0?`<p class="fh">통독표</p>`:`<p class="fh2">통독표</p>`}
+  return `<div class="pg fm tocpg ${part===1&&!whole?'':'r'} q${q}${whole?' tocm':''}">${whole?`<p class="fh">${ds[0].m}월 통독표</p>`:part===0?`<p class="fh">통독표</p>`:`<p class="fh2">통독표</p>`}
 <div class="tocfill"><table class="toc ck"><colgroup><col class="c0"><col class="c1"><col class="c2"><col><col class="c4"></colgroup>${rows}</table></div>
-<div class="pn">${5+part}</div></div>`; }
+<div class="pn">${whole?7:5+part}</div></div>`; }
 function pDivider(q){ const f=F(q); const ds=qDays(q);
   return `<div class="pg dv q${q}"><div class="dvfield"></div>
 <div class="dvbox"><p class="dvk">${esc(f.divk)}</p><p class="dvt">${esc(f.divt).replace(/\n/g,'<br>')}</p>
@@ -1601,7 +1603,7 @@ function frontSpreads(q,sample){
     return [ sp(coverBack(q),coverFront(q)), sp(blankPage(q),nop(pTitle(q))), sp(nop(pCopy(q)),blankPage(q)), sp(blankPage(q),sh(pPreface(q))), ...[sp(pBooks(q),pToc1(q)),
       howSpread(q), toolSpread(pTl27(q,0),pTl27(q,1)), toolSpread(pTl27(q,2),pTl27(q,3)), sp(pGenre(q),pWhole(q)), sp(pDivider(q),pDivider2(q))].map(sh) ]; }
   return [ sp(coverBack(q),coverFront(q)), /* 11-13 목사님: 면지 뺌 */ /* 11-12 목사님: 스프링 제본 — 앞·뒤표지를 한눈에 */ sp(blankPage(q),pTitle(q)),
-    sp(pCopy(q),pPreface(q)), sp(pBooks(q),pToc(q,0)), sp(pToc(q,1),pToc(q,2)),
+    sp(pCopy(q),pPreface(q)), sp(pBooks(q),pA4(q,1)), sp(pA4(q,2),pToc(q,0,1)), /* 12-22 목사님: 통독표는 우리가 만든 A4 365일 통독표 앞뒤 두 쪽(한 장이라 찢어 쓸 수 있음) + 그 달 통독표 한 쪽 */
     howSpread(q), toolSpread(pTl27(q,0),pTl27(q,1)), toolSpread(pTl27(q,2),pTl27(q,3)), sp(pGenre(q),pWhole(q)), sp(pDivider(q),pDivider2(q)) ];
 }
 function backSpreads(q){ return []; } /* 11-13 목사님: 뒤 면지도 뺌 */
