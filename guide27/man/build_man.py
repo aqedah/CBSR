@@ -15,9 +15,10 @@ def day_books(no):
         m=re.match(r'\s*(\S+) (\d+)(?:–(\d+))?[장편]',part); out.append((FULL.index(m[1]),int(m[2]),int(m[3] or m[2])))
     return out
 bad=0
-for mod in sys.argv[1:]:
+for mod in [a for a in sys.argv[1:] if a!='-n']:
     D=importlib.import_module(mod).D
     for no,d in D.items():
+        d['t']=re.sub(r'  +',' ',re.sub(r'(?<=\.)(?=[가-힣])|(?<=\)\.)(?=\d+장)|(?<=\?)(?=[가-힣])|(?<=\d\))(?=[가-힣]+ )(?<=\?\(\d\d:\d\d\))',' ',d['t'])).replace(' \n','\n')
         bs=day_books(no); day=[(b,c,v+1,x) for b,c0,c1 in bs for c in range(c0,c1+1) for v,x in enumerate(B[b][c-1])]; dt=nz(''.join(x for *_,x in day))
         allt=' '.join([d['t'],d['w'],*[m[1] for m in d['m']],*d['g'],d['f'],d['l'],d['a'],d['n'],d['x'],d['h'][2]])
         for q in re.findall(r'"([^"]+)"',allt):
@@ -45,10 +46,17 @@ for mod in sys.argv[1:]:
         print(no,n,k,w)
         looks=[{'ck':True,'tool':m[0],'text':re.sub(r'\{[^}]*\}[^.]*\.?$','',m[1]).strip()} for m in d['m']]
         qt[str(no)]={**({'old_first':{k:v for k,v in qt[str(no)].items()}} if str(no) in qt and 'old_first' not in qt[str(no)] and no==349 else ({'old_first':qt[str(no)]['old_first']} if str(no) in qt and 'old_first' in qt[str(no)] else {})),
-          'sub':d['s'],'guide':{'today':d['t'],'word':d['w'],'find':' '.join(m[0] for m in d['m'])},
+          'sub':d.get('s') or PLAN[no]['sub'],'guide':{'today':d['t'],'word':d['w'],'find':' '.join(m[0] for m in d['m'])},
           'obs':{'q':d['f'],'christ':d['x'],'pair':[]},
           'apply':d['a'],'note':d['n']+' '+d['G'],'god':d['G'],'pray':d['p']+' 예수님의 이름으로 기도합니다. 아멘.',
           'v27':{'scenes':d['sc'],'marks':[{'tool':m[0],'rep':i==0,'text':m[1]} for i,m in enumerate(d['m'])],'looks':[],'god':list(d['g']),'find':d['f'],'link':d['l'],'start':''},
           'hymn':{'no':d['h'][0],'t':d['h'][1],'why':d['h'][2]},'u':int(time.time()*1000)}
 print('고칠 곳',bad)
+if '-n' not in sys.argv:                                                    # 통독표에 제목이 빈 날은 두 곳에 같이 채움
+    GP=os.path.join(R,'app','site_src','guide.html'); g=open(GP,encoding='utf8').read()
+    for mod in [a for a in sys.argv[1:] if a!='-n']:
+        for no,d in importlib.import_module(mod).D.items():
+            if d.get('s') and not PLAN[no]['sub']:
+                g,k=re.subn(r'(\{"no": ?%d,[^{}]*?"sub": ?)""'%no,lambda m:m[1]+json.dumps(d['s'],ensure_ascii=False),g,count=1); print('  제목',no,'넣음' if k else '못 넣음')
+    open(GP,'w',encoding='utf8').write(g)
 if '-n' not in sys.argv: open(Q,'w',encoding='utf8').write(json.dumps(J,ensure_ascii=False,indent=1))
