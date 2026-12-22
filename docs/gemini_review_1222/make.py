@@ -30,7 +30,7 @@ for mo in range(1,13):
     L=[f"# 2027 이야기통독 가이드북 {mo}권 ({mo}월, {ps[0]['no']}–{ps[-1]['no']}일) 감수 원고\n",'지면에 인쇄되는 글만 담았습니다. 날마다 끝에 원고가 가리키는 장절의 개역개정 본문을 붙였습니다(긴 범위는 앞뒤만).\n']
     for p in ps:
         q=Q[str(p['no'])]; v=q['v27']; bs=books(p['t']); wd='월화수목금토일'[datetime.date(2027,p['m'],p['d']).weekday()]
-        X=[f"\n---\n\n## {p['no']}일 · {p['m']}월 {p['d']}일({wd}) · {p['t']}",f"- 제목: {p.get('sub','')}",f"- 오늘의 흐름: {q['guide']['today']}",f"- 말뜻: {q['guide'].get('word','')}",f"- 장면: {' | '.join(v.get('scenes',[]))}"]
+        X=[f"\n---\n\n## {p['no']}일 · {p['m']}월 {p['d']}일({wd}) · {p['t']}",f"- 제목: {q.get('sub') or p.get('sub','')}",f"- 오늘의 흐름: {q['guide']['today']}",f"- 말뜻: {q['guide'].get('word','')}",f"- 장면: {' | '.join(v.get('scenes',[]))}"]
         X+=[f"- 표시 {i+1}: {m['tool']} {m['text']}" for i,m in enumerate(v.get('marks',[]))]
         g=v.get('god',['',''])
         X+=[f"- 찾기: {v.get('find','')}",f"- 잇기: {v.get('link','')}",f"- 하나님의 성품: {' / '.join(g)}",f"- 적용: {q.get('apply','')}",f"- 함께 드리는 기도: {q.get('pray','')}"]
