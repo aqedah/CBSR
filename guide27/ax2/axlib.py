@@ -24,7 +24,7 @@ def bible():
 def check(name,pages):
     B=bible(); bad=n=0
     for pg in pages:
-        t=re.sub(r'<[^>]+>','',pg['h'])
+        t=re.sub(r'<[^>]+>','',re.sub(r'</(td|th|span|p|li|b)>',' | ',pg['h']))
         for m in re.finditer(r'"([^"]+)"\((?:([가-힣]{1,2}) )?(\d+):(\d+)(?:[–-](\d+))?',t):
             q,bk,c,v1,v2=m.groups(); b=BK[bk or pg['d']]; n+=1
             src=' '.join(B[b][int(c)-1][v-1] for v in range(int(v1),int(v2 or v1)+1))
@@ -57,6 +57,15 @@ class Map:
         s.poly(GALILEE,'#c9dceb','#7aa3c4',.4); s.poly(DEADSEA,'#c9dceb','#7aa3c4',.4)
     def sea(s,west,label=True):
         s.poly([(west,33.75)]+[p for p in reversed(COAST)]+[(west,31.0)],'#dfeaf3','none',0)
+    def arrow(s,a,c,sw=1,dash=''):
+        import math
+        s.line(a,c,sw,dash); (x0,y0),(x1,y1)=s.xy(*a[-2]),s.xy(*a[-1]); t=math.atan2(y1-y0,x1-x0); r=2.4+sw
+        s.g.append('<polygon points="'+' '.join(f'{round(x1+q*math.cos(t+d),1)},{round(y1+q*math.sin(t+d),1)}' for q,d in ((r*.7,0),(r*.7,2.45),(r*.7,-2.45)))+f'" fill="{c}"/>')
+    def east(s):      # 비옥한 초승달 지대: 두 강과 바다
+        s.poly([(30,31.3),(32.3,31.2),(34.2,31.3)]+COAST+[(35.8,34.5),(35.75,35.5),(36.0,36.0),(36.1,36.6),(35.5,36.6),(34,36.3),(32.5,36.1),(30,36.3)],'#dfeaf3','#a9c3d8',.3)
+        s.poly([(48,30),(48.6,29.9),(51,30.2),(51,27),(48,28.5)],'#dfeaf3','#a9c3d8',.3)
+        s.line([(38.9,38.4),(38.2,37.2),(38.01,36.83),(38.1,36.1),(39,35.95),(40.15,35.35),(40.95,34.45),(42,34.1),(43.2,33.4),(44.1,32.9),(44.42,32.54),(45,31.8),(46,31.1),(47.4,31.0),(48.4,30.0)],'#7aa3c4',.7)
+        s.line([(41.2,37.6),(42.3,36.9),(43.15,36.36),(43.3,35.5),(43.7,34.6),(44.4,33.3),(45.8,32.5),(46.4,31.8),(47.4,31.0)],'#7aa3c4',.7)
     def svg(s): return f'<svg viewBox="0 0 {s.W} {round(s.HH,1)}" width="{s.w}mm" height="{round(s.w*s.HH/100,1)}mm" style="display:block;overflow:hidden" font-family="Noto Sans KR,sans-serif">'+''.join(s.g)+'</svg>'
 COAST=[(34.2,31.3),(34.45,31.55),(34.55,31.67),(34.64,31.8),(34.75,32.05),(34.82,32.25),(34.88,32.45),(34.92,32.62),(34.96,32.82),(35.06,32.85),(35.08,32.95),(35.1,33.1),(35.2,33.27),(35.27,33.4),(35.37,33.56),(35.45,33.75)]
 JORDAN=[(35.57,32.71),(35.56,32.55),(35.55,32.4),(35.57,32.2),(35.53,32.0),(35.55,31.85),(35.54,31.76)]
