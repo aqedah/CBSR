@@ -539,9 +539,9 @@ html,body,.pg,.pg *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .pg.f3 .cut{flex:1 1 0;min-width:0}
 .pg.f3 .cut svg{display:block;width:100%;height:13.2mm}
 .pg.f3 .cut span.pen{display:block;text-align:center;color:#444;white-space:nowrap;letter-spacing:-.02em;margin-top:1.5mm;height:3.4mm;line-height:3.4mm}
-.pg.f3 .cut span.pen.p0{font-family:"Natseon","Nanum Pen Script",cursive;font-size:7.8pt}
-.pg.f3 .cut span.pen.p1{font-family:"Sarang","Nanum Pen Script",cursive;font-size:6.9pt;-webkit-text-stroke:.13pt #444}
-.pg.f3 .cut span.pen em{font-style:normal;font-size:6.2pt;color:#888;-webkit-text-stroke:0}
+.pg.f3 .cut span.pen.p0{font-family:"Natseon","Nanum Pen Script",cursive;font-size:calc(7.8pt*var(--k,1))}
+.pg.f3 .cut span.pen.p1{font-family:"Sarang","Nanum Pen Script",cursive;font-size:calc(6.9pt*var(--k,1));-webkit-text-stroke:.13pt #444}
+.pg.f3 .cut span.pen em{font-style:normal;font-size:calc(6.2pt*var(--k,1));color:#888;-webkit-text-stroke:0}
 .pg.f3 .prayS{font-size:8.3pt;line-height:1.4;color:#444;margin:1.2mm 0 0;text-align:justify}
 .pg.f3 .prayS .k{font-weight:700;color:var(--main);margin-right:.8mm}
 /* 만화 손글씨: 그리운X국한박 낯선손글·사랑스러운(눈누가 올려 둔 웹글꼴을 받아 씀, 글꼴 파일은 저장소에 두지 않음) */
@@ -1062,7 +1062,12 @@ const DAY={
 /* 12-15 목사님 "만화 다 넣으세요": 나머지 날의 그림은 guide_cut.js에 있음(조각을 넘겨받아 그림) */
 if(window.CUT27X){ try{ Object.assign(DAY, window.CUT27X({M,L,L2,S,F,man,ark,waves,ground,rain,cloud,beast,dove,altar,bow,rays,hill,well,jar,tent,bush,tree,horse,chariot,wall,wheat,scale,heart,elder,tamb})) }catch(e){ console.error('guide_cut',e) } }
 return DAY })();
-function cuts27(no,a,b){ const D=CUT27[no]; if(!D) return ''; return `<div class="cut4">${D.P.slice(a,b).map((p,i)=>`<div class="cut"><svg viewBox="0 3 100 60">${p}</svg><span class="pen p${(a+i)%2}">${D.CAP[a+i][0]} <em class="sans">${D.CAP[a+i][1]}</em></span></div>`).join('')}</div>` }
+/* 만화 설명이 옆 칸 설명과 겹치지 않게(12-22 목사님): 글꼴을 받은 뒤 글 너비를 재서, 28.4mm(칸 28.05mm + 사이 1.6mm)를 넘는 설명만 그만큼 작게(가장 긴 것도 7%쯤) → 옆 설명과 1.2mm 넘게 떨어짐 */
+let PENOK=false; const PENW=28.4, penCx=document.createElement('canvas').getContext('2d');
+const penReady=Promise.all([['10px Natseon','가'],['10px Sarang','가'],['10px "Noto Sans KR"','0:–']].map(([f,t])=>document.fonts.load(f,t))).then(()=>{PENOK=true},e=>console.warn('만화 글꼴',e));
+function penK(t,v,h){ if(!PENOK) return ''; const w=(s,f,z)=>{ penCx.font='100px '+f; return penCx.measureText(s).width/100*z }, z=h?6.9:7.8;
+  const mm=(w(t+' ',h?'Sarang':'Natseon',z)+w(v,'"Noto Sans KR"',6.2)-.02*z*(t.length+1+v.length))*25.4/72; return mm>PENW?` style="--k:${(PENW/mm).toFixed(3)}"`:'' }
+function cuts27(no,a,b){ const D=CUT27[no]; if(!D) return ''; return `<div class="cut4">${D.P.slice(a,b).map((p,i)=>`<div class="cut"><svg viewBox="0 3 100 60">${p}</svg><span class="pen p${(a+i)%2}"${penK(D.CAP[a+i][0],D.CAP[a+i][1],(a+i)%2)}>${D.CAP[a+i][0]} <em class="sans">${D.CAP[a+i][1]}</em></span></div>`).join('')}</div>` }
 function pageL3(p,qt,kw){ const v=qt.v27, q='q'+qOf(p);
   const hasMap=qt.map&&qt.map.emph, hasPic=!hasMap&&qt.img&&qt.img.id;
   const flow=`<p class="b" data-f="today">${qt.guide.today?t27(qt.guide.today).replace(/\s*\n+\s*/g,'<br><i class="pi"></i>'):'<span class="empty">아직 쓰지 않음</span>'}</p>`;
@@ -2060,7 +2065,9 @@ if(EMBQ.get('embed')){ const embStart=(function(){
   $('gSave').onclick=async()=>{const c=gcfg();const gm=(t,ok)=>{$('gMsg').textContent=t;$('gMsg').style.color=ok?'#2E7D4F':'#b00';$('status').textContent=t};if(!c.token){gm('토큰 칸이 비어 있습니다. GitHub → Settings → Developer settings → Fine-grained token(저장소 CBSR, Contents: Read and write)을 만들어 붙여 넣으세요.');$('g_token').focus();return}gm('저장하는 중…',true);$('gSave').disabled=true;try{let sha;const r0=await fetch(api(c),{headers:hdr(c)});if(r0.ok){const j0=await r0.json();sha=j0.sha;try{const rq=JSON.parse(unb64(j0.content));const m=merge3(rq.qt||rq);await resolveConflicts(m.conflicts);localStorage.setItem(ED.key,JSON.stringify(DATA));fillForm(get(PLAN[cur].no));fillDays();$('selD').value=cur;render()}catch(e){}}
       const body={message:'가이드북 원고 '+new Date().toISOString().slice(0,16),content:b64(JSON.stringify({plan:'2027-365',updated:new Date().toISOString(),qt:cleanOut(DATA)},null,1)),branch:c.branch};if(sha)body.sha=sha;const r=await fetch(`https://api.github.com/repos/${c.repo}/contents/${c.path}`,{method:'PUT',headers:{...hdr(c),'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error(r.status+' '+(await r.text()).slice(0,80));setBase(cleanOut(DATA));try{await pushF0(c)}catch(e){console.warn('책머리 동기화 실패',e)};gm('GitHub에 저장됨 · '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})+' — 2~3분 뒤 앱과 작업실에 반영됩니다.',true);$('gSave').disabled=false;$('dlgGit').close()}catch(e){gm('저장 실패: '+e.message);$('gSave').disabled=false}};
   /* 인쇄 */
+  let penTried=PENOK; penReady.then(()=>{ if(!penTried&&PENOK) render(); penTried=true });
   $('btnPrint').onclick=()=>{
+    if(!penTried){ $('status').textContent='글꼴을 받는 중입니다…'; penReady.then(()=>{ penTried=true; $('btnPrint').click() }); return }
     if(saveT){clearTimeout(saveT);save();saveT=null}
     const mode=$('selPrint').value, p=PLAN[cur];
     let list=PLAN.filter((x,i)=>mode==='day'?i===cur:mode==='month'?x.m===p.m:(mode==='quarter'||mode==='book'||mode==='spring')?qOf(x)===qOf(p):(mode==='front'||mode==='ax')?false:true).filter(x=>get(x.no));
