@@ -457,6 +457,7 @@ self.addEventListener("fetch",e=>{{const r=e.request;if(r.method!=="GET")return;
   if(/firestore\\.googleapis\\.com|identitytoolkit|securetoken|firebaseinstallations/.test(u.hostname))return;
   /* 11-21 목사님(데이터·저장 공간): 성경 지구의 위성사진·높이 조각은 보관함에 넣지 않음(브라우저가 알아서 잠깐 보관). 넣으면 돌려 볼 때마다 휴대폰 저장 공간이 끝없이 참 */
   if(/ibasemaps-api\\.arcgis\\.com|maps\\.eox\\.at|gibs\\.earthdata\\.nasa\\.gov/.test(u.hostname)||/elevation-tiles-prod/.test(u.pathname))return;
+  if(/\\.pdf$/.test(u.pathname))return; /* 12-22: 내려받는 PDF(가이드북 13MB)는 보관함에 넣지 않음 */
   const shell=u.origin===location.origin&&!/bible\\.js|\\/terrain\\/|\\/terr[hwm]i?\\/|\\/icons\\/|\\/img\\//.test(u.pathname);
   /* 11-13: 앱 화면을 다시 열 때(탭이 지워졌다 돌아올 때 등) 망이 1.5초 안에 안 오면 보관본을 먼저 보여 주고, 새 판은 뒤에서 받아 둠(다음에 열 때 반영) */
   if(shell&&r.mode==="navigate"){{const net=fetch(r).then(res=>{{const cp=res.clone();caches.open(V).then(c=>c.put(r,cp));return res;}});
