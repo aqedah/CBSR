@@ -3075,7 +3075,7 @@ const GBD=()=>Y27?(typeof GBDESC!=="undefined"?GBDESC:null):GB26?(typeof GBDESC2
 /* 12-15 목사님: 가이드북 1권(1–84일)을 3단계(① 오늘의 흐름 ② 성경 읽기 ③ 나의 묵상)로 바꿨으니 앱도 같은 흐름으로.
    종이에서 뺀 것(눈여겨볼 것·지도·성경 전체로·해설)은 지우지 않고 각 단계 아래 '더 보기'로 접어 둠 → 앱이 확장판.
    되돌리기: FR3_TO=0 또는 주소에 ?frame=5 (가이드북 guide.html의 FRAME3·?frame=5와 짝) */
-const FR3_TO=334, /* 가이드북 3단계 원고가 있는 마지막 날(guide.html F3TO와 짝) */ FR3=(w,d)=>!!Y27&&FR3_TO>0&&((w-1)*7+d+1)<=FR3_TO&&!/[?&]frame=5/.test(location.search);
+const FR3_TO=365, /* 가이드북 3단계 원고가 있는 마지막 날(guide.html F3TO와 짝) */ FR3=(w,d)=>!!Y27&&FR3_TO>0&&((w-1)*7+d+1)<=FR3_TO&&!/[?&]frame=5/.test(location.search);
 /* 11-13 목사님: 오늘 탭 본문 설명은 가이드북의 '오늘의 흐름'으로 통일. 가이드북이 없는 날만 앱 요약 */
 const gbFlow=(w,d)=>{ const G=GBD(), x=G&&G[dayNo(w,d)]; return x&&x.t||""; };
 const GBQ=()=>Y27?(typeof GQT!=="undefined"?GQT:null):GB26?(typeof GQT26!=="undefined"?GQT26:null):null;
