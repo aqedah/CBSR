@@ -121,6 +121,13 @@ for pg in PAGES:
         ok=all(part.strip() in src for part in q.split('…'))
         if not ok: bad+=1; print('X',pg['t'],q,(bk or ''),c,v1,'\n   ',src)
 print('인용 어긋남',bad)
+# 3권부터는 b3.py, b4.py … 한 권에 한 파일(BOOK). 공통 도구는 axlib.py
+import glob,importlib,sys; sys.path.insert(0,H)
+import axlib
+AX={'2':{'name':'제사와 절기','css':CSS,'pages':PAGES}}
+for f in sorted(glob.glob(os.path.join(H,'b[0-9]*.py')),key=lambda f:int(re.search(r'b(\d+)\.py',f)[1])):
+    k=re.search(r'b(\d+)\.py',f)[1]; bk=importlib.import_module('b'+k).BOOK; axlib.check(k+'권',bk['pages'])
+    AX[k]={'name':bk['name'],'css':bk['css'],'pages':[{'t':p['t'],'h':p['h']} for p in bk['pages']]}
 js=('/* 2권부터의 부록. guide27/ax2/make_ax2.py가 만든 파일입니다. 여기서 고치지 말고 그 파일을 고친 뒤 다시 만듭니다. */\n'
-    'const AX27='+json.dumps({'2':{'name':'제사와 절기','css':CSS,'pages':PAGES}},ensure_ascii=False,separators=(',',':'))+';\n')
+    'const AX27='+json.dumps(AX,ensure_ascii=False,separators=(',',':'))+';\n')
 open(OUT,'w',encoding='utf8').write(js); print('ok',len(js))
