@@ -3724,16 +3724,17 @@ function seasonSheet(k){ const S=SEASON[k]; if(!S) return; const s=seasonsNow().
   sheet(S.t,`<p class="ssline" style="--sc:${S.c}">${esc(S.line)}</p>${s?`<p class="lead">${/^(kbu|harvest1|kbm|reform|harvest2)$/.test(k)?`${s.a.getFullYear()}년 ${md(s.a)}(주일)`:`올해: ${md(s.a)}${s.b-s.a>0?` – ${md(s.b)}`:""}`}${S.col?` · 절기 색 ${esc(S.col)}`:""}</p>`:""}<h4>어떤 절기인가요</h4><p>${esc(S.what)}</p><h4>이렇게 지내 보세요</h4><ul class="tgul">${S.how.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><h4>함께 읽을 말씀</h4>${S.r.map(x=>{ const r=vdbRef(x), t=vRange(r); return t?`<div class="yrkv lt"><q>${esc(t)}</q><small>${esc(thLab(r))}</small></div>`:""; }).join("")}${k==="kbm"?kbmHTML():""}`); if(k==="kbm") kbmMapInit(); }
 function bindBanners(root){ root.querySelectorAll("[data-yv]").forEach(b=>b.onclick=()=>yvOpen(+b.dataset.yv||0)); root.querySelectorAll("[data-shst]").forEach(b=>b.onclick=()=>shelfOpen()); root.querySelectorAll("[data-yr]").forEach(b=>b.onclick=()=>yrOpen());
   root.querySelectorAll("[data-ss]").forEach(b=>b.onclick=()=>seasonSheet(b.dataset.ss)); root.querySelectorAll("[data-ssx]").forEach(b=>b.onclick=()=>{ const s=seasonsNow().find(x=>x.k===b.dataset.ssx); if(s) ssHide(s); b.closest(".sbnr").remove(); }); }
-/* ===== 통독표·가이드북 PDF 내려받기(12-22 목사님): 공식 배포일 12월 27일부터 오늘 탭 배너와 메뉴에 나옴. 배너는 한 달(1월 26일까지)만 올리고 내림, 메뉴에는 계속 둠.
+/* ===== 통독표·가이드북 PDF 내려받기(12-22 목사님): 통독표는 바로, 가이드북은 공식 배포일 12월 27일부터 오늘 탭 배너와 메뉴에 나옴(open). 배너는 배포일부터 한 달(1월 26일까지)만 올리고 내림, 메뉴에는 계속 둠.
    통독표 = site_src/plan2027.pdf(A4 앞뒤 두 쪽) · 가이드북 = 빌드가 작업실 원고로 새로 만듦(tools/guide_pdf.js). 미리 보기: ?now=2026-12-27 */
-const PDFS={open:[2026,11,27],bannerTo:[2027,0,26],hide:"cbsr-pdf2701-hide",list:[
+const PDFS={bannerTo:[2027,0,26],hide:"cbsr-pdf2701-hide",list:[
   {id:"plan",url:"plan2027.pdf",name:"2027_365일_성경1독표.pdf",t:"365일 통독표",s:"A4",m:"2027 통독표 내려받기"},
-  {id:"guide",url:"guide2027_01.pdf",name:"2027_성경통독_가이드북_1월.pdf",t:"1월 가이드북",s:"A5",m:"1월 가이드북 내려받기"}]};
-const pdfOpen=()=>today0()>=new Date(...PDFS.open), pdfBannerOn=()=>pdfOpen()&&today0()<=new Date(...PDFS.bannerTo);
+  {id:"guide",url:"guide2027_01.pdf",name:"2027_성경통독_가이드북_1월.pdf",t:"1월 가이드북",s:"A5",m:"1월 가이드북 내려받기",open:[2026,11,27]}]};
+const pdfList=()=>PDFS.list.filter(x=>!x.open||today0()>=new Date(...x.open));
+const pdfHideV=()=>pdfList().map(x=>x.id).join(); /* 가이드북이 나오기 전에 닫은 사람에게도 27일 배너는 다시 한 번 보임 */
 const pdfAttr=x=>`href="${x.url}" download="${x.name}" data-pdf="${x.id}"`;
-function pdfBanner(){ if(!pdfBannerOn()) return ""; try{ if(localStorage.getItem(PDFS.hide)) return ""; }catch(e){}
-  return `<div class="sbnr ss pp" style="--sc:#2B6E49"><div class="ppin"><span class="sbk">2027년 성경통독</span><b>통독표와 가이드북을 내려받으세요</b><div class="ppr">${PDFS.list.map(x=>`<a ${pdfAttr(x)}><b>${x.t}</b><small>${x.s} PDF <i aria-hidden="true">↓</i></small></a>`).join("")}</div></div><button class="ssx" data-pdfx="1" aria-label="내려받기 배너 닫기">✕</button></div>`; }
-const pdfRows=()=>pdfOpen()?PDFS.list.map(x=>`<a class="mrow" ${pdfAttr(x)}><span>${x.m}</span><em>PDF</em><i aria-hidden="true">↓</i></a>`).join(""):"";
+function pdfBanner(){ const L=pdfList(); if(!L.length||today0()>new Date(...PDFS.bannerTo)) return ""; try{ if(localStorage.getItem(PDFS.hide)===pdfHideV()) return ""; }catch(e){}
+  return `<div class="sbnr ss pp" style="--sc:#2B6E49"><div class="ppin"><span class="sbk">2027년 성경통독</span><b>${L.length>1?"통독표와 가이드북을":"통독표를"} 내려받으세요</b><div class="ppr">${L.map(x=>`<a ${pdfAttr(x)}><b>${x.t}</b><small>${x.s} PDF <i aria-hidden="true">↓</i></small></a>`).join("")}</div></div><button class="ssx" data-pdfx="1" aria-label="내려받기 배너 닫기">✕</button></div>`; }
+const pdfRows=()=>pdfList().map(x=>`<a class="mrow" ${pdfAttr(x)}><span>${x.m}</span><em>PDF</em><i aria-hidden="true">↓</i></a>`).join("");
 /* 보통은 링크 그대로 내려받음. 카카오톡 안에서는 파일을 못 받으니 기본 브라우저로 열고, 아이폰 홈 화면 앱에서는 PDF가 화면을 덮어 돌아올 단추가 없으니 공유 창(파일에 저장·프린트)으로 */
 async function pdfShare(x){ if(x.busy) return; x.busy=true; try{
     if(!x.file){ toast("받는 중입니다. 잠시만 기다려 주세요"); const res=await fetch(x.url); if(!res.ok) throw new Error("HTTP "+res.status); x.file=new File([await res.blob()],x.name,{type:"application/pdf"}); }
@@ -3741,7 +3742,7 @@ async function pdfShare(x){ if(x.busy) return; x.busy=true; try{
   }catch(e){ if(!(e&&e.name==="AbortError")) toast(e&&e.name==="NotAllowedError"?"준비되었습니다. 한 번 더 눌러 주세요":"파일을 받지 못했습니다. 인터넷 연결을 확인해 주세요"); }
   finally{ x.busy=false; } }
 document.addEventListener("click",e=>{ const t=e.target.closest&&e.target.closest("[data-pdf],[data-pdfx]"); if(!t) return;
-  if(t.dataset.pdfx){ try{ localStorage.setItem(PDFS.hide,"1"); }catch(x){} const B=t.closest(".sbnrs"); t.closest(".sbnr").remove(); if(B&&!B.children.length) B.remove(); toast("메뉴에서 언제든 받을 수 있습니다"); return; }
+  if(t.dataset.pdfx){ try{ localStorage.setItem(PDFS.hide,pdfHideV()); }catch(x){} const B=t.closest(".sbnrs"); t.closest(".sbnr").remove(); if(B&&!B.children.length) B.remove(); toast("메뉴에서 언제든 받을 수 있습니다"); return; }
   const x=PDFS.list.find(v=>v.id===t.dataset.pdf), k=envKind(); if(!x) return;
   if(k==="kakao"){ e.preventDefault(); location.href="kakaotalk://web/openExternal?url="+encodeURIComponent(new URL(x.url,location.href).href); }
   else if(k==="ios"&&isStandalone()){ e.preventDefault(); pdfShare(x); } });
