@@ -796,7 +796,7 @@ function terrainTiles(lon0,lon1,lat0,lat1,px){ if(window.TDBG) console.log('bbox
   t.push(under, main);
   t.push('</g>'); return t.join('');
 }
-const FRAME3=[1]; /* 12-22: 3단계 원고가 있는 1–84일(예전 1권 창–룻)이 기준. 달 권으로 나눈 뒤에도 날 번호로 가림 */
+const FRAME3=[1,2,3]; /* 12-22 목사님: 사무엘상부터도 3단계로 — 원고가 있는 85–205일(예전 2·3권)까지 */ /* 12-22: 3단계 원고가 있는 1–84일(예전 1권 창–룻)이 기준. 달 권으로 나눈 뒤에도 날 번호로 가림 */
 const f3=p=>!!p&&!ED.trial&&FRAME3.includes(q5Of(p))&&!/[?&]frame=5/.test(location.search);
 const F3CAP=!/[?&]frame=5/.test(location.search); /* 12-14 목사님: 지도 설명의 '개략도' 삭제(예전 틀로 볼 때만 남음) */
 function svgMap(m,wmm,hTarget){
