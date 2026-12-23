@@ -35,7 +35,7 @@ for p in D['PLAN']:
     v=Q[str(n)]['v27']; rs=books(p['t']); assert rs,p['t']
     size=sum(len(t)+7 for b,a,z in rs for c in range(a,z+1) for t in B[b][c-1])
     t=f"\n## {n}일 — 읽을 본문 {p['t']}\n"+''.join(f"표시{i}: {m['tool']} {m['text']}\n" for i,m in enumerate(v['marks'],1))+f"찾기: {v['find']}\n잇기: {v['link']}\n성품: {v['god'][0]}\n"
-    if cur is None or cur['size']+size>50000 or p['m']!=cur['m']:
+    if cur is None or cur['size']+size>57000:
         cur={'m':p['m'],'days':[n,n],'size':0,'body':'','ranges':[]}; P.append(cur)
     cur['days'][1]=n; cur['size']+=size+len(t); cur['body']+=t; cur['ranges']+=rs
 out=[{'days':c['days'],'text':HEAD.format(a=c['days'][0],z=c['days'][1])+c['body'],'ranges':c['ranges']} for c in P]
