@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>2027 통독표 앞면</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position: relative; width: 794px; height: 1123px; box-sizing: border-box; padding: 46px 32px 30px; background: #ffffff; font-family: 'Noto Sans KR', sans-serif; color: #1d2a22; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: stretch; justify-content: space-between; border-bottom: 2px solid #2b6b47; padding-bottom: 14px; margin-bottom: 4px">
+<div style="display: flex; align-items: center; gap: 10px">
+<h1 style="margin: 0; font-size: 34px; font-weight: 900; letter-spacing: -0.02em; line-height: 40px">365일 성경1독표</h1>
+</div>
+<div style="display: flex; flex-direction: column; align-items: flex-end; justify-content: flex-end; gap: 4px">
+<div style="display: flex; align-items: flex-end; gap: 6px; font-size: 13px; color: #555"><span>이름</span><span style="display: inline-block; width: 170px; height: 30px; border-bottom: 1px solid #6b7a70"></span></div>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{months}}" as="mo" hint-placeholder-count="6">
+<div style="display: flex; flex-direction: column">
+<div style="display: flex; align-items: baseline; gap: 4px; background: #2b6b47; color: #ffffff; padding: 5px 7px; border-radius: 3px 3px 0 0">
+<span style="font-size: 18px; font-weight: 900">{{mo.m}}</span><span style="font-size: 12px; font-weight: 500">월</span>
+</div>
+<sc-for list="{{mo.rows}}" as="r" hint-placeholder-count="31">
+<div style="{{r.style}}">
+<div style="display: flex; align-items: center; gap: 3px; height: 18px">
+<span style="width: 15px; height: 15px; box-sizing: border-box; border: 1.3px solid #4f5d54; border-radius: 2px; flex: none; background: #ffffff"></span>
+<span style="{{r.dstyle}}"><span style="{{r.zstyle}}">0</span>{{r.d}}</span>
+<span style="transform: translateY(-1.1px); flex: 1; min-width: 0; font-size: 12px; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden">{{r.s}}</span>
+
+</div>
+<sc-if value="{{r.fe}}" hint-placeholder-val="{{ false }}"><div style="display: flex; align-items: center; gap: 3px"><span style="width: 15px; height: 0; flex: none"></span><div style="{{r.fstyle}}">{{r.ft}}</div></div></sc-if>
+</div>
+</sc-for>
+</div>
+</sc-for>
+</div>
+<div style="margin-top: auto; border-top: 1px solid #c9d6cd; padding-top: 8px; text-align: center; white-space: nowrap; font-size: 13px; color: #1d2a22"><span style="color: rgb(43, 107, 71); font-weight: 700; margin-right: 10px">2027년 교회 표어: 복음들고 세상으로</span>또 이르시되 너희는 온 천하에 다니며 만민에게 복음을 전파하라 (마가복음 16:15)</div>
+<img src="/_blob/c3ce2d508d41d069050b436aa80c5abe" alt="" aria-hidden="true" style="position: absolute; left: 50%; top: 53%; transform: translate(-50%, -50%); width: 460px; height: auto; opacity: 0.1; pointer-events: none">
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":794,"height":1123}}'>
+class Component extends DCLogic {
+renderVals() {
+const M = [1, 2, 3, 4, 5, 6];
+const D = "창 1–2;창 3–5;창 6–9;창 10–11;창 12–14;창 15–17;창 18–19;창 20–21;창 22–24;창 25–26;창 27–28;창 29–31;창 32–33;창 34–36;창 37–38;창 39–41;창 42–45;창 46–47;창 48–50;출 1–2;출 3–6;출 7–11;출 12–13;출 14–15;출 16–18;출 19–20;출 21–24;출 25–27;출 28–31;출 32–34;출 35–38|출 39–레 3;레 4–7;레 8–10;레 11–12;레 13–15;레 16–17;레 18–20;레 21–22;레 23–24;레 25–27;민 1–2;민 3–4;민 5–6;민 7–8;민 9–10;민 11–12;민 13–15;민 16–19;민 20–21;민 22–25;민 26–27;민 28–30;민 31–32;민 33–34;민 35–36;신 1–3;신 4–5;신 6–8|신 9–11;신 12–14;신 15–16;신 17–21;신 22–26;신 27–28;신 29–30;신 31–34;수 1–4;수 5–8;수 9–12;수 13–14;수 15–17;수 18–19;수 20–21;수 22–24;삿 1–2;삿 3–5;삿 6–8;삿 9;삿 10–12;삿 13–16;삿 17–18;삿 19–21;룻 1–4;삼상 1–3;삼상 4–7;삼상 8–10;삼상 11–12;삼상 13–15;삼상 16–18|삼상 19–20;삼상 21–23;삼상 24–26;삼상27–삼하1;삼하 2–4;삼하 5–6;삼하 7–10;삼하 11–12;삼하 13–14;삼하 15–16;삼하 17–18;삼하 19–20;삼하 21–22;삼하 23–24;왕상 1–2;왕상 3–5;왕상 6–7;왕상 8;왕상 9–11;왕상 12–14;왕상 15–16;왕상 17–19;왕상 20–22;왕하 1–2;왕하 3–5;왕하 6–8;왕하 9–10;왕하 11–13;왕하 14–15;왕하 16–17|왕하 18–20;왕하 21–23;왕하 24–25;대상 1–3;대상 4–5;대상 6;대상 7–9;대상 10–12;대상 13–16;대상 17–22;대상 23–26;대상 27–29;대하 1–4;대하 5–7;대하 8–9;대하 10–13;대하 14–16;대하 17–21;대하 22–25;대하 26–28;대하 29–31;대하 32–33;대하 34–36;스 1–2;스 3–6;스 7–8;스 9–10;느 1–3;느 4–6;느 7–8;느 9–10|느 11–13;에 1–5;에 6–10;욥 1–3;욥 4–7;욥 8–10;욥 11–14;욥 15–17;욥 18–21;욥 22–28;욥 29–31;욥 32–37;욥 38–42;시 1–7;시 8–14;시 15–24;시 25–29;시 30–33;시 34–37;시 38–41;시 42–45;시 46–49;시 50–55;시 56–60;시 61–68;시 69–72;시 73–77;시 78;시 79–83;시 84–89";
+const F = { "1-3": "신년감사주일 성찬식", "1-10": "청지기 헌신예배", "1-17": "세계선교주일", "2-14": "남전도회 헌신예배", "2-10": "사순절 시작(재의 수요일)", "3-7": "교회설립71주년주일", "3-21": "종려주일 성찬식", "3-28": "부활주일", "4-4": "여전도회헌신예배", "4-11": "새가족의 날", "4-25": "한국성서대학주일", "5-2": "어린이주일", "5-9": "어버이주일", "5-16": "스승의 주일 " };
+const S = { "2-10": "사순절" };
+const H = { "1-1": "신정", "2-6": "설날 연휴", "2-7": "설날", "2-8": "설날 연휴", "2-9": "대체공휴일", "3-1": "삼일절", "5-1": "노동절", "5-3": "대체공휴일", "5-5": "어린이날", "5-13": "부처님오신날", "6-6": "현충일" }; /* 공휴일(우주항공청 2027 자료): 날짜만 빨갛게 */
+const HN = { "2-6": "설날 연휴", "2-7": "설날", "2-8": "설날 연휴" }; /* 이름을 적는 공휴일: 설, 추석 */
+const months = D.split("|").map((col, i) => {
+const m = M[i];
+const rows = col.split(";").map((s, j) => {
+const d = j + 1;
+const sun = new Date(2027, m - 1, d).getDay() === 0;
+const sea = (m === 2 && d >= 10) || (m === 3 && d <= 27);
+return {
+d: d, s: s, fe: !!(F[m + "-" + d] || HN[m + "-" + d]), ft: (S[m + "-" + d] || F[m + "-" + d]) || HN[m + "-" + d] || "",
+fstyle: "flex: 1; min-width: 0; font-size: 9px; font-weight: 700; line-height: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.02em; color: " + ((S[m + "-" + d] || F[m + "-" + d]) ? "#9A451B" : "#c62828") + ";",
+style: "display: flex; flex-direction: column; justify-content: center; height: 28px; box-sizing: border-box; padding: 0 4px; border-bottom: 1px solid #dfe6e1;" + (sun ? (sea ? " background: #cbb8ea;" : " background: #e3efe6;") : (sea ? " background: #e6dcf5;" : "")),
+zstyle: d < 10 ? "visibility: hidden;" : "display: none;",
+dstyle: "transform: translateY(-1.5px); width: 14px; flex: none; text-align: left; white-space: nowrap; font-size: 11px; font-variant-numeric: tabular-nums;" + (sun ? " font-weight: 900; color: #c62828;" : (H[m + "-" + d] ? " font-weight: 900; color: #c62828;" : (new Date(2027, m - 1, d).getDay() === 6 ? " font-weight: 700; color: #1f5fbf;" : " color: #555;")))
+};
+});
+return { m: m, rows: rows };
+});
+const fests = Object.keys(F).map(k => ({ k: k.replace("-", "/"), t: F[k] }));
+return { months: months, fests: fests };
+}
+}
+</script>
+</body>
+</html>

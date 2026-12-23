@@ -3725,7 +3725,7 @@ function seasonSheet(k){ const S=SEASON[k]; if(!S) return; const s=seasonsNow().
 function bindBanners(root){ root.querySelectorAll("[data-yv]").forEach(b=>b.onclick=()=>yvOpen(+b.dataset.yv||0)); root.querySelectorAll("[data-shst]").forEach(b=>b.onclick=()=>shelfOpen()); root.querySelectorAll("[data-yr]").forEach(b=>b.onclick=()=>yrOpen());
   root.querySelectorAll("[data-ss]").forEach(b=>b.onclick=()=>seasonSheet(b.dataset.ss)); root.querySelectorAll("[data-ssx]").forEach(b=>b.onclick=()=>{ const s=seasonsNow().find(x=>x.k===b.dataset.ssx); if(s) ssHide(s); b.closest(".sbnr").remove(); }); }
 /* ===== 통독표·가이드북 PDF 내려받기(12-22 목사님): 통독표는 바로, 가이드북은 공식 배포일 12월 27일부터 오늘 탭 배너와 메뉴에 나옴(open). 배너는 배포일부터 한 달(1월 26일까지)만 올리고 내림, 메뉴에는 계속 둠.
-   통독표 = site_src/plan2027.pdf(A4 앞뒤 두 쪽) · 가이드북 = 빌드가 작업실 원고로 새로 만듦(tools/guide_pdf.js). 미리 보기: ?now=2026-12-27 */
+   통독표 = site_src/plan2027.pdf(A4 앞뒤 두 쪽, 만드는 법은 tools/plan_pdf/make.py · 12-23 남전도회 헌신예배 2/7 → 2/14) · 가이드북 = 빌드가 작업실 원고로 새로 만듦(tools/guide_pdf.js). 미리 보기: ?now=2026-12-27 */
 const PDFS={bannerTo:[2027,0,26],hide:"cbsr-pdf2701-hide",list:[
   {id:"plan",url:"plan2027.pdf",name:"2027_365일_성경1독표.pdf",t:"365일 통독표",s:"A4",m:"2027 통독표 내려받기"},
   {id:"guide",url:"guide2027_01.pdf",name:"2027_성경통독_가이드북_1월.pdf",t:"1월 가이드북",s:"A5",m:"1월 가이드북 내려받기",open:[2026,11,27]}]};
