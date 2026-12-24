@@ -52,7 +52,7 @@ for f in sorted(glob.glob(H+'/god/m*.txt')):
                     else: x['v27']['god']=x.pop(k)
                     x['u']=now; n+=1
             continue
-        base=x.get('old1224a',x['apply']); m=APX.fullmatch(base); assert m,(d,base)
+        base=x.get('old1224a',x['apply']); base=base.replace(*AP[d]) if d in AP else base; m=APX.fullmatch(base); assert m,(d,base)
         pre={'':m[1],'=':m[1],'-':''}.get(pre,pre); act={'':m[3],'=':m[3],'-':''}.get(act,act)
         god=[ref,f'**{ask}** {why}'.strip()]; new=' '.join(s for s in (pre,f'**{ap}**',f'**→ {act}**' if act else '') if s)+m[4]
         b0=AB.index(ref.split()[0]) if ' ' in ref else rs[0][0]; R=refs(ref+' ; '+why+' ; '+pre+' ; '+act,b0)
