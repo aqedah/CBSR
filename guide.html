@@ -1122,7 +1122,12 @@ function pageR3(p,qt,hw){ const cut=cuts27(p.no,4,8);
 const MEET=/^\*\*([^*]*?(하나님|예수님|주님|왕)은 [^*]*어떤 분이[^*]*|하나님은 [^*]*어떤 분이[^*]*)\*\*\s*([\s\S]*)$/;
 const meetOf=v=>{ const g=(v&&v.god)||[]; return /^[가-힣]{0,2} ?\d+:[\d–, ]+$/.test((g[0]||'').trim())?MEET.exec((g[1]||'').trim()):null };
 function meet27(ref,m,t){
-  return `<p class="q" data-f="g27b">${t27('**'+m[1]+'('+ref.trim()+')** '+m[3]).replace(/\s*(<b>)?→/,(x,b)=>'<br>'+(b||'')+'→')}</p><div class="lnw mt3${t?' hw':''}">${'<div class="ln"></div>'.repeat(3)}${t?`<div class="hwt">${esc(t).replace(/ \/ /g,'<br>')}</div>`:''}</div>` }
+  const h=t27('**'+m[1]+'('+ref.trim()+')** '+m[3]), x=h.match(/^([\s\S]*?)\s*((?:<b>)?→[\s\S]*)$/);
+  const ln=(n,t,c)=>`<div class="lnw ${c}${t?' hw':''}">${'<div class="ln"></div>'.repeat(n)}${t?`<div class="hwt">${esc(t).replace(/ \/ /g,'<br>')}</div>`:''}</div>`;
+  if(!x) return `<p class="q" data-f="g27b">${h}</p>${ln(3,t,'mt3')}`;
+  /* 12-25 목사님: 두 물음을 두 줄로 붙이니 오른쪽 여백이 애매함 → 물음마다 바로 밑에 답할 줄(첫 물음 한 줄, 둘째 물음 두 줄) */
+  const a=String(t||'').split(' / ');
+  return `<p class="q" data-f="g27b">${x[1]}</p>${ln(1,a[0],'mt3 mta')}<p class="q" data-f="g27b">${x[2]}</p>${ln(2,a.slice(1).join(' / '),'mtb')}` }
 function pray3(t){ const m=String(t||'').match(/^([\s\S]*?[.!?])\s+([\s\S]*)$/);
   return `오늘의 기도</p><div class="lnw pr3${t?' hw':''}"><div class="ln lb"><span class="sans">지금 내 마음</span></div><div class="ln lb"><span class="sans">구하는 것</span></div>${m?`<div class="hwt" style="left:16mm">${esc(m[1])}</div><div class="hwt" style="left:16mm;top:5.9mm">${esc(m[2])}</div>`:''}</div>` }
 function pageL(p,qt,kw){ return qt&&qt.v27?(f3(p)?pageL3(p,qt,kw):pageL27(p,qt,kw)):pageL0(p,qt) }
@@ -1179,7 +1184,7 @@ const inMini=(el,root)=>!!el.closest('.howmini')&&!(root.closest&&root.closest('
 function dist27(root,s){ s=s||1; root.querySelectorAll('.pg.n27').forEach(pg=>{ if(inMini(pg,root)) return;
   const slackOf=()=>{ const pr=pg.getBoundingClientRect(); const ab=pg.querySelector('.after,.cut8'); const lim=ab?ab.getBoundingClientRect().top:pr.bottom-11*MM*s; let mb=0; pg.querySelectorAll(':scope > *:not(.after):not(.cut8):not(.pn)').forEach(e=>{const r=e.getBoundingClientRect();if(r.bottom>mb)mb=r.bottom}); return (lim-mb)/s/MM };
   const RES=1.5; const bump=(els,cap,prop)=>{ els=els.filter(Boolean); if(!els.length) return; const sl=slackOf()-RES; if(sl<=0) return; const add=Math.min(sl/els.length,cap); els.forEach(g=>{ const cs=getComputedStyle(g); g.style[prop]=(parseFloat(cs[prop])/MM+add)+'mm' }) };
-  if(pg.classList.contains('r')){ const lnw=[...pg.querySelectorAll(':scope > .lnw')]; const order=(pg.classList.contains('f3')?(pg.querySelector('.mt3')?[4,3,1]:[4,2,3,1]):[0,2,3,1]).filter(i=>lnw[i]); /* 12-24 청년 답변: 남는 줄을 기도 칸에 먼저(예전 차례에는 기도 칸이 없어 늘 두 줄이었음) */ let k=0,guard=0;
+  if(pg.classList.contains('r')){ const lnw=[...pg.querySelectorAll(':scope > .lnw')]; const order=(pg.classList.contains('f3')?(pg.querySelector('.mtb')?[5,4,1]:pg.querySelector('.mt3')?[4,3,1]:[4,2,3,1]):[0,2,3,1]).filter(i=>lnw[i]); /* 12-24 청년 답변: 남는 줄을 기도 칸에 먼저(예전 차례에는 기도 칸이 없어 늘 두 줄이었음) */ let k=0,guard=0;
     while(slackOf()>5.4+RES+2&&guard++<12){ const l=document.createElement('div'); l.className='ln'; lnw[order[k%order.length]].appendChild(l); k++ }
     bump([...pg.querySelectorAll(':scope > .lab')],3,'marginTop');
   } else { /* 11-25 목사님: 왼쪽이 넘치면 말뜻을 빼고, 그래도 넘치면 ✓ 없는 눈여겨볼 것을 빼며 남은 ✓도 뺀다 */
