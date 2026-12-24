@@ -45,12 +45,13 @@ if sys.argv[1:]==['back']:
         if 'old1224m' in x: put(x,x.pop('old1224m')); x['u']=now; n+=1
 else:
     for d,e in D.items():
+        if d==2: continue   # 12-25: 흐름은 새 원칙으로 다시 썼고 2일은 g27_day2_1225.py가 맡음. 여기 적힌 옛 흐름(today)은 쓰지 않음
         x=X[str(d)]; old=x.get('old1224m') or grab(x)
         for tool,t,w,r in e['m']:
             assert re.search(r'\{[^}]+\}',t) and t.endswith('.'),(d,t)
             assert w in ' '.join(b for _,b in vs(d,r)),(d,w,r)
             assert r.split(':')[0]+':' in t,(d,t)
-        s=dict(today=e.get('today') or old['today'],word=e.get('word') or old['word'],q=e['q'],christ=e['christ'] or old['christ'],
+        s=dict(today=x['guide']['today'],word=e.get('word') or old['word'],q=e['q'],christ=e['christ'] or old['christ'],
           marks=[{'tool':a,'text':b} for a,b,_,_ in e['m']],find=e['find'],link=e['link'],
           god=[e['gr'],f"**{e['g1']}** **→ {e['g2']}**"],apply=f"{e['a']} **{e['b']}** **→ {e['c']}**",pray=e['pray'])
         mine=s['q']+s['find']+s['link']
