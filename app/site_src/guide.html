@@ -193,6 +193,15 @@ dialog .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
 .pg.ep{background:color-mix(in srgb,var(--mainL) 70%,#fff)}
 .pg.fm{font-size:10pt;line-height:1.5}
 .pg .fh{font-family:"Noto Sans KR",sans-serif;font-size:15pt;font-weight:800;color:var(--main);margin:0 0 4mm;padding-bottom:1.6mm;border-bottom:0.4mm solid var(--main)}
+/* 12-24 목사님: 권 끝 부록 '날마다 읽는 해설'(미주처럼) */
+.pg.ntp .ntl{display:flex;flex-direction:column;height:184mm}
+.pg.ntp .ntl>i{flex:1 1 2mm;min-height:1.8mm;max-height:7mm}
+.pg.ntp .ntl.h1{height:163.2mm}
+.pg.ntp .nh{font-family:"Noto Sans KR",sans-serif;font-size:9pt;line-height:1.4;font-weight:700;color:var(--main);margin:0 0 .4mm}
+.pg.ntp .nh small{font-size:8pt;font-weight:400;color:#555;margin-left:1.6mm}
+.pg.ntp .nb{font-size:var(--nfs,9pt);line-height:var(--nlh,1.6);margin:0;text-align:justify;word-break:break-all}
+.pg.ntp .nb .vs{white-space:nowrap}
+.pg .pn .pnt{font-size:7pt;margin-right:2.2mm}
 .pg .fh2{font-family:"Noto Sans KR",sans-serif;font-size:12pt;font-weight:700;color:var(--main);margin:0 0 2.4mm}
 .pg .fp{margin:0 0 3mm;text-align:justify}
 .pg .fp.sm{font-size:9pt;color:#444;margin-bottom:2.2mm}
@@ -322,7 +331,7 @@ dialog .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
 /* 11-25: ② 성경 읽기 끝 '마음에 남은 말씀' — 번호 없는 소제목, 이름 붙은 점선 */
 .pg .wh3{margin:2.2mm 0 1.6mm}.pg .wh3 .lab{margin:0 0 .6mm;font-weight:700}.pg .wh3 .rd{margin:0} .pg .wh3 .lab .chip{margin:0 0 0 1.6mm;font-size:7pt;line-height:1.35;vertical-align:.2mm}
 .pg .keep{margin:2.4mm 0 0}.pg .keep .kh{display:flex;justify-content:space-between;align-items:baseline;font-size:9.4pt;font-weight:700;margin:0;color:var(--ink)}
-.pg .keep .kh span{font-size:7.8pt;font-weight:400;color:#888}.pg .keep .lnw{margin:0}.pg .ln.lb{position:relative}.pg .ln.lb span{position:absolute;left:0;bottom:.5mm;font-size:6.6pt;color:#999}.pg .mt3 .ln.lb span{font-size:7.6pt;color:#777}.pg .mt3 .ln.lb span.en{left:auto;right:0}
+.pg .keep .kh span{font-size:7.8pt;font-weight:400;color:#888}.pg .keep .lnw{margin:0}.pg .ln.lb{position:relative}.pg .ln.lb span{position:absolute;left:0;bottom:.5mm;font-size:6.6pt;color:#999}
 .pg .ln{border-bottom:0.15mm dotted #999;height:5.9mm}
 .pg.n27.r > .lnw .ln{height:5.4mm} /* 11-26: 찾기를 다음 줄로 내린 만큼 오른쪽 쓰는 줄을 5.9→5.4mm */
 .pg .lnw.hw{position:relative}
@@ -586,7 +595,7 @@ html,body,.pg,.pg *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
       <label class="f"><span class="k"><b>앱에만 · 긴 이야기로 이어 보기</b> (줄마다 하나: <code>도구 | 문장</code>, 인쇄에는 나오지 않고 앱 본문 탭 ③ 읽은 뒤에만)</span><textarea id="m27" rows="4" placeholder="◆ 반복 | 형들이 두려워한 &quot;미워하여&quot;(50:15)는 에서가 품던 마음입니다(27:41)."></textarea></label>
       <div class="hint">✓ 항목은 ② 표시 차례대로. ④ 관찰의 답은 먼저 주지 않습니다. 남는 자리는 도구(점층·전형장면·아이러니·침묵…)로 채웁니다.</div>
       <label class="f"><span class="k"><b>③ 오늘 만난 하나님 — 대표 구절</b> (장절만. 지면에는 물음 끝에 (22:14)로 나옵니다)</span><input type="text" id="g27a" placeholder="22:14"></label>
-      <label class="f"><span class="k"><b>③ 오늘 만난 하나님 — 고백과 이유를 묻는 글</b> (날마다 다르게, 할 일은 적용에서)</span><textarea id="g27b" rows="2" placeholder="**아브라함이 산에서 만난 하나님은 어떤 분이십니까?** 눈을 들어 무엇을 보았는지 22:13에서 찾아 적어 보세요."></textarea></label>
+      <label class="f"><span class="k"><b>③ 오늘 만난 하나님 — 물음 한 문장</b> (날마다 다르게, 뒤에 안내를 붙이지 않음)</span><textarea id="g27b" rows="2" placeholder="**아브라함이 산에서 만난 하나님은 어떤 분이십니까?**"></textarea></label>
       <details id="fl27"><summary>본문 관찰을 찾기 → 잇기 두 걸음으로 (찾기를 비우면 물음 하나)</summary><div class="hint">찾기를 쓰면 아래 [1] 본문 관찰 칸에는 본문 정리 문장만 둡니다. 찾기 = 지정한 절에 답이 있는 물음, 잇기 = 찾은 것의 뜻을 묻는 물음. 문장 앞머리는 처음 막히는 날에만(끝맺음은 쓰지 않음).</div>
       <label class="f"><span class="k"><b>찾기</b></span><textarea id="fd27" rows="2" placeholder="3:5–6에서 바울은 자기와 아볼로를 무엇이라 부르고, 두 사람이 한 일은 무엇입니까?"></textarea></label>
       <label class="f"><span class="k"><b>잇기</b></span><textarea id="lk27" rows="2" placeholder="이것을 기억하며 3:7을 읽어 보세요. 바울은 왜 …할까요?"></textarea></label>
@@ -595,7 +604,7 @@ html,body,.pg,.pg *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
       <label class="f"><span class="k"><b>① 본문 관찰 — 나</b></span><textarea id="q27b" rows="2"></textarea></label>
       <label class="f"><span class="k"><b>③ 오늘 만난 하나님 — 나, 인용(장절)</b></span><input type="text" id="g27c"></label>
       <label class="f"><span class="k"><b>③ 오늘 만난 하나님 — 나, 물음</b></span><textarea id="g27d" rows="2"></textarea></label></details>
-      <div class="hint">오늘 만난 하나님(12-24)은 "오늘 본문에서 하나님은 …하시는 분이십니다"라고 고백하고 그 이유를 적는 칸입니다. 대표 구절 하나 → 그날 장면을 짚는 말 → 굵은 물음 → 이유를 찾을 곳. 내 형편과 할 일은 묻지 않습니다(적용에서). 답이 되는 성품 낱말(신실하신, 자비로운)은 물음에 미리 쓰지 않습니다. 적용은 「앞 문장(본문, 장절) **앞에서 떠올린 … 물음?** **→ 이어지는 물음**」, 기도 칸과 겹치지 않게. 해설은 그날 묵상을 넓히고 "하나님은 ~분입니다."로 맺습니다.</div>
+      <div class="hint">오늘 만난 하나님(12-24)은 "오늘 본문에서 하나님은 …하시는 분이십니다"라고 고백하는 칸입니다. 물음 한 문장과 빈 줄 셋만 둡니다. 장절은 답이 글자로 있는 한두 절. 내 형편과 할 일은 묻지 않습니다(적용에서). 답이 되는 성품 낱말(신실하신, 자비로운)은 물음에 미리 쓰지 않습니다. 적용은 「앞 문장(본문, 장절) **앞에서 떠올린 … 물음?** **→ 이어지는 물음**」, 기도 칸과 겹치지 않게. 해설은 그날 묵상을 넓히고 "하나님은 ~분입니다."로 맺습니다.</div>
     </fieldset>
     <fieldset><legend>머리</legend><label class="f"><span class="k"><b>소제목</b> <span class="cnt" data-for="sub"></span></span><input type="text" id="sub" data-max="30" placeholder="비우면 통독표 소제목"></label></fieldset>
     <fieldset><legend><span class="n">1</span>읽기 전</legend>
@@ -1093,26 +1102,27 @@ ${sec1}
 ${word}
 <p class="sec sans go"><span class="n">2</span>성경 읽기<span class="scn" data-f="s27">${(v.scenes||[]).map(x=>`<i>${esc(x)}</i>`).join('')}</span></p>
 <div class="mk" data-f="k27">${marks}</div>
-<div class="keep"><p class="kh sans">마음에 남은 말씀<span>읽고 나서 바로, 긴 말씀은 마음에 닿은 데만 적습니다</span></p><div class="lnw${kw&&kw[0]?' hw':''}"><div class="ln lb"><span class="sans">말씀 · 장절</span></div><div class="ln"></div><div class="ln lb"><span class="sans">이유</span></div>${kw&&kw[0]?`<div class="hwt" style="left:12mm">${esc(kw[0])}</div><div class="hwt" style="left:6mm;top:11.8mm">${esc(kw[1]||'')}</div>`:''}</div></div>
+<div class="keep"><p class="kh sans">마음에 남은 말씀</p><div class="lnw${kw&&kw[0]?' hw':''}"><div class="ln lb"><span class="sans">말씀 · 장절</span></div><div class="ln"></div><div class="ln lb"><span class="sans">이유</span></div>${kw&&kw[0]?`<div class="hwt" style="left:12mm">${esc(kw[0])}</div><div class="hwt" style="left:6mm;top:11.8mm">${esc(kw[1]||'')}</div>`:''}</div></div>
 ${whole3(p,qt)}${cut?`<div class="cut8">${cut}</div>`:''}
 <div class="pn">${pageNo(p)}</div>
 </div>` }
 /* 12-15 목사님: 적용 물음 뒤의 "→" 실천 문장은 3단계 지면에도 싣는다(처음 3단계로 바꿀 때는 떼어 냈음) */
 function pageR3(p,qt,hw){ const cut=cuts27(p.no,4,8);
+  const np=notePg(p);
   return pageR27(p,qt,hw).replace('<div class="pg r n27 ','<div class="pg r n27 f3 ').replace('<span class="n">4</span>나의 묵상','<span class="n">3</span>나의 묵상')
     .replace(/<div class="after">[\s\S]*?<\/div>\n<div class="pn">/,()=>`<p class="prayS" data-f="pray"><span class="k sans">함께 드리는 기도</span>${t27(qt.pray)}</p>\n${cut?`<div class="cut8">${cut}</div>\n`:''}<div class="pn">`)
-    .replace('하나님의 성품</p>','오늘 만난 하나님<span class="gah">'+(meetOf(qt.v27)?'어려우면, 적힌 절에서 본 말씀이나 일을 그대로 옮겨 적습니다':'내 일이 떠오르지 않으면, 이 하나님께 하고 싶은 말을 적습니다')+'</span></p>')
-    .replace(/오늘의 기도<\/p><div class="lnw[\s\S]*?(?=\n)/,()=>pray3(hw&&hw[4])) }
+    .replace('하나님의 성품</p>','오늘 만난 하나님</p>')
+    .replace(/오늘의 기도<\/p><div class="lnw[\s\S]*?(?=\n)/,()=>pray3(hw&&hw[4])).replace('<div class="pn">',m=>m+(np?`<span class="pnt">해설 ${np}쪽</span>`:'')) }
 /* 12-24 목사님: 칸 제목 「하나님의 성품」 → 「오늘 만난 하나님」(물음이 성품 찾기가 아니라 그 하나님과 나를 잇는 것이라서) */
 /* 12-24 청년 답변("하나님께서 원하시는 기도가 맞는지 확신이 없어"): 빈 줄만 있던 기도 칸에 시작할 말과, 위에 적은 것에서 이어 가는 길을 줌 */
-/* 12-24 목사님: 오늘 만난 하나님 = "…에게 하나님은 어떤 분이십니까?(22:14)" → "하나님은 …하시는 분이십니다" 고백 → 그 이유. 구절 본문은 싣지 않고 장절만 안내(docs/CBSR_2027_오늘만난하나님_작성원칙_2026-12-24.md).
-   원고 v27.god = ['22:14', '**물음** 이유 안내']. 쓰는 줄의 첫말은 물음에 나온 대로(하나님은·예수님은·주님은·왕은). 이 꼴이 아닌 옛 원고(2026 체험판)는 예전 꼴로 나옴 */
+/* 12-24 목사님: 오늘 만난 하나님 = "…에게 하나님은 어떤 분이십니까?(22:14)" 물음 하나와 빈 줄 셋. 줄 이름("분이십니다", "그렇게 답한 이유")과 칸 옆 회색 안내는 두지 않음 — "질문이 명확하면 적을 답도 명확합니다"(docs/CBSR_2027_오늘만난하나님_작성원칙_2026-12-24.md).
+   원고 v27.god = ['22:14', '**물음**']. 이 꼴이 아닌 옛 원고(2026 체험판)는 예전 꼴로 나옴 */
 const MEET=/^\*\*([^*]*?(하나님|예수님|주님|왕)은 [^*]*어떤 분이[^*]*|하나님은 [^*]*어떤 분이[^*]*)\*\*\s*([\s\S]*)$/;
 const meetOf=v=>{ const g=(v&&v.god)||[]; return /^[가-힣]{0,2} ?\d+:[\d–, ]+$/.test((g[0]||'').trim())?MEET.exec((g[1]||'').trim()):null };
-function meet27(ref,m,t){ const a=String(t||'').split(' / ');
-  return `<p class="q" data-f="g27b">${t27('**'+m[1]+'('+ref.trim()+')** '+m[3])}</p><div class="lnw mt3${t?' hw':''}"><div class="ln lb"><span class="sans">${m[2]||'하나님'}은</span><span class="sans en">분이십니다</span></div><div class="ln lb"><span class="sans">그렇게 답한 이유</span></div>${t?`<div class="hwt" style="left:13mm">${esc(a[0])}</div><div class="hwt" style="left:24mm;top:5.9mm">${esc(a[1]||'')}</div>`:''}</div>` }
+function meet27(ref,m,t){
+  return `<p class="q" data-f="g27b">${t27('**'+m[1]+'('+ref.trim()+')** '+m[3])}</p><div class="lnw mt3${t?' hw':''}">${'<div class="ln"></div>'.repeat(3)}${t?`<div class="hwt">${esc(t)}</div>`:''}</div>` }
 function pray3(t){ const m=String(t||'').match(/^([\s\S]*?[.!?])\s+([\s\S]*)$/);
-  return `오늘의 기도<span class="gah">위에서 만난 하나님께, 적용에 적은 일을 그대로 말씀드립니다</span></p><div class="lnw pr3${t?' hw':''}"><div class="ln lb"><span class="sans">지금 내 마음</span></div><div class="ln lb"><span class="sans">구하는 것</span></div>${m?`<div class="hwt" style="left:16mm">${esc(m[1])}</div><div class="hwt" style="left:16mm;top:5.9mm">${esc(m[2])}</div>`:''}</div>` }
+  return `오늘의 기도</p><div class="lnw pr3${t?' hw':''}"><div class="ln lb"><span class="sans">지금 내 마음</span></div><div class="ln lb"><span class="sans">구하는 것</span></div>${m?`<div class="hwt" style="left:16mm">${esc(m[1])}</div><div class="hwt" style="left:16mm;top:5.9mm">${esc(m[2])}</div>`:''}</div>` }
 function pageL(p,qt,kw){ return qt&&qt.v27?(f3(p)?pageL3(p,qt,kw):pageL27(p,qt,kw)):pageL0(p,qt) }
 function pageR(p,qt,hw){ return qt&&qt.v27?(f3(p)?pageR3(p,qt,hw):pageR27(p,qt,hw)):pageR0(p,qt,hw) }
 const TK27={'동그라미':'<span class="o">동그라미</span>','형광펜':'<span class="hy">형광펜</span>','물결 밑줄':'<span class="w">물결 밑줄</span>','빗금 형광펜':'<span class="ht">빗금 형광펜</span>','네모':'<span class="bx">네모</span>','괄호':'<b>[괄호]</b>'};
@@ -1166,7 +1176,7 @@ const inMini=(el,root)=>!!el.closest('.howmini')&&!(root.closest&&root.closest('
 function dist27(root,s){ s=s||1; root.querySelectorAll('.pg.n27').forEach(pg=>{ if(inMini(pg,root)) return;
   const slackOf=()=>{ const pr=pg.getBoundingClientRect(); const ab=pg.querySelector('.after,.cut8'); const lim=ab?ab.getBoundingClientRect().top:pr.bottom-11*MM*s; let mb=0; pg.querySelectorAll(':scope > *:not(.after):not(.cut8):not(.pn)').forEach(e=>{const r=e.getBoundingClientRect();if(r.bottom>mb)mb=r.bottom}); return (lim-mb)/s/MM };
   const RES=1.5; const bump=(els,cap,prop)=>{ els=els.filter(Boolean); if(!els.length) return; const sl=slackOf()-RES; if(sl<=0) return; const add=Math.min(sl/els.length,cap); els.forEach(g=>{ const cs=getComputedStyle(g); g.style[prop]=(parseFloat(cs[prop])/MM+add)+'mm' }) };
-  if(pg.classList.contains('r')){ const lnw=[...pg.querySelectorAll(':scope > .lnw')]; const order=(pg.classList.contains('f3')?(pg.querySelector('.mt3')?[2,4,3,1]:[4,2,3,1]):[0,2,3,1]).filter(i=>lnw[i]); /* 12-24 청년 답변: 남는 줄을 기도 칸에 먼저(예전 차례에는 기도 칸이 없어 늘 두 줄이었음) */ let k=0,guard=0;
+  if(pg.classList.contains('r')){ const lnw=[...pg.querySelectorAll(':scope > .lnw')]; const order=(pg.classList.contains('f3')?(pg.querySelector('.mt3')?[4,3,1]:[4,2,3,1]):[0,2,3,1]).filter(i=>lnw[i]); /* 12-24 청년 답변: 남는 줄을 기도 칸에 먼저(예전 차례에는 기도 칸이 없어 늘 두 줄이었음) */ let k=0,guard=0;
     while(slackOf()>5.4+RES+2&&guard++<12){ const l=document.createElement('div'); l.className='ln'; lnw[order[k%order.length]].appendChild(l); k++ }
     bump([...pg.querySelectorAll(':scope > .lab')],3,'marginTop');
   } else { /* 11-25 목사님: 왼쪽이 넘치면 말뜻을 빼고, 그래도 넘치면 ✓ 없는 눈여겨볼 것을 빼며 남은 ✓도 뺀다 */
@@ -1381,7 +1391,7 @@ function pBooks(q){ const f=F(q); const bl=bookList(q); const ds=qDays(q); const
     ...(ED.ax26?[['부록 · 대림절과 송구영신 묵상',n],...ED.ax26.rows.map((r,i)=>['   '+r[1]+' — '+r[2],ED.ax26.start+4*i])]:[['부록 · '+((typeof MEM100!=='undefined'&&MEM100.title)||'꼭 외울 말씀 100'),n]])]
    :[[f.phead,3],['통독표 — 날마다 읽을 곳',5],[f.howhead,8],[f.symhead,10],[f.dshead,12],[f.gnhead+' · '+f.whhead,14],  /* 11-20 새 책머리 차례 */
     ['통독 — '+bookOf(ds[0].t)[0]+'부터 '+bookOf(last.t).slice(-1)[0]+'까지 · '+ds[0].m+'월 '+ds[0].d+'일 – '+last.m+'월 '+last.d+'일',FRONT+1],
-    ...(AXD(q)||q===1?[['부록 · '+(AXD(q)?AXD(q).name:'성막'),n]]:[]),[(F(q).rvhead||'이 권을 마치며'),n+axK(q)],...(MEM27?[['부록 · '+((typeof MEM100!=='undefined'&&MEM100.title)||'꼭 외울 말씀 100'),n+axK(q)+1]]:[])];
+    ...(AXD(q)||q===1?[['부록 · '+(AXD(q)?AXD(q).name:'성막'),n]]:[]),...(noteK(q)?[['부록 · 날마다 읽는 해설',n+AXD(q).pages.length]]:[]),[(F(q).rvhead||'이 권을 마치며'),n+axK(q)],...(MEM27?[['부록 · '+((typeof MEM100!=='undefined'&&MEM100.title)||'꼭 외울 말씀 100'),n+axK(q)+1]]:[])];
   rows.sort((a,b)=>a[1]-b[1]);
   return `<div class="pg fm q${q}${!ED.trial&&f.sunln?' toc27':''}${ED.trial?'':' toc12'}"><p class="fh">차례</p>
 <table class="ctoc">${rows.map(([t,pn])=>`<tr${/^\s/.test(t)?' class="sub"':''}><td class="ct"><span>${esc(t.trim())}</span></td><td class="cp">${pn}</td></tr>`).join('')}</table>
@@ -1529,8 +1539,17 @@ if(typeof AX27!=='undefined'){ const st=document.createElement('style'); st.text
 function pTab(q,no,i){ const A=AXD(q), P=A.pages[i]; const k='_'+(++tabSeq);
   return `<div class="pg tbn ${i%2?'r ':''}q${q}"><p class="fh">부록 · ${A.name} <small>${P.t}</small></p>${P.h.replace(/__K/g,k)}<div class="pn">${no}</div></div>` }
 /* 부록에서 '이 권을 마치며' 앞에 오는 쪽 수: 1권은 성막 쪽 수(오른쪽 쪽에 '이 권을 마치며'가 오게 홀수로 맞춤), 다른 권은 빈 쪽 하나 */
-function axK(q){ const A=AXD(q), N=A?A.pages.length:0; return N?N+(N%2?0:1):1 }
-function tabSpreads(q,n){ const pg=[], N=AXD(q).pages.length; for(let i=0;i<N;i++) pg.push(pTab(q,n+i,i)); if(N%2===0) pg.push(blankPage(q)); pg.push(pReview(q,n+axK(q)));
+function axK(q){ const A=AXD(q), N=A?A.pages.length+noteK(q):0; return N?N+(N%2?0:1):1 }
+/* 12-24 목사님 "부록에 해설을 … 미주처럼": 지면에서 뺀 해설(note)을 성막·절기 같은 부록 뒤에 날마다 모아 실음. 첫 값은 줄 간격, 둘째는 글자 크기(pt), 나머지는 한 쪽에 며칠씩 싣는지(쪽 수는 짝수라야 '이 권을 마치며'가 오른쪽 쪽에 옴).
+   해설 글이 길어져 넘치면 여기서 다시 나눔. 재는 도구 app/tools/note_fit.js */
+const NOTE27={1:[1.6,9.3,4,4,4,4,4,4,4,3], 2:[1.7,9.3,3,4,4,4,4,3,3,3], 3:[1.7,9.3,3,4,4,4,4,4,4,4], 4:[1.7,9.3,3,4,4,4,4,4,4,3], 5:[1.7,9.3,3,4,4,4,4,4,4,4], 6:[1.6,9.6,3,4,4,4,4,4,4,3], 7:[1.65,9.6,3,4,4,4,4,3,4,5], 8:[1.6,9,5,6,6,5,5,4], 9:[1.6,9,5,5,5,5,5,5], 10:[1.5,9,5,6,5,5,6,4], 11:[1.6,9,5,5,5,5,5,5], 12:[1.65,9.6,4,4,4,4,4,4,4,3]};
+const noteK=q=>ED.trial?0:Math.max(0,(NOTE27[q]||[]).length-2);
+const axLen=q=>AXD(q)?AXD(q).pages.length:(q===1?9:5); /* 하루 쪽만 보는 화면(embed)은 부록 파일을 받지 않아서 쪽 수를 적어 둠 */
+/* 그날의 해설이 실린 쪽 번호(오른쪽 쪽 번호 옆 '해설 82쪽') */
+function notePg(p){ const q=qOf(p); if(!noteK(q)) return 0; const ds=qDays(q); let i=ds.findIndex(x=>x.no===p.no), k=0; for(const c of NOTE27[q].slice(2)){ if(i<c) break; i-=c; k++ } return pageNo(ds[ds.length-1])+2+axLen(q)+k }
+function pNote(q,no,i){ const [lh,fs,...C]=NOTE27[q], at=C.slice(0,i).reduce((a,b)=>a+b,0);
+  return `<div class="pg fm ntp ${no%2?'r ':''}q${q}">${i?'':'<p class="fh">부록 · 날마다 읽는 해설</p><p class="fp sm">나의 묵상을 쓴 뒤에 그날을 찾아 읽고, 내가 쓴 것과 견주어 봅니다.</p>'}<div class="ntl${i?'':' h1'}" style="--nlh:${lh};--nfs:${fs}pt">${qDays(q).slice(at,at+C[i]).map(p=>{ const v=get(p.no)||{}; return `<div class="nt"><p class="nh">${p.m}/${p.d}<small>${esc(p.t)}</small></p><p class="nb">${t27(String(v.note||'').replace(/\s*\n+\s*/g,' '))}</p></div>` }).join('<i></i>')}</div><div class="pn">${no}</div></div>` }
+function tabSpreads(q,n){ const pg=[], T=AXD(q).pages.length, N=T+noteK(q); for(let i=0;i<T;i++) pg.push(pTab(q,n+i,i)); for(let i=T;i<N;i++) pg.push(pNote(q,n+i,i-T)); if(N%2===0) pg.push(blankPage(q)); pg.push(pReview(q,n+axK(q)));
   const out=[]; for(let i=0;i<pg.length;i+=2) out.push(`<div class="spread">${pg[i]}${pg[i+1]}</div>`); return out }
 function pReview(q,no){
   const ds=qDays(q), bl=bookList(q);
@@ -1741,7 +1760,7 @@ function buildViews(){
   const sample=spread(sd,get(sd.no)||blank());
   const fs=frontSpreads(q,sample).map((h,i)=>({t:'s',h,lab:FLAB[i]||'책 머리'}));
   const dv=ds.map(p=>({t:'d',i:PLAN.indexOf(p)}));
-  const AXL=ED.trial?[]:AXD(q)?Array.from({length:(axK(q)+1)/2},(_,j)=>{ const T=i=>AXD(q).pages[i]?AXD(q).pages[i].t:''; return '부록 — '+AXD(q).name+' '+T(2*j)+(T(2*j+1)?' · '+T(2*j+1):(2*j+1===axK(q)?' · 이 권을 마치며':'')) }):[q===1?'부록 — 성막 · 이 권을 마치며':'부록 — 이 권을 마치며'];
+  const AXL=ED.trial?[]:AXD(q)?Array.from({length:(axK(q)+1)/2},(_,j)=>{ const T=i=>AXD(q).pages[i]?AXD(q).pages[i].t:i<AXD(q).pages.length+noteK(q)?'해설 '+(i-AXD(q).pages.length+1):''; return '부록 — '+AXD(q).name+' '+T(2*j)+(T(2*j+1)?' · '+T(2*j+1):(2*j+1===axK(q)?' · 이 권을 마치며':'')) }):[q===1?'부록 — 성막 · 이 권을 마치며':'부록 — 이 권을 마치며'];
   const ax=appendixSpreads(q).map((h,i)=>({t:'s',h,lab:ED.ax26?(i===0?'부록 — 대림절과 송구영신 묵상':'부록 — '+(ED.ax26.rows[Math.floor((i-1)/2)]||[])[1]+' '+(i%2?'(앞)':'(뒤)')):(AXL[i]||'부록 — 꼭 외울 말씀 100')}));
   const bs=backSpreads(q).map((h,i)=>({t:'s',h,lab:BLAB[i]||'책 끝'}));
   VIEWS=fs.concat(dv,ax,bs);

@@ -12,12 +12,12 @@ HEAD=open(H+'/head.txt',encoding='utf-8').read()
 out=["# '오늘 만난 하나님' 365일에 직접 답을 써 본 것 (2026-12-24)\n\n적힌 절만 보고 답해 본 것입니다. 정답이 아니라 이렇게 쓸 수 있다는 예입니다. 지면에는 싣지 않습니다.\n"]; parts=[]; cur=None; mon=0
 for f in sorted(glob.glob(R+'guide27/god/m*.txt')):
     for l in open(f,encoding='utf-8').read().splitlines():
-        d,ref,ask,why,ans=l.split('|')[:5]; p=PLAN[int(d)]; a,w=ans.split(';',1); rs=rng(p['t']); b0=AB.index(ref.split()[0]) if ' ' in ref else rs[0][0]
+        d,ref,ask,why,ans=l.split('|')[:5]; p=PLAN[int(d)]; a,w=ans.split(';',1); rs=rng(p['t']); b0=AB.index(ref.split()[0]) if ref.split()[0] in AB else rs[0][0]
         who=re.search(r'(하나님|예수님|주님|왕)은 ',ask+' ')[1]; ap=Q[d]['apply'].replace('**','').split('\n')[0]
         if p['m']!=mon: mon=p['m']; out.append(f'\n## {mon}월\n')
-        out.append(f"**{p['m']}/{p['d']}** {ask}({ref}) {why}\n- {who}은 **{a}** 분이십니다. 이유: {w}.\n- 적용: {ap}\n")
+        out.append(f"**{p['m']}/{p['d']}** {ask}({ref})\n- {who}은 **{a}** 분이십니다. 이유: {w}.\n- 적용: {ap}\n")
         V=sorted({(b,c,i) for b,c,v in refs(ref+' ; '+why+' ; '+ap,b0) for i in (v-1,v,v+1) if 1<=i<=len(B[b][c-1])}|{(b,c,v) for b,c,v in refs(ref+' ; '+why,b0)})
-        t=f"\n## {d}일 ({p['t']})\n물음: {ask}({ref}) {why}\n쓰는 줄: {who}은 ____ 분이십니다 / 그렇게 답한 이유 ____\n적용: {ap}\n[본문] "+' '.join(f"{AB[b]} {c}:{v} {B[b][c-1][v-1]}" for b,c,v in V)+'\n'
+        t=f"\n## {d}일 ({p['t']})\n물음: {ask}({ref})\n쓰는 줄: 빈 줄 셋\n적용: {ap}\n[본문] "+' '.join(f"{AB[b]} {c}:{v} {B[b][c-1][v-1]}" for b,c,v in V)+'\n'
         if cur is None or len(cur[2])+len(t)>18500: cur=[d,d,'']; parts.append(cur)
         cur[1]=d; cur[2]+=t
 open(R+'docs/CBSR_2027_오늘만난하나님_답써보기_2026-12-24.md','w',encoding='utf-8').write('\n'.join(out))
