@@ -21,4 +21,13 @@ for f in ('site_src/guide.html','site_src/guide_ax.js','site_src/guide_cut.js'):
     s=open(os.path.join(R,f),encoding='utf-8').read()
     for m in BAN.finditer(s):
         if m[0]!='되풀이': out(f,s,m)
-print('쓰지 않는 말',n,'곳'); sys.exit(1 if n else 0)
+# 책머리·권별 글(f0–f12)을 고치고 고친 때(_u)를 그대로 두면, 예전에 열어 본 브라우저에는 옛 글이 계속 남음(12-25 서문 "견주어")
+import subprocess
+z=0
+r=subprocess.run(['git','show','origin/source:app/site_src/guide_qt.json'],capture_output=True,cwd=R)
+if r.returncode==0:
+    A,B=json.loads(r.stdout)['qt'],json.load(open(R+'/site_src/guide_qt.json',encoding='utf-8'))['qt']
+    for i in range(13):
+        a,b=A.get(f'f{i}',{}),B.get(f'f{i}',{})
+        if a!=b and not b.get('_u',0)>a.get('_u',0): z+=1; print(f'f{i}: 글이 바뀌었는데 고친 때(_u)가 그대로임')
+print('쓰지 않는 말',n,'곳, 고친 때를 안 바꾼 곳',z); sys.exit(1 if n or z else 0)
