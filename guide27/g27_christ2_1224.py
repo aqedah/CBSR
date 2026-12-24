@@ -52,7 +52,7 @@ def put(x,o,key,v,stamp):
     elif o.get(key)!=v: old.setdefault(key,o.get(key)); o[key]=v; x[stamp]=now; n+=1
     if not old: x.pop('old1224b')
 for no,(k,t,_) in C.items(): x=q[str(no)]; put(x,x['obs'],'christ',f'{k} {t}','u')
-for i in range(2,13):
+for i in range(2,13) if back else ():   # 책머리 설명·보기는 이제 g27_kind_1224.py 가 넣음
     x=q[f'f{i}']; W=[l.split('|') for l in q['f1']['whole'].split('\n')]
     for key in ('hcalL','whlead','whdiff'): put(x,x,key,q['f1'][key],'_u')
     put(x,x,'whole','\n'.join('|'.join([a,b,example(i,a)]) for a,b,_ in W),'_u')
