@@ -142,8 +142,11 @@ for _n,_v in _GQ.items():
 data+='const GTOOLS='+J(_GT)+';\n'
 # 11-12: 묵상 탭도 가이드북과 같은 질문(원고 한 벌) — 관찰·적용 질문만
 _GQT={int(n):{'q':((v or {}).get('obs') or {}).get('q',''),'apply':(v or {}).get('apply',''),'note':(v or {}).get('note',''),'pray':(v or {}).get('pray','')} for n,v in _GQ.items() if n.isdigit()}  # 11-23 GPT 출시 검토 P0: 쓴 뒤에 읽기(해설·기도)도 가이드북 원고
+def _god1(g):  # 12-24 목사님: 구절은 본문 없이 물음 끝에 장절만 — "…하나님은 어떤 분이십니까?(22:14)"
+    if _re9.fullmatch(r'[가-힣]{0,2} ?\d+:[\d–, ]+',g[0].strip()) and _re9.match(r'\*\*[^*]*어떤 분이[^*]*\*\*',g[1]): return _re9.sub(r'^\*\*([^*]*)\*\*',lambda m:'**'+m[1]+'('+g[0].strip()+')**',g[1])
+    return ' '.join(g)
 for _n,_v in _GQ.items():  # 11-20 새 틀: 성품 물음도 가이드북과 같게
-    if _n.isdigit() and isinstance(_v,dict) and _v.get('v27') and (_v['v27'].get('god') or ['',''])[1]: _GQT[int(_n)]['god']=' '.join(_v['v27']['god'])
+    if _n.isdigit() and isinstance(_v,dict) and _v.get('v27') and (_v['v27'].get('god') or ['',''])[1]: _GQT[int(_n)]['god']=_god1(_v['v27']['god'])
     if _n.isdigit() and isinstance(_v,dict) and (_v.get('v27') or {}).get('obs2'): _GQT[int(_n)]['q2']=_v['v27']['obs2']; _GQT[int(_n)]['god2']=' '.join(_v['v27'].get('god2') or [])  # 11-24 목사님: 범위가 넓은 날 두 갈래
 data+='const GQT='+J(_GQT)+';\n'
 # 11-12 목사님: 2026 체험판 가이드북(317–365일)도 앱에 — 2026년 화면에서만 씀
