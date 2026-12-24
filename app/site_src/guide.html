@@ -1708,8 +1708,8 @@ function widow(root){ root.querySelectorAll('.pg *, .p5 *').forEach(el=>{
   const cs=getComputedStyle(el); if(!/^(block|list-item|flow-root)$/.test(cs.display)||/nowrap|pre/.test(cs.whiteSpace)) return;
   const a=wLines(el); if(a.n<2||a.last>a.fs*3.3) return; el.dataset.w='1';
   const fs=parseFloat(cs.fontSize), base=(parseFloat(cs.letterSpacing)||0)/fs, keep=el.style.letterSpacing;
-  for(const d of [0.01,0.02,0.03,0.04]){ el.style.letterSpacing=(base-d).toFixed(3)+'em'; if(wLines(el).n<a.n) return; }
-  el.style.letterSpacing=keep; }) }
+  let first=null; for(const d of [0.01,0.02,0.03,0.04]){ const v=el.style.letterSpacing=(base-d).toFixed(3)+'em', b=wLines(el); if(b.n<a.n){ if(b.last>b.fs*3.3) return; if(first===null) first=v; } } /* 12-24: 한 줄이 줄었어도 끝줄에 또 '요.'만 남으면(1/2 흐름) 조금 더 줄여 봄 */
+  el.style.letterSpacing=first===null?keep:first; }) }
 /* 빈 자리가 메모 한 줄보다 좁으면 메모(이름표+줄)를 뺀다 — 함께 읽을 말씀만 남음 */
 /* 오른쪽: 해설 위에 남는 자리만큼 쓰기 줄을 더 준다(본문 관찰 → 적용 → 성품 차례, 최대 6줄) */
 function fillLines(root,s){ root.querySelectorAll('.pg.r').forEach(pg=>{ const ab=pg.querySelector('.after'); if(!ab) return; const ws=pg.querySelectorAll('.lnw'); if(ws.length<3) return; const order=[ws[0],ws[2],ws[1]]; for(let n=0;n<6;n++){ let mb=0; pg.querySelectorAll(':scope > *:not(.after):not(.pn)').forEach(e=>{const r=e.getBoundingClientRect();if(r.bottom>mb)mb=r.bottom}); const slack=(ab.getBoundingClientRect().top-mb)/s/MM; if(slack<5.6+1.5) break; const d=document.createElement('div'); d.className='ln'; order[n%3].appendChild(d); } }) }
