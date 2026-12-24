@@ -37,7 +37,7 @@ def day(n):
 P=[]
 for n in range(1,366):
     s=day(n)
-    if not P or n==32 or P[-1][1]+len(s)>26000: P.append([[],0,''])
+    if not P or n==32 or (n>32 and P[-1][1]+len(s)>26000): P.append([[],0,''])
     P[-1][0].append(n); P[-1][1]+=len(s); P[-1][2]+=s
 for i,(ds,k,s) in enumerate(P,1):
     f=lambda n:f"{PLAN[n]['m']}월 {PLAN[n]['d']}일"
