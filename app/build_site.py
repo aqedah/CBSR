@@ -141,7 +141,11 @@ for _n,_v in _GQ.items():
     if _L and _n.isdigit(): _GT[int(_n)]=_L
 data+='const GTOOLS='+J(_GT)+';\n'
 # 11-12: 묵상 탭도 가이드북과 같은 질문(원고 한 벌) — 관찰·적용 질문만
-_GQT={int(n):{'q':((v or {}).get('obs') or {}).get('q',''),'apply':(v or {}).get('apply',''),'note':(v or {}).get('note',''),'pray':(v or {}).get('pray','')} for n,v in _GQ.items() if n.isdigit()}  # 11-23 GPT 출시 검토 P0: 쓴 뒤에 읽기(해설·기도)도 가이드북 원고
+def _obsq(v):  # 12-24: 관찰 글(사실)만 앱에 나가고 물음(찾기·더 깊이)이 빠져 있었음 → 지면과 같이 셋을 함께. {찾기}·{더 깊이}는 앱이 작은 표로 그림(template3 gqX)
+    o=((v or {}).get('obs') or {}).get('q','') or ''; w=(v or {}).get('v27') or {}; f=(w.get('find') or '').strip(); k=(w.get('link') or '').strip()
+    if not f: return o
+    return ' '.join(x for x in ['' if o.strip()==f else o.strip(),'**{찾기} '+f+'**','**{더 깊이} '+k+'**' if k else ''] if x)
+_GQT={int(n):{'q':_obsq(v),'apply':(v or {}).get('apply',''),'note':(v or {}).get('note',''),'pray':(v or {}).get('pray','')} for n,v in _GQ.items() if n.isdigit()}  # 11-23 GPT 출시 검토 P0: 쓴 뒤에 읽기(해설·기도)도 가이드북 원고
 def _god1(g):  # 12-24 목사님: 구절은 본문 없이 물음 끝에 장절만 — "…하나님은 어떤 분이십니까?(22:14)"
     if _re9.fullmatch(r'[가-힣]{0,2} ?\d+:[\d–, ]+',g[0].strip()) and _re9.match(r'\*\*[^*]*어떤 분이[^*]*\*\*',g[1]): return _re9.sub(r'^\*\*([^*]*)\*\*',lambda m:'**'+m[1]+'('+g[0].strip()+')**',g[1])
     return ' '.join(g)
@@ -296,7 +300,7 @@ def _ldrd(Q,y27=False):
         if not ctr:
             ss=[t for t in _r.split(r'(?<=[.])\s+',str(v.get('note',''))) if t.startswith('하나님은')]; ctr=ss[-1] if ss else ''
         oq=o.get('q','')
-        if y27 and v27.get('find'):  # 12-09: 2027 새 틀은 찾기·잇기가 본문 관찰 질문(obs.q는 질문 앞 사실 설명일 뿐)
+        if y27 and v27.get('find'):  # 12-09: 2027 새 틀은 찾기·더 깊이가 본문 관찰 질문(obs.q는 질문 앞 사실 설명일 뿐)
             oq=' '.join(x for x in [str(v27.get('find','')).strip(), str(v27.get('link','')).strip()] if x)
         d={'f':g.get('today',''),'r':rep,'q':oq,'a':v.get('apply',''),'p':v.get('pray',''),'c':ctr}
         if (v27.get('god') or ['',''])[1]: d['g']=v27['god']
