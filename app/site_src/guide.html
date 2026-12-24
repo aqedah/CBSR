@@ -1566,7 +1566,7 @@ const axLen=q=>AXD(q)?AXD(q).pages.length:(q===1?9:5); /* 하루 쪽만 보는 �
 /* 그날의 해설이 실린 쪽 번호(오른쪽 쪽 번호 옆 '해설 82쪽') */
 function notePg(p){ const q=qOf(p); if(!noteK(q)) return 0; const ds=qDays(q); let i=ds.findIndex(x=>x.no===p.no), k=0; for(const c of NOTE27[q].slice(2)){ if(i<c) break; i-=c; k++ } return pageNo(ds[ds.length-1])+2+axLen(q)+k }
 /* 해설은 모두 "하나님은 …분입니다."로 끝남 → 그 문장을 따로 떼어 상자에 */
-const noteBody=t=>{ t=String(t||'').replace(/\s*\n+\s*/g,' ').trim(); const m=t.match(/^([\s\S]*[.?!]["”’']?(?:\([^)]*\)[.]?)?) ([^.?!]*분입니다\.)$/); return m?`<p class="nb">${t27(m[1])}</p><p class="ng">${t27(m[2])}</p>`:`<p class="nb">${t27(t)}</p>` };
+const noteBody=t=>{ t=String(t||'').replace(/\s*\n+\s*/g,' ').trim(); const m=t.match(/^([\s\S]*[.?!]["”’']?(?:\([^)]*\)[.]?)?) ([^.?!]*분입니다\.|하나님은 [^.?!]*이십니다\.)$/); return m?`<p class="nb">${t27(m[1])}</p><p class="ng">${t27(m[2])}</p>`:`<p class="nb">${t27(t)}</p>` };
 function pNote(q,no,i){ const [lh,fs,...C]=NOTE27[q], at=C.slice(0,i).reduce((a,b)=>a+b,0);
   return `<div class="pg fm ntp ${no%2?'r ':''}q${q}">${i?'':'<p class="fh">부록 · 날마다 읽는 해설</p><p class="fp sm">나의 묵상을 쓴 뒤에 그날을 찾아 읽고, 내가 쓴 것과 비교해 봅시다.</p>'}<div class="ntl${i?'':' h1'}" style="--nlh:${lh};--nfs:${fs}pt">${qDays(q).slice(at,at+C[i]).map(p=>{ const v=get(p.no)||{}; return `<div class="nt"><p class="nh"><b>${p.m}/${p.d}</b>${esc(p.t)}</p>${noteBody(v.note)}</div>` }).join('<i></i>')}</div><div class="pn">${no}</div></div>` }
 function tabSpreads(q,n){ const pg=[], T=AXD(q).pages.length, N=T+noteK(q); for(let i=0;i<T;i++) pg.push(pTab(q,n+i,i)); for(let i=T;i<N;i++) pg.push(pNote(q,n+i,i-T)); if(N%2===0) pg.push(blankPage(q)); pg.push(pReview(q,n+axK(q)));
