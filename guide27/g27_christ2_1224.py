@@ -23,16 +23,17 @@ def refs(no,t):
             out.append((b,f'{K[b]} {r[2]}:{r[3]}',' '.join(B[b][int(r[2])-1][i-1] for i in v)))
     return out
 C={}; miss=[]
-for p in sorted(glob.glob(f'{R}/guide27/christ/?.txt')):
+# gem*.txt 는 제미나이 검토를 받아 고친 글(같은 날이면 앞의 글을 대신함)
+for p in sorted(glob.glob(f'{R}/guide27/christ/?.txt'))+sorted(glob.glob(f'{R}/guide27/christ/gem*.txt')):
     for l in open(p,encoding='utf-8'):
-        no,k,t=l.rstrip('\n').split('|',2); no=int(no); assert no not in C and k in KIND,(no,k)
+        no,k,t=l.rstrip('\n').split('|',2); no=int(no); assert (no not in C or '/gem' in p) and k in KIND,(no,k)
         rs=refs(no,t); tx=' '.join(x[2] for x in rs)
         for w in re.findall(r'"([^"]+)"',t): assert w in tx,(no,w,tx)
         assert len(t)<=128,(no,len(t))
         if {x[0]<39 for x in rs}!={True,False}: miss.append(no)
         if '-v' in sys.argv: print(no,k,t,*(f'\n   {b} {c}' for _,b,c in rs))
         C[no]=(k,t,rs)
-assert set(C)=={7,10,12,20,26,30}|set(range(32,366)); assert not miss,(miss,'구약과 신약이 함께 있어야 함')
+assert set(C)=={7,10,12,18,20,26,30}|set(range(32,366)); assert not miss,(miss,'구약과 신약이 함께 있어야 함')
 # 15쪽 다섯 갈래의 보기: 그 달의 날에서, 그 달에 없는 갈래는 가장 가까운 날에서
 def example(q,k):
     ds=[n for n,(kk,_,rs) in C.items() if kk==k and n>31]; mid=[n for n in PLAN if PLAN[n]['m']==q]; mid=sorted(mid)[len(mid)//2]
