@@ -1071,8 +1071,8 @@ const penReady=Promise.all([['10px Natseon','가'],['10px Sarang','가'],['10px 
 function penK(t,v,h){ if(!PENOK) return ''; const w=(s,f,z)=>{ penCx.font='100px '+f; return penCx.measureText(s).width/100*z }, z=h?6.9:7.8;
   const mm=(w(t+' ',h?'Sarang':'Natseon',z)+w(v,'"Noto Sans KR"',6.2)-.02*z*(t.length+1+v.length))*25.4/72; return mm>PENW?` style="--k:${(PENW/mm).toFixed(3)}"`:'' }
 function cuts27(no,a,b){ const D=CUT27[no]; if(!D) return ''; return `<div class="cut4">${D.P.slice(a,b).map((p,i)=>`<div class="cut"><svg viewBox="0 3 100 60">${p}</svg><span class="pen p${(a+i)%2}"${penK(D.CAP[a+i][0],D.CAP[a+i][1],(a+i)%2)}>${D.CAP[a+i][0]} <em class="sans">${D.CAP[a+i][1]}</em></span></div>`).join('')}</div>` }
-/* 12-24 목사님: 1권(1–31일)부터 '성경 전체로'를 두세 줄로 다시 싣는다 — 마음에 남은 말씀 아래. 다음 권에 넓히려면 WH3TO를 올림(글은 guide27/g27_christ_1224.py처럼 짧게 새로 쓴 뒤에) */
-const WH3TO=31;
+/* 12-24 목사님: '성경 전체로'를 두세 줄로 다시 싣는다 — 마음에 남은 말씀 아래. 1권부터 시작해 같은 날 1–12월을 원칙대로 점검한 뒤 365일로 넓힘(guide27/g27_christ_1224.py, g27_christ2_1224.py). 1권만 두려면 31 */
+const WH3TO=365;
 function whole3(p,qt){ const t=qt.obs&&qt.obs.christ; if(!t||p.no>WH3TO) return '';
   return `<div class="wh3" data-f="christ"><p class="lab sans">성경 전체로</p><p class="rd">${t27(String(t).replace(/^(인용|약속|주제|모형|흐름|성취)\s+/,''))}</p></div>\n` }
 function pageL3(p,qt,kw){ const v=qt.v27, q='q'+qOf(p);
