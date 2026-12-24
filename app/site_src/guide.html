@@ -198,8 +198,9 @@ dialog .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
 .pg.ntp .ntl>i{flex:1 1 4mm;min-height:3.6mm;max-height:13mm}
 .pg.ntp .ntl.h1{height:163.2mm}
 /* 12-25 목사님 "층위가 나누어지지 않아서 빽빽하게 보이고 눈이 아파요": 하루를 세 층으로 — 날짜 띠 · 본문 풀이 · '하나님은 …분입니다' 상자 */
-.pg.ntp .nh{display:flex;align-items:center;font-family:"Noto Sans KR",sans-serif;height:5.8mm;background:var(--mainL);margin:0 0 1.5mm;font-size:8.8pt;font-weight:700;color:#222}
-.pg.ntp .nh b{display:flex;align-items:center;justify-content:center;height:100%;min-width:12.5mm;padding:0 1.6mm;background:var(--main);color:#fff;font-size:9.4pt;font-weight:700;margin-right:2.4mm}
+/* 12-25 목사님 "날짜 띠는 너무 무겁네요": 바탕색 없이 초록 날짜와 가는 선만 */
+.pg.ntp .nh{display:flex;align-items:baseline;box-sizing:border-box;font-family:"Noto Sans KR",sans-serif;height:5.8mm;line-height:5.2mm;border-bottom:.2mm solid color-mix(in srgb,var(--main) 45%,#fff);margin:0 0 1.5mm;padding:0 1mm;font-size:8.6pt;font-weight:400;color:#444}
+.pg.ntp .nh b{color:var(--main);font-size:10.4pt;font-weight:700;margin-right:2.2mm}
 .pg.ntp .ng{font-family:"Noto Sans KR",sans-serif;font-size:8.5pt;line-height:1.5;font-weight:500;color:#1c1c1c;margin:1.4mm 1mm 0;padding:.7mm 0 .7mm 2.2mm;border-left:.8mm solid var(--main);word-break:keep-all;text-wrap:pretty}
 .pg.ntp .nb{font-size:var(--nfs,9pt);line-height:var(--nlh,1.6);margin:0 1mm;text-align:justify;word-break:break-all;text-wrap:pretty}
 .pg.ntp .nb .vs{white-space:nowrap}
