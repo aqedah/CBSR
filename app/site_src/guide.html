@@ -320,7 +320,7 @@ dialog .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
 .pg .sm{font-size:8.6pt;color:#555}
 .pg .lnw{margin:0 0 0.5mm}
 /* 11-25: ② 성경 읽기 끝 '마음에 남은 말씀' — 번호 없는 소제목, 이름 붙은 점선 */
-.pg .wh3{margin:2.2mm 0 1.6mm}.pg .wh3 .lab{margin:0 0 .6mm;font-weight:700}.pg .wh3 .rd{margin:0}
+.pg .wh3{margin:2.2mm 0 1.6mm}.pg .wh3 .lab{margin:0 0 .6mm;font-weight:700}.pg .wh3 .rd{margin:0} .pg .wh3 .lab .chip{margin:0 0 0 1.6mm;font-size:7pt;line-height:1.35;vertical-align:.2mm}
 .pg .keep{margin:2.4mm 0 0}.pg .keep .kh{display:flex;justify-content:space-between;align-items:baseline;font-size:9.4pt;font-weight:700;margin:0;color:var(--ink)}
 .pg .keep .kh span{font-size:7.8pt;font-weight:400;color:#888}.pg .keep .lnw{margin:0}.pg .ln.lb{position:relative}.pg .ln.lb span{position:absolute;left:0;bottom:.5mm;font-size:6.6pt;color:#999}
 .pg .ln{border-bottom:0.15mm dotted #999;height:5.9mm}
@@ -621,7 +621,7 @@ A′|26장|언덕에서. &quot;여호와의 기름 부음 받은 자&quot;(26:9)
       <label class="f"><span class="k">그림 설명 한 줄</span><input type="text" id="p_cap" placeholder="예: 빛이 드는 동산과 강"></label>
       <label class="f"><span class="k">그림에서 보일 자리 (가로)</span><input type="text" id="p_x" placeholder="비우면 가운데. 0 왼쪽 끝 · 50 가운데 · 100 오른쪽 끝"></label>
       <div class="hint">지도가 있으면 지도가 우선이고 그림은 쓰이지 않습니다. 지도 자리에 단색으로 들어갑니다. 그림 칸이 좁아 사람이 잘리면 ‘보일 자리’에 숫자를 적어 옮깁니다.</div>
-      <label class="f"><span class="k"><b>성경 전체로</b> — 구약↔신약 반향 <span class="cnt" data-for="christ"></span></span><textarea id="christ" rows="2" data-max="200" placeholder="종류(인용·약속·주제·모형·흐름) 절 — &quot;인용문&quot;. 왜 가져오는지 한두 문장."></textarea></label>
+      <label class="f"><span class="k"><b>성경 전체로</b> — 구약↔신약 반향 <span class="cnt" data-for="christ"></span></span><textarea id="christ" rows="2" data-max="200" placeholder="갈래(인용·약속·주제·모형·성취) 절 — &quot;인용문&quot;. 왜 가져오는지 한두 문장."></textarea></label>
       <div class="hint">앱의 ‘성경 전체로’와 같은 자리. 본문이 실제로 인용되거나 되풀이되는 곳만, 왜 가져오는지(의미)를 씁니다. 상자·지도 아래에 인쇄.</div>
     </fieldset>
     <fieldset><legend><span class="n">4</span>나의 묵상 (오른쪽 물음)</legend>
@@ -1073,8 +1073,9 @@ function penK(t,v,h){ if(!PENOK) return ''; const w=(s,f,z)=>{ penCx.font='100px
 function cuts27(no,a,b){ const D=CUT27[no]; if(!D) return ''; return `<div class="cut4">${D.P.slice(a,b).map((p,i)=>`<div class="cut"><svg viewBox="0 3 100 60">${p}</svg><span class="pen p${(a+i)%2}"${penK(D.CAP[a+i][0],D.CAP[a+i][1],(a+i)%2)}>${D.CAP[a+i][0]} <em class="sans">${D.CAP[a+i][1]}</em></span></div>`).join('')}</div>` }
 /* 12-24 목사님: '성경 전체로'를 두세 줄로 다시 싣는다 — 마음에 남은 말씀 아래. 1권부터 시작해 같은 날 1–12월을 원칙대로 점검한 뒤 365일로 넓힘(guide27/g27_christ_1224.py, g27_christ2_1224.py). 1권만 두려면 31 */
 const WH3TO=365;
-function whole3(p,qt){ const t=qt.obs&&qt.obs.christ; if(!t||p.no>WH3TO) return '';
-  return `<div class="wh3" data-f="christ"><p class="lab sans">성경 전체로</p><p class="rd">${t27(String(t).replace(/^(인용|약속|주제|모형|흐름|성취)\s+/,''))}</p></div>\n` }
+function whole3(p,qt){ const t=String(qt.obs&&qt.obs.christ||'').trim(); if(!t||p.no>WH3TO) return '';
+  const m=t.match(/^(인용|약속|주제|모형|흐름|성취)\s+/);  /* 12-24 목사님: 다섯 갈래 단추를 제목 곁에 */
+  return `<div class="wh3" data-f="christ"><p class="lab sans">성경 전체로${m?`<span class="chip">${m[1]}</span>`:''}</p><p class="rd">${t27(m?t.slice(m[0].length):t)}</p></div>\n` }
 function pageL3(p,qt,kw){ const v=qt.v27, q='q'+qOf(p);
   const hasMap=qt.map&&qt.map.emph, hasPic=!hasMap&&qt.img&&qt.img.id;
   const flow=`<p class="b" data-f="today">${qt.guide.today?t27(qt.guide.today).replace(/\s*\n+\s*/g,'<br><i class="pi"></i>'):'<span class="empty">아직 쓰지 않음</span>'}</p>`;
