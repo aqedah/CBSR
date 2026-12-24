@@ -43,6 +43,9 @@ for f in sorted(glob.glob(H+'/god/m*.txt')):
 if bad: print(bad); sys.exit(1)
 for d,(a,b) in AP.items():
     if sub(Q[d],'apply',a,b): Q[d]['u']=now; n+=1
+# 1/7: "끝까지 들으시는"은 본문에 없는 말(목사님) → 19:29 "아브라함을 생각하사"에 맞춤
+for f,(a,b) in (('pray',('끝까지 들으시는 하나님,','아브라함의 간구를 기억하신 하나님,')),('note',('간구하는 사람의 말을 끝까지 들으시는 분입니다.','간구하는 사람을 기억하시는 분입니다.')),('god',('간구하는 사람의 말을 끝까지 들으시는 분입니다.','간구하는 사람을 기억하시는 분입니다.'))):
+    if f in Q['7'] and sub(Q['7'],f,a,b): Q['7']['u']=now; n+=1
 for k,f,(a,b) in (('f0','hcalR',HOW),('f1','hw',HW)):
     if sub(Q[k],f,a,b): Q[k]['_u']=now; n+=1
 open(F,'w',encoding='utf-8').write(json.dumps(D,ensure_ascii=False,indent=1)+('\n' if raw.endswith('\n') else '')); print('고친 칸',n)
