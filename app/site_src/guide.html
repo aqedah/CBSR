@@ -586,7 +586,7 @@ html,body,.pg,.pg *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
       <label class="f"><span class="k"><b>앱에만 · 긴 이야기로 이어 보기</b> (줄마다 하나: <code>도구 | 문장</code>, 인쇄에는 나오지 않고 앱 본문 탭 ③ 읽은 뒤에만)</span><textarea id="m27" rows="4" placeholder="◆ 반복 | 형들이 두려워한 &quot;미워하여&quot;(50:15)는 에서가 품던 마음입니다(27:41)."></textarea></label>
       <div class="hint">✓ 항목은 ② 표시 차례대로. ④ 관찰의 답은 먼저 주지 않습니다. 남는 자리는 도구(점층·전형장면·아이러니·침묵…)로 채웁니다.</div>
       <label class="f"><span class="k"><b>③ 오늘 만난 하나님 — 대표 구절</b> (장절만. 지면에는 물음 끝에 (22:14)로 나옵니다)</span><input type="text" id="g27a" placeholder="22:14"></label>
-      <label class="f"><span class="k"><b>③ 오늘 만난 하나님 — 고백과 이유를 묻는 글</b> (날마다 다르게, 할 일은 적용에서)</span><textarea id="g27b" rows="2" placeholder="**아브라함이 산에서 만난 하나님은 어떤 분이십니까?** 눈을 들어 무엇을 보았는지 22:13에서 찾아 이유로 적어 보세요."></textarea></label>
+      <label class="f"><span class="k"><b>③ 오늘 만난 하나님 — 고백과 이유를 묻는 글</b> (날마다 다르게, 할 일은 적용에서)</span><textarea id="g27b" rows="2" placeholder="**아브라함이 산에서 만난 하나님은 어떤 분이십니까?** 눈을 들어 무엇을 보았는지 22:13에서 찾아 적어 보세요."></textarea></label>
       <details id="fl27"><summary>본문 관찰을 찾기 → 잇기 두 걸음으로 (찾기를 비우면 물음 하나)</summary><div class="hint">찾기를 쓰면 아래 [1] 본문 관찰 칸에는 본문 정리 문장만 둡니다. 찾기 = 지정한 절에 답이 있는 물음, 잇기 = 찾은 것의 뜻을 묻는 물음. 문장 앞머리는 처음 막히는 날에만(끝맺음은 쓰지 않음).</div>
       <label class="f"><span class="k"><b>찾기</b></span><textarea id="fd27" rows="2" placeholder="3:5–6에서 바울은 자기와 아볼로를 무엇이라 부르고, 두 사람이 한 일은 무엇입니까?"></textarea></label>
       <label class="f"><span class="k"><b>잇기</b></span><textarea id="lk27" rows="2" placeholder="이것을 기억하며 3:7을 읽어 보세요. 바울은 왜 …할까요?"></textarea></label>
@@ -1110,7 +1110,7 @@ function pageR3(p,qt,hw){ const cut=cuts27(p.no,4,8);
 const MEET=/^\*\*([^*]*?(하나님|예수님|주님|왕)은 [^*]*어떤 분이[^*]*|하나님은 [^*]*어떤 분이[^*]*)\*\*\s*([\s\S]*)$/;
 const meetOf=v=>{ const g=(v&&v.god)||[]; return /^[가-힣]{0,2} ?\d+:[\d–, ]+$/.test((g[0]||'').trim())?MEET.exec((g[1]||'').trim()):null };
 function meet27(ref,m,t){ const a=String(t||'').split(' / ');
-  return `<p class="q" data-f="g27b">${t27('**'+m[1]+'('+ref.trim()+')** '+m[3])}</p><div class="lnw mt3${t?' hw':''}"><div class="ln lb"><span class="sans">${m[2]||'하나님'}은</span><span class="sans en">분이십니다</span></div><div class="ln lb"><span class="sans">이유</span></div>${t?`<div class="hwt" style="left:13mm">${esc(a[0])}</div><div class="hwt" style="left:8mm;top:5.9mm">${esc(a[1]||'')}</div>`:''}</div>` }
+  return `<p class="q" data-f="g27b">${t27('**'+m[1]+'('+ref.trim()+')** '+m[3])}</p><div class="lnw mt3${t?' hw':''}"><div class="ln lb"><span class="sans">${m[2]||'하나님'}은</span><span class="sans en">분이십니다</span></div><div class="ln lb"><span class="sans">그렇게 답한 이유</span></div>${t?`<div class="hwt" style="left:13mm">${esc(a[0])}</div><div class="hwt" style="left:24mm;top:5.9mm">${esc(a[1]||'')}</div>`:''}</div>` }
 function pray3(t){ const m=String(t||'').match(/^([\s\S]*?[.!?])\s+([\s\S]*)$/);
   return `오늘의 기도<span class="gah">위에서 만난 하나님께, 적용에 적은 일을 그대로 말씀드립니다</span></p><div class="lnw pr3${t?' hw':''}"><div class="ln lb"><span class="sans">지금 내 마음</span></div><div class="ln lb"><span class="sans">구하는 것</span></div>${m?`<div class="hwt" style="left:16mm">${esc(m[1])}</div><div class="hwt" style="left:16mm;top:5.9mm">${esc(m[2])}</div>`:''}</div>` }
 function pageL(p,qt,kw){ return qt&&qt.v27?(f3(p)?pageL3(p,qt,kw):pageL27(p,qt,kw)):pageL0(p,qt) }
