@@ -202,6 +202,13 @@ dialog .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
 .pg.ntp .nh{display:flex;align-items:baseline;box-sizing:border-box;font-family:"Noto Sans KR",sans-serif;height:5.8mm;line-height:5.2mm;border-bottom:.2mm solid color-mix(in srgb,var(--main) 45%,#fff);margin:0 0 1.5mm;padding:0 1mm;font-size:8.6pt;font-weight:400;color:#444}
 .pg.ntp .nh b{color:var(--main);font-size:10.4pt;font-weight:700;margin-right:2.2mm}
 .pg.ntp .ng{font-family:"Noto Sans KR",sans-serif;font-size:8.5pt;line-height:1.5;font-weight:500;color:#1c1c1c;margin:1.4mm 1mm 0;padding:.7mm 0 .7mm 2.2mm;border-left:.8mm solid var(--main);word-break:keep-all;text-wrap:pretty}
+.pg.rvp .fp{margin:0 0 2.2mm;line-height:1.62}.pg.rvp .fp.sm{font-size:8.6pt;color:#666;margin:-1.6mm 0 3mm;line-height:1.45;text-align:left;word-break:keep-all}
+.pg.rvp .rvg{font-family:"Noto Sans KR",sans-serif;font-size:10pt;line-height:1.5;font-weight:600;margin:3.4mm 0 7mm;padding:1mm 0 1mm 3mm;border-left:.8mm solid var(--main);word-break:keep-all;text-wrap:pretty}
+.pg.rvp .fh2{padding-bottom:1.2mm;border-bottom:.2mm solid color-mix(in srgb,var(--main) 45%,#fff)}
+.pg.rvp .rvq{display:flex;gap:2mm;margin:3mm 0 0;line-height:1.5;word-break:keep-all;text-wrap:pretty}.pg.rvp .rvq b{color:var(--main);font-family:"Noto Sans KR",sans-serif}
+.pg.rvp .rf{white-space:nowrap}
+.pg.rvp .lnw .ln{height:7mm}
+.pg.rvp .rvn{position:absolute;left:var(--pl);right:var(--pr);bottom:14mm;font-size:9.2pt;line-height:1.55;color:#444;word-break:keep-all;text-wrap:pretty}.pg.rvp .rvn p{margin:0}.pg.rvp .rvn .rvk{font-family:"Noto Sans KR",sans-serif;font-size:8.6pt;color:#1c1c1c;margin-bottom:.8mm}.pg.rvp .rvk b{color:var(--main);margin-right:2mm}
 .pg.ntp .nb{font-size:var(--nfs,9pt);line-height:var(--nlh,1.6);margin:0 1mm;text-align:justify;word-break:break-all;text-wrap:pretty}
 .pg.ntp .nb .vs{white-space:nowrap}
 .pg .pn .pnt{font-size:7pt;margin-right:2.2mm}
@@ -699,14 +706,14 @@ const QLAB=ED.qlab||['',...Array.from({length:12},(_,i)=>{ const ds=PLAN.filter(
 const FRONT=(ED.trial&&ED.toc1)?13:17; // 책 머리 쪽수(속표지~차례~가름). 하루 펼침면은 FRONT+1(짝수)에서 시작. 11-25 체험판은 통독표 한 쪽이라 15
 function pageNo(p){const qs=PLAN.filter(x=>qOf(x)===qOf(p)&&!(ED.trial&&ED.from&&x.no<ED.from));const i=qs.findIndex(x=>x.no===p.no);return FRONT+1+2*i}
 // 날짜별 합치기: 수정 시각 u가 더 새로운 쪽이 남는다. u가 없는(옛) 원고는 0으로 본다.
-function mergeInto(local, remote){ let n=0, conf=[]; Object.keys(remote).forEach(k=>{ if(/^f[0-5]$/.test(k)){ if(!local[k]||(remote[k]._u||0)>(local[k]._u||0)){local[k]=remote[k];n++} return } if(!/^\d+$/.test(k)) return; const r=remote[k], l=local[k]; const ru=r.u||0, lu=l?(l.u||0):-1; if(!l){local[k]=r;n++} else if(ru>lu){ if(lu>0&&JSON.stringify({...l,u:0})!==JSON.stringify({...r,u:0})) conf.push(k); local[k]=r; n++ } }); return {n,conf} }
-function cleanOut(data){ const o={}; Object.keys(data).forEach(k=>{ if(/^f[0-5]$/.test(k)){o[k]=data[k];return} if(!/^\d+$/.test(k)) return; o[k]=data[k].del?{del:1,u:data[k].u||0}:data[k] }); return o }
+function mergeInto(local, remote){ let n=0, conf=[]; Object.keys(remote).forEach(k=>{ if(/^f([0-9]|1[0-2])$/.test(k)){ if(!local[k]||(remote[k]._u||0)>(local[k]._u||0)){local[k]=remote[k];n++} return } if(!/^\d+$/.test(k)) return; const r=remote[k], l=local[k]; const ru=r.u||0, lu=l?(l.u||0):-1; if(!l){local[k]=r;n++} else if(ru>lu){ if(lu>0&&JSON.stringify({...l,u:0})!==JSON.stringify({...r,u:0})) conf.push(k); local[k]=r; n++ } }); return {n,conf} }
+function cleanOut(data){ const o={}; Object.keys(data).forEach(k=>{ if(/^f([0-9]|1[0-2])$/.test(k)){o[k]=data[k];return} if(!/^\d+$/.test(k)) return; o[k]=data[k].del?{del:1,u:data[k].u||0}:data[k] }); return o }
 /* 기준본(BASE): 마지막으로 GitHub과 맞춘 원고. 이 기기에서 고친 날 = DATA와 BASE가 다른 날 */
 let BASE={}; try{BASE=JSON.parse(localStorage.getItem('cbsr_guide_base')||'{}')}catch(e){BASE={}}
 function norm(x){ if(!x) return 'null'; if(x.del) return 'del'; const {u,...rest}=x; return JSON.stringify(rest) }
 function eq(a,b){ return norm(a)===norm(b) }
 /* 3-way 합치기: 양쪽 다 고친 날은 conflicts로 돌려주고(기본은 이 기기 것 유지), 나머지는 자동 */
-function merge3(remote){ const changed=[], conflicts=[]; Object.keys(remote).forEach(k=>{ if(/^f[0-5]$/.test(k)&&(!DATA[k]||(remote[k]._u||0)>(DATA[k]._u||0))){ DATA[k]=remote[k]; changed.push(k) } });
+function merge3(remote){ const changed=[], conflicts=[]; Object.keys(remote).forEach(k=>{ if(/^f([0-9]|1[0-2])$/.test(k)&&(!DATA[k]||(remote[k]._u||0)>(DATA[k]._u||0))){ DATA[k]=remote[k]; changed.push(k) } });
   const keys=new Set([...Object.keys(DATA),...Object.keys(remote)].filter(k=>/^\d+$/.test(k)));
   if(!Object.keys(BASE).length){ keys.forEach(k=>{ const L=DATA[k], R=remote[k]; if(!R||eq(L,R)) return; if(!L||(R.u||0)>=(L.u||0)){ DATA[k]=R; changed.push(k) } }); return {changed,conflicts} } // 처음 맞출 때는 수정 시각으로
   keys.forEach(k=>{ const L=DATA[k], B=BASE[k], R=remote[k]; const lc=!eq(L,B), rc=!eq(R,B);
@@ -1564,7 +1571,20 @@ function pNote(q,no,i){ const [lh,fs,...C]=NOTE27[q], at=C.slice(0,i).reduce((a,
   return `<div class="pg fm ntp ${no%2?'r ':''}q${q}">${i?'':'<p class="fh">부록 · 날마다 읽는 해설</p><p class="fp sm">나의 묵상을 쓴 뒤에 그날을 찾아 읽고, 내가 쓴 것과 비교해 봅시다.</p>'}<div class="ntl${i?'':' h1'}" style="--nlh:${lh};--nfs:${fs}pt">${qDays(q).slice(at,at+C[i]).map(p=>{ const v=get(p.no)||{}; return `<div class="nt"><p class="nh"><b>${p.m}/${p.d}</b>${esc(p.t)}</p>${noteBody(v.note)}</div>` }).join('<i></i>')}</div><div class="pn">${no}</div></div>` }
 function tabSpreads(q,n){ const pg=[], T=AXD(q).pages.length, N=T+noteK(q); for(let i=0;i<T;i++) pg.push(pTab(q,n+i,i)); for(let i=T;i<N;i++) pg.push(pNote(q,n+i,i-T)); if(N%2===0) pg.push(blankPage(q)); pg.push(pReview(q,n+axK(q)));
   const out=[]; for(let i=0;i<pg.length;i+=2) out.push(`<div class="spread">${pg[i]}${pg[i+1]}</div>`); return out }
-function pReview(q,no){
+/* 12-25 목사님: 열두 권 끝 쪽은 권마다 새로 씀(qt.f1–f12.rv, guide27/g27_close_1225.py). 체험판은 아래 예전 꼴 */
+function pClose(q,no,v){
+  const ds=qDays(q), bl=bookList(q), nx=q<12?qDays(q+1):[], a=nx[0], z=nx[nx.length-1], E=t=>esc(t).replace(/\([^()]*\d+:[^()]*\)/g,'<span class="rf">$&</span>');
+  return `<div class="pg fm r rvp q${q}">
+<p class="fh">${esc(v.head||'이 권을 마치며')}</p>
+<p class="fp sm">${ds.length}일 동안 ${bl.length>8?`${esc(bl[0].b)}부터 ${esc(bl[bl.length-1].b)}까지`:bl.map(o=>esc(o.b)).join(', ')+josa(bl[bl.length-1].b,'을','를')} 읽었습니다.</p>
+${lines(v.body).map(t=>`<p class="fp">${E(t)}</p>`).join('')}
+<p class="rvg">${esc(v.god)}</p>
+<p class="fh2">${esc(v.head2||'다음 권으로 가기 전에')}</p>
+${v.q.map((t,i)=>`<p class="rvq"><b>${i+1}</b><span>${E(t)}</span></p><div class="lnw">${'<div class="ln"></div>'.repeat(4)}</div>`).join('')}
+<div class="rvn">${a?`<p class="rvk"><b>${a.m}월</b>${esc(a.t.split(' · ')[0].replace(/(\d+)[–-]\d+/,'$1'))}부터 ${esc(z.t.split(' · ').pop().replace(/\d+[–-](\d+)/,'$1'))}까지</p>`:''}<p>${E(v.next)}</p></div>
+<div class="pn">${no}</div></div>`;
+}
+function pReview(q,no){ const v=F(q).rv; if(v&&!ED.trial) return pClose(q,no,v);
   const ds=qDays(q), bl=bookList(q);
   return `<div class="pg fm r q${q}">
 <p class="fh">${esc(F(q).rvhead||'이 권을 마치며')}</p>
