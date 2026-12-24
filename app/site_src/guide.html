@@ -322,7 +322,7 @@ dialog .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
 /* 11-25: ② 성경 읽기 끝 '마음에 남은 말씀' — 번호 없는 소제목, 이름 붙은 점선 */
 .pg .wh3{margin:2.2mm 0 1.6mm}.pg .wh3 .lab{margin:0 0 .6mm;font-weight:700}.pg .wh3 .rd{margin:0} .pg .wh3 .lab .chip{margin:0 0 0 1.6mm;font-size:7pt;line-height:1.35;vertical-align:.2mm}
 .pg .keep{margin:2.4mm 0 0}.pg .keep .kh{display:flex;justify-content:space-between;align-items:baseline;font-size:9.4pt;font-weight:700;margin:0;color:var(--ink)}
-.pg .keep .kh span{font-size:7.8pt;font-weight:400;color:#888}.pg .keep .lnw{margin:0}.pg .ln.lb{position:relative}.pg .ln.lb span{position:absolute;left:0;bottom:.5mm;font-size:6.6pt;color:#999}.pg .mt3 .ln.lb span{font-size:7.6pt;color:#777}.pg .mt3 .ln.lb span.en{left:auto;right:0}.pg .q.mtv{color:#333;margin-bottom:.5mm}
+.pg .keep .kh span{font-size:7.8pt;font-weight:400;color:#888}.pg .keep .lnw{margin:0}.pg .ln.lb{position:relative}.pg .ln.lb span{position:absolute;left:0;bottom:.5mm;font-size:6.6pt;color:#999}.pg .mt3 .ln.lb span{font-size:7.6pt;color:#777}.pg .mt3 .ln.lb span.en{left:auto;right:0}
 .pg .ln{border-bottom:0.15mm dotted #999;height:5.9mm}
 .pg.n27.r > .lnw .ln{height:5.4mm} /* 11-26: 찾기를 다음 줄로 내린 만큼 오른쪽 쓰는 줄을 5.9→5.4mm */
 .pg .lnw.hw{position:relative}
@@ -585,8 +585,8 @@ html,body,.pg,.pg *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
       <label class="f"><span class="k"><b>③ 눈여겨볼 것</b> (줄마다 하나: <code>✓ 도구 | 문장</code>, ✓ = 표시 확인)</span><textarea id="l27" rows="6" placeholder="✓ ◆ 반복 | &quot;…&quot;(45:5, 7) …&#10;⇔ 대조 | …"></textarea></label>
       <label class="f"><span class="k"><b>앱에만 · 긴 이야기로 이어 보기</b> (줄마다 하나: <code>도구 | 문장</code>, 인쇄에는 나오지 않고 앱 본문 탭 ③ 읽은 뒤에만)</span><textarea id="m27" rows="4" placeholder="◆ 반복 | 형들이 두려워한 &quot;미워하여&quot;(50:15)는 에서가 품던 마음입니다(27:41)."></textarea></label>
       <div class="hint">✓ 항목은 ② 표시 차례대로. ④ 관찰의 답은 먼저 주지 않습니다. 남는 자리는 도구(점층·전형장면·아이러니·침묵…)로 채웁니다.</div>
-      <label class="f"><span class="k"><b>③ 오늘 만난 하나님 — 대표 구절</b> (장절과 따옴표 안의 개역개정)</span><input type="text" id="g27a" placeholder='3:6 "오직 하나님께서 자라나게 하셨나니"'></label>
-      <label class="f"><span class="k"><b>③ 오늘 만난 하나님 — 고백과 이유를 묻는 글</b> (날마다 다르게, 할 일은 적용에서)</span><textarea id="g27b" rows="2" placeholder="… 뒤에 하신 말씀입니다. **이렇게 하시는 하나님은 어떤 분이십니까?** …에서 이유를 찾아 적어 보세요."></textarea></label>
+      <label class="f"><span class="k"><b>③ 오늘 만난 하나님 — 대표 구절</b> (장절만. 지면에는 물음 끝에 (22:14)로 나옵니다)</span><input type="text" id="g27a" placeholder="22:14"></label>
+      <label class="f"><span class="k"><b>③ 오늘 만난 하나님 — 고백과 이유를 묻는 글</b> (날마다 다르게, 할 일은 적용에서)</span><textarea id="g27b" rows="2" placeholder="**아브라함이 산에서 만난 하나님은 어떤 분이십니까?** 눈을 들어 무엇을 보았는지 22:13에서 찾아 이유로 적어 보세요."></textarea></label>
       <details id="fl27"><summary>본문 관찰을 찾기 → 잇기 두 걸음으로 (찾기를 비우면 물음 하나)</summary><div class="hint">찾기를 쓰면 아래 [1] 본문 관찰 칸에는 본문 정리 문장만 둡니다. 찾기 = 지정한 절에 답이 있는 물음, 잇기 = 찾은 것의 뜻을 묻는 물음. 문장 앞머리는 처음 막히는 날에만(끝맺음은 쓰지 않음).</div>
       <label class="f"><span class="k"><b>찾기</b></span><textarea id="fd27" rows="2" placeholder="3:5–6에서 바울은 자기와 아볼로를 무엇이라 부르고, 두 사람이 한 일은 무엇입니까?"></textarea></label>
       <label class="f"><span class="k"><b>잇기</b></span><textarea id="lk27" rows="2" placeholder="이것을 기억하며 3:7을 읽어 보세요. 바울은 왜 …할까요?"></textarea></label>
@@ -1101,15 +1101,16 @@ ${whole3(p,qt)}${cut?`<div class="cut8">${cut}</div>`:''}
 function pageR3(p,qt,hw){ const cut=cuts27(p.no,4,8);
   return pageR27(p,qt,hw).replace('<div class="pg r n27 ','<div class="pg r n27 f3 ').replace('<span class="n">4</span>나의 묵상','<span class="n">3</span>나의 묵상')
     .replace(/<div class="after">[\s\S]*?<\/div>\n<div class="pn">/,()=>`<p class="prayS" data-f="pray"><span class="k sans">함께 드리는 기도</span>${t27(qt.pray)}</p>\n${cut?`<div class="cut8">${cut}</div>\n`:''}<div class="pn">`)
-    .replace('하나님의 성품</p>','오늘 만난 하나님<span class="gah">'+(MEET.test((qt.v27.god||[''])[0])?'어려우면, 구절에서 하나님이 하신 일을 그대로 옮겨 적습니다':'내 일이 떠오르지 않으면, 이 하나님께 하고 싶은 말을 적습니다')+'</span></p>')
+    .replace('하나님의 성품</p>','오늘 만난 하나님<span class="gah">'+(meetOf(qt.v27)?'어려우면, 적힌 절에서 본 말씀이나 일을 그대로 옮겨 적습니다':'내 일이 떠오르지 않으면, 이 하나님께 하고 싶은 말을 적습니다')+'</span></p>')
     .replace(/오늘의 기도<\/p><div class="lnw[\s\S]*?(?=\n)/,()=>pray3(hw&&hw[4])) }
 /* 12-24 목사님: 칸 제목 「하나님의 성품」 → 「오늘 만난 하나님」(물음이 성품 찾기가 아니라 그 하나님과 나를 잇는 것이라서) */
 /* 12-24 청년 답변("하나님께서 원하시는 기도가 맞는지 확신이 없어"): 빈 줄만 있던 기도 칸에 시작할 말과, 위에 적은 것에서 이어 가는 길을 줌 */
-/* 12-24 목사님: 오늘 만난 하나님 = 대표 구절 → "오늘 본문에서 하나님은 …하시는 분이십니다" 고백 → 그 이유. 물음은 날마다 다르게(docs/CBSR_2027_오늘만난하나님_작성원칙_2026-12-24.md).
-   원고 v27.god = ['2:18 "구절"', '물음']. 구절이 없는 옛 원고는 예전 꼴(하나님과 나)로 나옴 */
-const MEET=/^([\d:–, ]+?)\s+"([^"]+)"$/;
-function meet27(m,ask,t){ const a=String(t||'').split(' / ');
-  return `<p class="q mtv"><span class="rf sans">${esc(m[1])}</span>${esc(m[2])}</p><p class="q" data-f="g27b">${t27(ask)}</p><div class="lnw mt3${t?' hw':''}"><div class="ln lb"><span class="sans">하나님은</span><span class="sans en">분이십니다</span></div><div class="ln lb"><span class="sans">이유</span></div>${t?`<div class="hwt" style="left:13mm">${esc(a[0])}</div><div class="hwt" style="left:8mm;top:5.9mm">${esc(a[1]||'')}</div>`:''}</div>` }
+/* 12-24 목사님: 오늘 만난 하나님 = "…에게 하나님은 어떤 분이십니까?(22:14)" → "하나님은 …하시는 분이십니다" 고백 → 그 이유. 구절 본문은 싣지 않고 장절만 안내(docs/CBSR_2027_오늘만난하나님_작성원칙_2026-12-24.md).
+   원고 v27.god = ['22:14', '**물음** 이유 안내']. 쓰는 줄의 첫말은 물음에 나온 대로(하나님은·예수님은·주님은·왕은). 이 꼴이 아닌 옛 원고(2026 체험판)는 예전 꼴로 나옴 */
+const MEET=/^\*\*([^*]*?(하나님|예수님|주님|왕)은 [^*]*어떤 분이[^*]*|하나님은 [^*]*어떤 분이[^*]*)\*\*\s*([\s\S]*)$/;
+const meetOf=v=>{ const g=(v&&v.god)||[]; return /^[가-힣]{0,2} ?\d+:[\d–, ]+$/.test((g[0]||'').trim())?MEET.exec((g[1]||'').trim()):null };
+function meet27(ref,m,t){ const a=String(t||'').split(' / ');
+  return `<p class="q" data-f="g27b">${t27('**'+m[1]+'('+ref.trim()+')** '+m[3])}</p><div class="lnw mt3${t?' hw':''}"><div class="ln lb"><span class="sans">${m[2]||'하나님'}은</span><span class="sans en">분이십니다</span></div><div class="ln lb"><span class="sans">이유</span></div>${t?`<div class="hwt" style="left:13mm">${esc(a[0])}</div><div class="hwt" style="left:8mm;top:5.9mm">${esc(a[1]||'')}</div>`:''}</div>` }
 function pray3(t){ const m=String(t||'').match(/^([\s\S]*?[.!?])\s+([\s\S]*)$/);
   return `오늘의 기도<span class="gah">위에서 만난 하나님께, 적용에 적은 일을 그대로 말씀드립니다</span></p><div class="lnw pr3${t?' hw':''}"><div class="ln lb"><span class="sans">지금 내 마음</span></div><div class="ln lb"><span class="sans">구하는 것</span></div>${m?`<div class="hwt" style="left:16mm">${esc(m[1])}</div><div class="hwt" style="left:16mm;top:5.9mm">${esc(m[2])}</div>`:''}</div>` }
 function pageL(p,qt,kw){ return qt&&qt.v27?(f3(p)?pageL3(p,qt,kw):pageL27(p,qt,kw)):pageL0(p,qt) }
@@ -1144,14 +1145,14 @@ ${sec3}
 ${qt.obs.christ?`<p class="lab sans" style="margin-top:1.6mm">성경 전체로</p><p class="rd" data-f="christ">${chip(qt.obs.christ)}</p>`:''}
 <div class="pn">${pageNo(p)}</div>
 </div>` }
-function pageR27(p,qt,hw){ const v=qt.v27, q='q'+qOf(p), g=v.god||['',''], mt=MEET.exec(g[0]||'');
+function pageR27(p,qt,hw){ const v=qt.v27, q='q'+qOf(p), g=v.god||['',''], mt=meetOf(v);
   const ln0=n=>'<div class="lnw">'+'<div class="ln"></div>'.repeat(n)+'</div>';
   let hwi=0; const ln=n=>{ const t=hw&&hw[hwi++]; return t?'<div class="lnw hw">'+'<div class="ln"></div>'.repeat(n)+'<div class="hwt">'+esc(t)+'</div></div>':ln0(n) };
   return `<div class="pg r n27 ${q}">
 <p class="sec sans" style="margin-top:0"><span class="n">4</span>나의 묵상</p>
 ${v.obs2?`<p class="lab sans"><span class="st">1</span>본문 관찰<span class="gah">가와 나 가운데 골라 적습니다</span></p>${v.find&&v.find2?`<p class="q gq fdq" data-f="q"><span class="ga">가</span><span class="sn sans">찾기</span><b>${t27(v.find)}</b></p><p class="q gq fdq gq2" data-f="q27b"><span class="ga">나</span><span class="sn sans">찾기</span><b>${t27(v.find2)}</b></p>${ln(2)}`:`<p class="q gq" data-f="q"><span class="ga">가</span>${t27(qt.obs.q)}</p><p class="q gq" data-f="q27b"><span class="ga">나</span>${t27(v.obs2)}</p>${ln(2)}`}
 <p class="lab sans"><span class="st">2</span>하나님의 성품<span class="gah">관찰에서 고른 쪽과 같은 쪽을 고릅니다</span></p><p class="q gq" data-f="g27b"><span class="ga">가</span>${t27(g[0])} ${t27(g[1])}</p><p class="q gq" data-f="g27d"><span class="ga">나</span>${t27((v.god2||[])[0]||'')} ${t27((v.god2||[])[1]||'')}</p>${ln(2)}`:`<p class="lab sans"><span class="st">1</span>본문 관찰</p>${v.find?`${/* 206일부터는 관찰 글이 찾기 물음과 같아 두 번 찍혔음 — 같으면 찾기만 */qt.obs.q&&qt.obs.q.trim()!==v.find.trim()?`<p class="q" data-f="q">${t27(qt.obs.q)}</p>`:''}<p class="q fdq"><span class="sn sans">찾기</span><b>${t27(v.find)}</b></p>${ln(1)}<p class="q stp"><svg class="lar" viewBox="0 0 12 9" aria-hidden="true"><path d="M2 0V4.5Q2 7 4.5 7H10.5M8.3 4.8L10.6 7L8.3 9.2" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sn sans">잇기</span><b>${t27(v.link)}</b></p>${v.start?`<div class="lnw"><div class="ln fl"><span class="sans">${t27(v.start)}</span></div><div class="ln"></div></div>`:ln(2)}`:`<p class="q" data-f="q">${t27(qt.obs.q)}</p>${ln(3)}`}
-<p class="lab sans"><span class="st">2</span>하나님의 성품</p>${mt?meet27(mt,g[1],hw&&hw[(hwi++,2)]):`<p class="q" data-f="g27b">${/^[\d:;,\s–출레민신창]+$/.test(g[0])?'<span class="rf sans">'+esc(g[0])+'</span>':t27(g[0]).replace(/^<span class="vs">([^<]*)<\/span>\s*/,'<span class="rf sans">$1</span>')} ${t27(g[1])}</p>${ln(2)}`}`}
+<p class="lab sans"><span class="st">2</span>하나님의 성품</p>${mt?meet27(g[0],mt,hw&&hw[(hwi++,2)]):`<p class="q" data-f="g27b">${/^[\d:;,\s–출레민신창]+$/.test(g[0])?'<span class="rf sans">'+esc(g[0])+'</span>':t27(g[0]).replace(/^<span class="vs">([^<]*)<\/span>\s*/,'<span class="rf sans">$1</span>')} ${t27(g[1])}</p>${ln(2)}`}`}
 <p class="lab sans"><span class="st">3</span>적용</p><p class="q" data-f="apply">${apv27(qt.apply)}</p>${ln(/\n/.test(qt.apply||'')?2:3)}
 <p class="lab sans"><span class="st">4</span>오늘의 기도</p>${ln(2)}
 <div class="after"><p class="h sans"><span class="n">5</span>쓴 뒤에 읽기 — 해설과 기도<span class="stuck">해설은 정답이 아닙니다. 내 묵상과 비교해 보세요</span></p>

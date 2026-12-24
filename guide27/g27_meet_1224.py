@@ -1,16 +1,19 @@
 # -*- coding: utf-8 -*-
-"""나의 묵상 둘째 칸 '오늘 만난 하나님'을 새로 씀 (12-24 목사님).
-"오늘 본문에서 나타나는 하나님은 -하시는 분이십니다"라고 고백하고 이유를 적는 칸. 원칙: docs/CBSR_2027_오늘만난하나님_작성원칙_2026-12-24.md
-글은 god/m01.txt … (날|장절|대표 구절|물음). 구절은 개역개정(app/bible.b64)과 글자 그대로 대조함.
-  python3 g27_meet_1224.py [back]   예전 값은 qt[날].old1224g
+"""나의 묵상 둘째 칸 '오늘 만난 하나님'과 셋째 칸 '적용'을 1–365일 한 줄기로 씀 (12-24 목사님).
+구절 본문은 지면에 싣지 않고 물음 끝에 장절만 안내하고, 적용은 그 성품을 받아 시작함. 원칙: docs/CBSR_2027_오늘만난하나님_작성원칙_2026-12-24.md
+글은 god/m01.txt … m12.txt:  날|장절|굵은 물음|이유 안내|답(고백;이유)|적용 물음|→ 문장|적용 앞 문장
+  답은 지면에 싣지 않음(답 써 보기 표에만). → 문장과 앞 문장은 비우거나 '='이면 예전 것 그대로, '-'이면 뺌.
+  python3 g27_meet_1224.py [back]   예전 값은 qt[날].old1224g(둘째 칸), old1224a(적용)
+  python3 g27_meet_1224.py show     고치지 않고 합친 글만 보여 줌
 작업실에서 고친 날은 txt와 달라지므로 다시 돌리기 전에 확인."""
 import base64,glob,gzip,json,os,re,sys,time
 H=os.path.dirname(os.path.abspath(__file__)); A=os.path.join(H,'../app/'); F=A+'site_src/guide_qt.json'
 B=json.loads(gzip.decompress(base64.b64decode(open(A+'bible.b64').read())))
 html=open(A+'site_src/guide.html',encoding='utf-8').read(); PLAN={p['no']:p for p in json.JSONDecoder().raw_decode(html[html.index('const PLAN=')+11:])[0]}
-BK={n:i for i,n in enumerate('창세기 출애굽기 레위기 민수기 신명기 여호수아 사사기 룻기'.split())}
-raw=open(F,encoding='utf-8').read(); D=json.loads(raw); Q=D['qt']; now=int(time.time()*1000); n=0; back='back' in sys.argv
-# 적용이 둘째 칸과 겹치던 날
+AB='창 출 레 민 신 수 삿 룻 삼상 삼하 왕상 왕하 대상 대하 스 느 에 욥 시 잠 전 아 사 렘 애 겔 단 호 욜 암 옵 욘 미 나 합 습 학 슥 말 마 막 눅 요 행 롬 고전 고후 갈 엡 빌 골 살전 살후 딤전 딤후 딛 몬 히 약 벧전 벧후 요일 요이 요삼 유 계'.split()
+FN='창세기 출애굽기 레위기 민수기 신명기 여호수아 사사기 룻기 사무엘상 사무엘하 열왕기상 열왕기하 역대상 역대하 에스라 느헤미야 에스더 욥기 시편 잠언 전도서 아가 이사야 예레미야 예레미야애가 에스겔 다니엘 호세아 요엘 아모스 오바댜 요나 미가 나훔 하박국 스바냐 학개 스가랴 말라기 마태복음 마가복음 누가복음 요한복음 사도행전 로마서 고린도전서 고린도후서 갈라디아서 에베소서 빌립보서 골로새서 데살로니가전서 데살로니가후서 디모데전서 디모데후서 디도서 빌레몬서 히브리서 야고보서 베드로전서 베드로후서 요한일서 요한이서 요한삼서 유다서 요한계시록'.split()
+raw=open(F,encoding='utf-8').read(); D=json.loads(raw); Q=D['qt']; now=int(time.time()*1000); n=0; back='back' in sys.argv; show='show' in sys.argv
+# 1월에 먼저 고쳤던 적용 → back 때 처음 글로 돌아가게
 AP={'7':('바뀌지 않을 것 같은 사람이나 곳 하나를 골라 어떻게 기도하겠습니까?','아브라함처럼 포기하지 않고 기도해 줄 사람은 누구입니까?'),
     '3':('하나님의 신실하심을 기억하며 다시 붙들 약속은','다시 붙들 약속은'),
     '24':('나를 가장 두렵게 하는 것은 무엇이며, 그 앞에서 내가 기억할 하나님의 일 한 가지는 무엇입니까?** **→ 하나님이 하신 그 일을 한 줄로 적어 두고, 두려운 마음이 들 때 소리 내어 읽어 보세요.','나를 가장 두렵게 하는 것은 무엇입니까?** **→ 두려운 마음이 들 때 읽을 수 있게 14:14를 휴대폰에 적어 두세요.')}
@@ -21,28 +24,56 @@ def sub(o,k,a,b):
     if back: a,b=b,a
     if a in o[k]: o[k]=o[k].replace(a,b); return 1
     return 0
+APX=re.compile(r'(.*?)\s*\*\*([^*]+)\*\*\s*\*\*→ ([^*]+)\*\*(.*)',re.S)
+def rng(t):
+    o=[]
+    for s in t.split(' · '):
+        b,r=s.split(' ',1); r=r.replace('편','').replace('장','')
+        for x in re.split(r'[,·]\s*',r):
+            a,_,z=x.partition('–'); o.append((FN.index(b),int(a),int(z or a)))
+    return o
+def refs(t,b0):
+    """글 속 장절 → (책, 장, 절) 목록"""
+    o=[]; b=b0
+    for m in re.finditer(r'(?:([가-힣]{1,2}) )?(\d+):(\d+)((?:[–, ]+\d+(?!:|\d))*)',t):
+        b=AB.index(m[1]) if m[1] in AB else b0; vs=[int(m[3])]
+        for s,k in re.findall(r'([–,]) ?(\d+)',m[4]): vs+=list(range(vs[-1]+1,int(k)+1)) if s=='–' else [int(k)]
+        o+=[(b,int(m[2]),v) for v in vs]
+    return o
 bad=[]
 for f in sorted(glob.glob(H+'/god/m*.txt')):
     seen={}
     for l in open(f,encoding='utf-8').read().splitlines():
-        d,ref,v,ask=l.split('|'); x=Q[d]; p=PLAN[int(d)]; c,s=map(int,ref.split(':'))
-        b=BK[p['t'].split()[0]]; r=re.search(r'(\d+)(?:–(\d+))?[장편]',p['t']); lo,hi=int(r[1]),int(r[2] or r[1])
-        if v not in B[b][c-1][s-1]: bad.append((d,'구절',ref))
-        for m in re.finditer(r'(\d+):(\d+)',ref+' '+ask):
-            if not(lo<=int(m[1])<=hi and int(m[2])<=len(B[b][int(m[1])-1])): bad.append((d,'범위',m[0]))
-        for t in re.findall(r'"([^"]+)"',ask):
-            if not any(t in B[b][int(m[1])-1][int(m[2])-1] for m in re.finditer(r'(\d+):(\d+)',ref+' '+ask)): bad.append((d,'인용',t))
-        if ask.count('**')!=2: bad.append((d,'굵은 물음 하나',''))
-        if ask in seen: bad.append((d,'같은 물음',seen[ask]))
-        seen[ask]=d
-        new=[f'{ref} "{v}"',ask]
+        c=l.split('|')+['','']; d,ref,ask,why,ans,ap,act,pre=c[:8]; x=Q[d]; rs=rng(PLAN[int(d)]['t'])
         if back:
-            if 'old1224g' in x: x['v27']['god']=x.pop('old1224g'); x['u']=now; n+=1
-        elif x['v27'].get('god')!=new:
-            x.setdefault('old1224g',x['v27'].get('god')); x['v27']['god']=new; x['u']=now; n+=1
-if bad: print(bad); sys.exit(1)
-for d,(a,b) in AP.items():
-    if sub(Q[d],'apply',a,b): Q[d]['u']=now; n+=1
+            for k,g in (('old1224g',0),('old1224a',1)):
+                if k in x:
+                    if g: x['apply']=x.pop(k)
+                    else: x['v27']['god']=x.pop(k)
+                    x['u']=now; n+=1
+            continue
+        base=x.get('old1224a',x['apply']); m=APX.fullmatch(base); assert m,(d,base)
+        pre={'':m[1],'=':m[1],'-':''}.get(pre,pre); act={'':m[3],'=':m[3],'-':''}.get(act,act)
+        god=[ref,f'**{ask}** {why}'.strip()]; new=' '.join(s for s in (pre,f'**{ap}**',f'**→ {act}**' if act else '') if s)+m[4]
+        b0=AB.index(ref.split()[0]) if ' ' in ref else rs[0][0]; R=refs(ref+' ; '+why+' ; '+pre+' ; '+act,b0)
+        for b,ch,v in R:
+            if not any(b==q and a<=ch<=z for q,a,z in rs) and not (d=='37' and b==AB.index('히')): bad.append((d,'범위',ch,v))
+            elif not(ch<=len(B[b]) and v<=len(B[b][ch-1])): bad.append((d,'없는 절',ch,v))
+        for t in re.findall(r'"([^"]+)"',why+pre):
+            for q in t.split(' … '):
+                if not any(q.rstrip('.,') in B[b][ch-1][v-1] for b,ch,v in R): bad.append((d,'인용',q))
+        if not re.search(r'어떤 분이',ask): bad.append((d,'물음 꼴',ask))
+        if ask+ref in seen: bad.append((d,'같은 물음',seen[ask+ref]))
+        seen[ask+ref]=d
+        if show: print(f'{d} {ask}({ref}) {why}\n   답 {ans}\n   적 {new}'); continue
+        if x['v27'].get('god')!=god: x.setdefault('old1224g',x['v27'].get('god')); x['v27']['god']=god; x['u']=now; n+=1
+        if x['apply']!=new:
+            if 'old1224a' not in x: x['old1224a']=x['apply'].replace(AP[d][1],AP[d][0]) if d in AP else x['apply']
+            x['apply']=new; x['u']=now; n+=1
+if bad:
+    for b in bad: print('!!',*b)
+    if not show: sys.exit(1)
+if show: sys.exit()
 # 1/7: "끝까지 들으시는", "아브라함의 간구로 롯이 살았다"는 본문에 없는 말(목사님) → 본문이 말한 것만
 N7=[(('pray',),'끝까지 들으시는 하나님,','머뭇거리는 롯에게 자비를 더하신 하나님,'),
     (('pray',),'아브라함의 간구를 기억하신 하나님,','머뭇거리는 롯에게 자비를 더하신 하나님,'),
@@ -63,4 +94,23 @@ for o in Q['7']['obs']['pair']:
     if '간구가 기억됩니다' in o[1] and not back: o[1]=o[1].replace('멸망의 자리에서도 아브라함의 간구가 기억됩니다.','롯이 건짐받은 까닭을 본문은 이렇게 적습니다.'); n+=1
 for k,f,(a,b) in (('f0','hcalR',HOW),('f1','hw',HW)):
     if sub(Q[k],f,a,b): Q[k]['_u']=now; n+=1
+# 쓰는 법 견본(책머리)의 손글씨: 셋째 줄 = 고백 / 이유, 넷째 줄 = 적용. 새 물음에 맞춤. 예전 값은 f[달].old1224hw
+HWS={2:('거룩하신 / 물은 나왔어도 하나님 대신 모세가 드러나, 꾸짖으셨다(20:12).',),
+ 3:('자기 백성을 돌보시는 / 흉년이 들었던 땅에 다시 양식을 주셨다(1:6).',),
+ 4:('지친 사람을 먹여 살리시는 / 통의 가루와 병의 기름이 떨어지지 않았다(17:16).',),
+ 5:('기도를 들으시고 보호하시는 / 히스기야가 기도하는 것을 들으셨다(19:20).',),
+ 6:('강하고 능하신 / 전쟁에 능하신 여호와라고 한다(24:8).',),
+ 7:('아버지처럼 불쌍히 여기시는 / 아버지가 자식을 대하듯 하신다(103:13).',"작년에 수술을 잘 마치게 하신 일. 함께 기도해 준 ○○ 집사님께 주일에 '그때 고마웠어요'라고 말한다."),
+ 8:('나를 보배롭게 여기시는 / 이스라엘을 사랑한다고 하셨다(43:4).',),
+ 9:('미운 사람도 아끼시는 / 니느웨에 12만여 명이 있다고 하셨다(4:11).',),
+ 10:('멀리서 보고 달려오시는 / 아버지가 아들의 목을 안고 입을 맞추었다(15:20).',"'아버지, 돌아온 ○○를 보고도 못 본 척했습니다.' 이렇게 말씀드리고, 주일에 먼저 인사한다."),
+ 11:('사람의 마음을 아시는 / 이방 사람에게도 성령을 주셨다(15:8).',),
+ 12:('시작한 일을 끝까지 이루시는 / 그리스도 예수의 날까지 이루신다고 했다(1:6).',)}
+for k,v in HWS.items():
+    o=Q[f'f{k}']
+    if back:
+        if 'old1224hw' in o: o['hw']=o.pop('old1224hw'); o['_u']=now; n+=1
+        continue
+    h=o['hw'].split('\n'); w=h[:2]+list(v)+h[2+len(v):]; w='\n'.join(w)
+    if o['hw']!=w: o.setdefault('old1224hw',o['hw']); o['hw']=w; o['_u']=now; n+=1
 open(F,'w',encoding='utf-8').write(json.dumps(D,ensure_ascii=False,indent=1)+('\n' if raw.endswith('\n') else '')); print('고친 칸',n)
