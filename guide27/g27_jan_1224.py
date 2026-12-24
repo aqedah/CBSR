@@ -45,7 +45,7 @@ if sys.argv[1:]==['back']:
         if 'old1224m' in x: put(x,x.pop('old1224m')); x['u']=now; n+=1
 else:
     for d,e in D.items():
-        if d==2: continue   # 12-25: 흐름은 새 원칙으로 다시 썼고 2일은 g27_day2_1225.py가 맡음. 여기 적힌 옛 흐름(today)은 쓰지 않음
+        if d in (2,5): continue   # 12-25: 흐름은 새 원칙으로 다시 썼고 2일·5일은 g27_day2_1225.py·g27_day5_1225.py가 맡음. 여기 적힌 옛 흐름(today)은 쓰지 않음
         x=X[str(d)]; old=x.get('old1224m') or grab(x)
         for tool,t,w,r in e['m']:
             assert re.search(r'\{[^}]+\}',t) and t.endswith('.'),(d,t)
