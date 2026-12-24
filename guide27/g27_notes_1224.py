@@ -6,7 +6,7 @@
 import json,os,sys,time
 F=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../app/site_src/guide_qt.json')
 raw=open(F,encoding='utf-8').read(); D=json.loads(raw); o=D['qt']['f0']; back='back' in sys.argv
-A=('내 기도를 쓴 다음에 **함께 드리는 기도**를 읽습니다.','내 기도를 쓴 다음에 **함께 드리는 기도**를 읽고, 책 끝 부록의 **해설**과 견주어 봅니다.')
+A=('내 기도를 쓴 다음에 **함께 드리는 기도**를 읽습니다.','내 기도를 쓴 다음에 **함께 드리는 기도**를 읽고, 책 끝 부록의 **해설**과 비교해 봅니다.')
 a,b=A[::-1] if back else A
 if b not in o['steps27']:
     assert o['steps27'].count(a)==1; o['steps27']=o['steps27'].replace(a,b); o['_u']=int(time.time()*1000)
