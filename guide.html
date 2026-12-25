@@ -823,8 +823,10 @@ const FRAME3=[1,2,3], F3TO=365; /* 206일(이사야)부터는 원고가 채워�
 const f3=p=>!!p&&!ED.trial&&(FRAME3.includes(q5Of(p))||(FRAME3.length>0&&p.no>205&&p.no<=F3TO))&&!/[?&]frame=5/.test(location.search);
 const F3CAP=!/[?&]frame=5/.test(location.search); /* 12-14 목사님: 지도 설명의 '개략도' 삭제(예전 틀로 볼 때만 남음) */
 function svgMap(m,wmm,hTarget){
-  const names=s=>s.split(/[,，]/).map(x=>x.trim()).filter(Boolean);
-  const rsplit=t=>String(t||'').split(/→|->|,/).map(x=>x.trim()).filter(Boolean);
+  /* 12-25 목사님(1/26 시내산): 원고의 '시내산'이 지명표의 '시내 산'과 띄어쓰기가 달라 표시가 빠졌음 → 산 이름은 띄어쓰기와 상관없이 찾고, 지면에는 붙여 씀 */
+  const nmOf=x=>{ x=x.trim(); const y=x.replace(/\s*산$/,' 산'); return !PLACES[x]&&PLACES[y]?y:x };
+  const names=s=>s.split(/[,，]/).map(nmOf).filter(Boolean);
+  const rsplit=t=>String(t||'').split(/→|->|,/).map(nmOf).filter(Boolean);
   const emph=names(m.emph), show=names(m.show||''), route=rsplit(m.route), route2=rsplit(m.route2);
   const multi=(m.routes||[]).map(r=>({lab:r[0], pts:rsplit(r[1]), col:r[2]||'var(--main)'}));
   const all=[...new Set([...emph,...show,...route,...route2,...multi.flatMap(r=>r.pts)])].filter(n=>PLACES[n]);
@@ -878,7 +880,7 @@ function svgMap(m,wmm,hTarget){
     const [x,y]=px(PLACES[n][1],PLACES[n][0]); const e=emph.includes(n);
     const pa=` data-pl="${esc(n)}"`;
     o.push(e?`<circle${pa} cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${q(2.1)}" fill="var(--main)"/>`:`<circle${pa} cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${q(1.5)}" fill="#fff" stroke="#777" stroke-width="${(0.7*KS).toFixed(2)}"/>`);
-    const lab=n.replace(/\(.*\)$/,''); const fs=(e?6.2:5.4)*K, w=lab.length*fs*0.95;
+    const lab=n.replace(/\(.*\)$/,'').replace(/ 산$/,'산'); const fs=(e?6.2:5.4)*K, w=lab.length*fs*0.95;
     const cands=[[3,1.6,'start'],[-3,1.6,'end'],[0,-3,'middle'],[0,6.2,'middle'],[3,-2.5,'start'],[-3,-2.5,'end'],[3,5.5,'start'],[-3,5.5,'end'],[0,-7,'middle'],[0,10,'middle']].map(c=>[x+c[0]*K,y+c[1]*K,c[2]]);
     let pick=cands[0], best=1e9, bestBox=null;
     for(const c of cands){const bx=c[2]==='start'?c[0]:c[2]==='end'?c[0]-w:c[0]-w/2;const box=[bx,c[1]-fs,bx+w,c[1]];
