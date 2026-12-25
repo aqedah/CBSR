@@ -184,7 +184,7 @@ def _gdesc(Q):
         em=str((v.get('map') or {}).get('emph') or '').strip()  # 11-15: 앱 스토리 '오늘 본문의 무대'도 가이드북 지도 강조 지명으로
         k=None; lk=mo=None
         if v.get('v27'):  # 11-20 새 틀: ① 읽기 전에 가이드북 ② 표시를 그대로(표시 낱말은 글자로)
-            def _pl(x): return _re9.sub(r'\{번호 ([^}]*)\}',lambda m:'번호 '+m.group(1),_re9.sub(r'\{(동그라미|형광펜|물결 밑줄|빗금 형광펜|네모|괄호)\}',r'\1',x)).replace('**','')
+            def _pl(x): return _re9.sub(r'\{번호 ([^}]*)\}',lambda m:'번호 '+m.group(1),_re9.sub(r'\{(표 [^{}\s]{1,2}|동그라미|형광펜|물결 밑줄|두 줄 밑줄|밑줄|빗금 형광펜|네모|괄호)\}',lambda m:m.group(1).replace('표 ',''),x)).replace('**','')
             k=[[m.get('tool',''),1 if m.get('rep') else 0,_pl(m.get('text',''))] for m in v['v27'].get('marks',[])]; f=''
             # 11-29 목사님: 앱 ③ 눈여겨볼 것은 옛 칸(obs.pair) 대신 새 틀 looks 전부(✓ 없는 것도), 그리고 앱에만 두는 '긴 이야기로 이어 보기'(v27.more)
             pm={}; lk=[[x.get('tool',''),x.get('text','')] for x in v['v27'].get('looks',[]) if x.get('text')]
@@ -224,7 +224,7 @@ def _tool_detail():
     md=open(fp,encoding='utf-8').read()
     def inl(t):
         t=_h.escape(t,quote=False)
-        t=_re9.sub(r'\*\*(.+?)\*\*',r'<b>\1</b>',t); t=_re9.sub(r'`\{(동그라미|형광펜|물결 밑줄|빗금 형광펜|네모|괄호)\}`',r'<b class="sunmk">\1</b>',t); t=_re9.sub(r'`([^`]+)`',r'<code>\1</code>',t); return t  # 12-04 목사님: {표시}는 중괄호 없이 칩으로
+        t=_re9.sub(r'\*\*(.+?)\*\*',r'<b>\1</b>',t); t=_re9.sub(r'`\{(동그라미|형광펜|물결 밑줄|두 줄 밑줄|밑줄|빗금 형광펜|네모|괄호)\}`',r'<b class="sunmk">\1</b>',t); t=_re9.sub(r'`([^`]+)`',r'<code>\1</code>',t); return t  # 12-04 목사님: {표시}는 중괄호 없이 칩으로
     def conv(lines):
         out=[]; stack=[]
         def close(to=0):
@@ -285,7 +285,7 @@ data+='const SUNQ='+J(json.load(open('site_src/sunday_qt.json')))+';\n'
 # 11-20 소그룹 인도자(목사님 시안 승인): 날마다 인도자 화면이 쓰는 가이드북 칸 + 주일 인도자 전용 칸(qt.ldr)
 def _ldrd(Q,y27=False):
     import re as _r
-    def pl(x): return _r.sub(r'\{번호 ([^}]*)\}',lambda m:m.group(1),_r.sub(r'\{(동그라미|형광펜|물결 밑줄|빗금 형광펜|네모|괄호)\}',r'\1',str(x or ''))).replace('**','')
+    def pl(x): return _r.sub(r'\{번호 ([^}]*)\}',lambda m:m.group(1),_r.sub(r'\{(표 [^{}\s]{1,2}|동그라미|형광펜|물결 밑줄|두 줄 밑줄|밑줄|빗금 형광펜|네모|괄호)\}',lambda m:m.group(1).replace('표 ',''),str(x or ''))).replace('**','')
     out={}
     for n,v in Q.items():
         if not n.isdigit() or not isinstance(v,dict): continue

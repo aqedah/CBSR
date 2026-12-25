@@ -2333,6 +2333,8 @@ mark.gm-circle{border:2px solid #C0392B;border-radius:99px;padding:0 3px}
 mark.gm-box{outline:2px solid #2E6B8F;outline-offset:1px}
 mark.gm-wave{text-decoration:underline wavy #2E6B8F;text-decoration-thickness:1.5px;text-underline-offset:4px}
 mark.gm-line{text-decoration:underline #2E6B8F;text-decoration-thickness:2px;text-underline-offset:4px}
+mark.gm-dbl,.v.gmv.gm-dbl{text-decoration:underline double #2E6B8F;text-underline-offset:4px}
+mark.gm-mg::before,.v.gmv.gm-mg::before{content:attr(data-gms);color:#C0392B;font-weight:700;margin-right:3px;font-size:.9em}
 mark.gm-brk::before{content:"[";color:#C0392B;font-weight:700}mark.gm-brk::after{content:"]";color:#C0392B;font-weight:700}
 .v.gmv.gm-hl,.v.gmv.gm-slash{background:color-mix(in srgb,#F1D27A 45%,transparent)}
 .v.gmv.gm-wave{text-decoration:underline wavy #2E6B8F;text-underline-offset:4px}
@@ -2944,7 +2946,7 @@ html.v2 body :is(.qtv4,details.qtj) .q3>.label .stn{display:block;width:auto;hei
 html.v2 body :is(.qtv4,details.qtj) .eye{border:0!important;background:none!important;padding:0!important;border-radius:0!important;gap:12px}
 html.v2 body :is(.qtv4,details.qtj) .eye>p:first-child,html.v2 body :is(.qtv4,details.qtj) .oneline>label,html.v2 body :is(.qtv4,details.qtj) .oneline.godw>label{font:700 19.5px/1.62 var(--f-ui);color:var(--ink);letter-spacing:-.01em;word-break:keep-all;margin:0}
 html.v2 body :is(.qtv4,details.qtj) .oneline.prw>label{font-size:17px}
-.apv{display:block;margin-top:6px;font-size:.8em;line-height:1.55;font-weight:400;opacity:.82}.gqw{text-decoration:underline wavy;text-decoration-thickness:1px;text-underline-offset:4px}.gqo{display:inline-block;border:1px solid currentColor;border-radius:50%/55%;padding:0 .3em;line-height:1.3}.gql{display:block;margin-top:.45em}.gqs{display:inline-block;font-style:normal;font-size:.76em;font-weight:700;line-height:1.5;color:#fff;background:var(--accent,#3b5bdb);border-radius:1em;padding:0 .6em;margin-right:.45em;vertical-align:.08em}html.v2 body .gqm{font-weight:400}html.v2 body .gqm b{font-weight:800} /* 11-27: 가이드북 원고의 ** 굵게 — 앞 문장 보통, 물음만 굵게 */
+.apv{display:block;margin-top:6px;font-size:.8em;line-height:1.55;font-weight:400;opacity:.82}.gqw{text-decoration:underline wavy;text-decoration-thickness:1px;text-underline-offset:4px}.gqh{background:color-mix(in srgb,#F1D27A 70%,transparent);border-radius:2px;padding:0 .1em}.gql1{text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px}.gqd{text-decoration:underline double;text-underline-offset:4px}.gqb{border:1px solid currentColor;padding:0 .2em}.gqs2{font-weight:700;color:var(--accent);margin-right:.1em}.gqo{display:inline-block;border:1px solid currentColor;border-radius:50%/55%;padding:0 .3em;line-height:1.3}.gql{display:block;margin-top:.45em}.gqs{display:inline-block;font-style:normal;font-size:.76em;font-weight:700;line-height:1.5;color:#fff;background:var(--accent,#3b5bdb);border-radius:1em;padding:0 .6em;margin-right:.45em;vertical-align:.08em}html.v2 body .gqm{font-weight:400}html.v2 body .gqm b{font-weight:800} /* 11-27: 가이드북 원고의 ** 굵게 — 앞 문장 보통, 물음만 굵게 */
 html.v2 body :is(.qtcard.qtv4,details.qtj) .qev{background:var(--hi-soft)!important;border:0!important;border-top:1px solid color-mix(in srgb,var(--hi) 40%,transparent)!important;border-bottom:1px solid color-mix(in srgb,var(--hi) 40%,transparent)!important;border-radius:0!important;margin:14px -16px 0;padding:14px 16px 12px!important;display:grid;grid-template-columns:46px minmax(0,1fr);column-gap:10px;row-gap:4px}
 html.v2 body :is(.qtv4,details.qtj) .qev small{grid-column:1/-1;grid-row:1;color:var(--gold)}
 html.v2 body :is(.qtv4,details.qtj) .qev q{grid-column:2;grid-row:2;font:500 17px/1.85 "Noto Serif KR",serif;color:var(--ink)}
@@ -4637,7 +4639,7 @@ function gqOf(w,d){ const Q=GBQ(); return Q?Q[dayNo(w,d)]||null:null; }
 const gqPlain=t=>String(t||"").replace(/\*\*(.+?)\*\*/g,"$1");
 /* 11-27 목사님: 가이드북 원고의 **굵게**가 그대로 보이던 것 — 앞 문장은 보통, ** 안의 물음만 굵게(가이드북과 같게) */
 /* 12-24 목사님(누가복음 24장 견본): 표시한 말은 그 낱말에 그대로 그림 — [[w낱말]] 물결 밑줄, [[o낱말]] 동그라미. {찾기}·{더 깊이}는 새 줄의 작은 표. 오늘 만난 하나님의 둘째 물음(→)은 새 줄에서 */
-const gqX=h=>String(h).replace(/\[\[w([^\]]+)\]\]/g,'<u class="gqw">$1</u>').replace(/\[\[o([^\]]+)\]\]/g,'<span class="gqo">$1</span>').replace(/\s*<b>\{(찾기|더 깊이)\} /g,'<b class="gql"><i class="gqs">$1</i>').replace(/(\)<\/b>)\s*<b>→/g,'$1<br><b>→');
+const gqX=h=>String(h).replace(/\[\[m(\S+) ([^\]]+)\]\]/g,'<span class="gqs2">$1</span>$2').replace(/\[\[b([^\]]+)\]\]/g,'<b class="gqs2">[</b>$1<b class="gqs2">]</b>').replace(/\[\[([wohlds])([^\]]+)\]\]/g,(m,a,x)=>`<span class="${({w:"gqw",o:"gqo",h:"gqh",l:"gql1",d:"gqd",s:"gqb"})[a]}">${x}</span>`).replace(/\s*<b>\{(찾기|더 깊이)\} /g,'<b class="gql"><i class="gqs">$1</i>').replace(/(\)<\/b>)\s*<b>→/g,'$1<br><b>→');
 const gqH=t=>gqX((t=>{ const [x,...r]=String(t||"").split(/\s*\n+\s*/); /* 12-12: 적용 원고에서 줄을 바꿔 적은 구절 본문은 작은 글씨로(가이드북과 같게) */ return (/\*\*(.+?)\*\*/.test(x)?`<span class="gqm">${esc(x).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>")}</span>`:esc(x))+(r.length?`<small class="apv">${r.map(esc).join("<br>")}</small>`:""); })(t));
 function eyeFor(w,d,L){ const r=eyeFor0(w,d,L), G=gqOf(w,d); if(G&&G.q&&r) r.q=G.q; return r; }
 function eyeFor0(w,d,L){
@@ -9701,20 +9703,20 @@ function todayTools(w,d){ const key=keyOf(w,d), GD=GBD()&&GBD()[dayNo(w,d)], GT=
 /* 11-29 목사님: 앱은 편의를 추구함 — 원고의 표시 안내(동그라미·밑줄·형광펜…)를 단추 하나로 본문에 일괄 표시. 개인 형광펜과 따로 두고 켜고 끔 */
 const GM_KEY="cbsr-gm"; let GM={}; try{ GM=JSON.parse(localStorage.getItem(GM_KEY)||"{}")||{}; }catch(e){ GM={}; }
 const gmSave=()=>{ try{ localStorage.setItem(GM_KEY,JSON.stringify(GM)); }catch(e){} };
-function gmKind(tx){ if(/빗금 형광펜/.test(tx)) return "slash"; if(/형광펜/.test(tx)) return "hl"; if(/물결 밑줄/.test(tx)) return "wave"; if(/밑줄/.test(tx)) return "line"; if(/동그라미/.test(tx)) return "circle"; if(/네모/.test(tx)) return "box"; if(/괄호/.test(tx)) return "brk"; return "hl"; }
+function gmKind(tx){ if(/빗금 형광펜/.test(tx)) return "slash"; if(/형광펜/.test(tx)) return "hl"; if(/물결 밑줄/.test(tx)) return "wave"; if(/두 줄 밑줄/.test(tx)) return "dbl"; if(/여백에/.test(tx)) return "mg"; if(/밑줄/.test(tx)) return "line"; if(/동그라미/.test(tx)) return "circle"; if(/네모/.test(tx)) return "box"; if(/괄호/.test(tx)) return "brk"; return "hl"; }
 function gmRefs(tx,w,d){ const p=dayPlan(w,d), out=[]; String(tx).replace(/(?:([가-힣]{1,3})\s)?(\d{1,3}):(\d{1,3})(?:[–-](\d{1,3}))?((?:,\s*\d{1,3}(?:[–-]\d{1,3})?)*)/g,(m,ab,c,v,e,more)=>{ c=+c; let b=ab&&PLAN.abbr.includes(ab)?PLAN.abbr.indexOf(ab)+1:0; if(!b){ const C=p.ch.filter(x=>x[1]===c).map(x=>x[0]); b=C[0]||0; } if(!b) return m; const add=(a,z)=>{ for(let i=a;i<=z;i++) out.push(`${b}-${c}-${i}`); }; add(+v,e?+e:+v); (more||"").split(",").map(x=>x.trim()).filter(Boolean).forEach(x=>{ const [a,z]=x.split(/[–-]/).map(Number); add(a,z||a); }); return m; }); return [...new Set(out)]; }
 function gmMarks(w,d){ const GD=GBD()&&GBD()[dayNo(w,d)]; return (GD&&GD.k||[]).map(([t,r,x],i)=>{ const tx=String(x||"");
     /* 표시하라는 문장만(칠하·동그라미·밑줄·네모·괄호·형광펜), 따옴표 말은 바로 뒤에 '찾아'가 올 때만 — "옆에 적으세요" 같은 안내는 표시하지 않음 */
-    const S=tx.split(/(?<=[.?!])\s+/).filter(z=>/칠하|동그라미|밑줄|네모|괄호|형광펜|빗금/.test(z));
+    const S=tx.split(/(?<=[.?!])\s+/).filter(z=>/칠하|동그라미|밑줄|네모|괄호|형광펜|빗금|여백에 \S+ 표/.test(z));
     const q=[], refs=[]; S.forEach(z=>{ for(const m of z.matchAll(/["“]([^"”]{1,20})["”]\s*[을를이가]?\s*찾/g)) q.push(m[1]); refs.push(...gmRefs(z,w,d)); });
-    return {i,t,r:!!r,tx,kind:gmKind(S.join(" ")||tx),refs:[...new Set(refs)],words:q}; }).filter(m=>m.refs.length); }
+    return {i,t,r:!!r,tx,sym:(tx.match(/여백에 (\S+) 표/)||[])[1]||"",kind:gmKind(S.join(" ")||tx),refs:[...new Set(refs)],words:q}; }).filter(m=>m.refs.length); }
 const gmOn=(k,i)=>!!(GM[k]&&GM[k].includes(i));
 function gmToggle(i,w,d,force){ const k=keyOf(w,d), L=GM[k]||[], on=L.includes(i), want=force===undefined?!on:force; GM[k]=want?[...new Set([...L,i])]:L.filter(x=>x!==i); if(!GM[k].length) delete GM[k]; gmSave(); gmApply(); return want; }
-function gmApply(){ document.querySelectorAll(".gmv").forEach(e=>e.classList.remove("gmv","gm-hl","gm-wave","gm-line","gm-circle","gm-box","gm-brk","gm-slash")); document.querySelectorAll("mark.gm").forEach(m=>m.replaceWith(...m.childNodes));
+function gmApply(){ document.querySelectorAll(".gmv").forEach(e=>e.classList.remove("gmv","gm-hl","gm-wave","gm-dbl","gm-mg","gm-line","gm-circle","gm-box","gm-brk","gm-slash")); document.querySelectorAll("mark.gm").forEach(m=>m.replaceWith(...m.childNodes));
   const k=keyOf(view.w,view.d); if(!GM[k]) return; gmMarks(view.w,view.d).filter(m=>GM[k].includes(m.i)).forEach(m=>m.refs.forEach(id=>{ const el=document.getElementById("v-"+id); if(!el) return; let hit=false;
     if(m.words.length){ const tw=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest("sup,mark.gm")?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT}); const nodes=[]; while(tw.nextNode()) nodes.push(tw.currentNode);
-      nodes.forEach(n=>{ for(const wd of m.words){ let i=n.nodeValue.indexOf(wd); if(i<0) continue; const a=n.splitText(i); a.splitText(wd.length); const mk=document.createElement("mark"); mk.className="gm gm-"+m.kind; mk.textContent=a.nodeValue; a.replaceWith(mk); hit=true; break; } }); }
-    if(!hit){ el.classList.add("gmv","gm-"+m.kind); } })); }
+      nodes.forEach(n=>{ for(const wd of m.words){ let i=n.nodeValue.indexOf(wd); if(i<0) continue; const a=n.splitText(i); a.splitText(wd.length); const mk=document.createElement("mark"); mk.className="gm gm-"+m.kind; if(m.sym) mk.dataset.gms=m.sym; mk.textContent=a.nodeValue; a.replaceWith(mk); hit=true; break; } }); }
+    if(!hit){ el.classList.add("gmv","gm-"+m.kind); if(m.sym) el.dataset.gms=m.sym; } })); }
 document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-gm]"); if(!b) return; e.preventDefault(); e.stopPropagation();
   if(b.dataset.gm==="all"){ const M=gmMarks(view.w,view.d), k=keyOf(view.w,view.d), all=M.every(m=>gmOn(k,m.i)); M.forEach(m=>gmToggle(m.i,view.w,view.d,!all)); toast(all?"표시를 지웠습니다":"안내한 곳을 모두 표시했습니다"); }
   else { const on=gmToggle(+b.dataset.gm,view.w,view.d); toast(on?"본문에 표시했습니다":"표시를 지웠습니다"); }
