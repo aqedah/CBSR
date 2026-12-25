@@ -3,6 +3,7 @@
 #   읽을 곳(D), 교회 행사(F), 공휴일(H), 이름을 적는 공휴일(HN)이 그 안에 있습니다. 날짜나 행사가 바뀌면 디자인 화면에서 고친 뒤 두 파일을 다시 받아 넣습니다.
 # 쓰는 법(app 폴더에서): python3 tools/plan_pdf/make.py /tmp/plan2027.html && node tools/plan_pdf/pdf.js /tmp/plan2027.html site_src/plan2027.pdf
 #   글꼴은 이 컴퓨터의 Noto Sans CJK KR(fonts-noto-cjk)를 씁니다. 글자 올림 값(0.45px, 0px)은 이 글꼴에서 □칸과 글자 가운데가 맞는 값입니다.
+#   PDF를 새로 만든 뒤에는 python3 tools/plan_pdf/front_img.py 로 가이드북 책머리 그림도 함께 바꿉니다.
 # 2026-12-23 목사님: 남전도회 헌신예배를 2/7에서 2/14로 옮김(2/7에는 설날만 남음).
 import re,json,datetime,base64,sys,os
 src=os.path.join(os.path.dirname(os.path.abspath(__file__)),'src')+'/'

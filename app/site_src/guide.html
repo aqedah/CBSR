@@ -1444,7 +1444,7 @@ function pToc1(q){ const ds=qDays(q); let lb='';  /* 11-25: 체험판 통독표 
   return `<div class="pg fm r q${q}"><p class="fh">통독표</p><table class="toc t1"><colgroup><col class="c1"><col class="c2"><col><col class="c4"></colgroup>${rows}</table><div class="pn">5</div></div>`; }
 /* 12-15 목사님: 통독표 소제목이 한두 글자 넘쳐 두 줄이 되지 않게 — 글자 수로 너비를 어림해 넘칠 만큼만 가로로 좁힘 */
 function tocFit(t){ let w=0; for(const c of String(t||'')) w+=/[\s,.·:;'"“”‘’!?]/.test(c)?.32:/[0-9A-Za-z\-–]/.test(c)?.58:1; const mm=w*3.02, max=66.5; return mm>max?` style="transform:scaleX(${Math.max(.84,max/mm).toFixed(3)})"`:'' }
-function pA4(q,k){ return `<div class="pg fm a4pl ${k===1?'r':''} q${q}"><img src="img/plan27/a4_${k}.png" alt="365일 성경1독표 ${k===1?'1–6월':'7–12월'}"></div>` }
+function pA4(q,k){ return `<div class="pg fm a4pl ${k===1?'r':''} q${q}"><img src="img/plan27/a4_${k}.png?v=1225" alt="365일 성경1독표 ${k===1?'1–6월':'7–12월'}"></div>` }
 function pToc(q,part,whole){ const f=F(q); const ds=qDays(q); const per=whole?ds.length:Math.ceil(ds.length/3);
   const seg=ds.slice(part*per,(part+1)*per); let last='';
   const nbk=new Set(); seg.forEach(p=>bookOf(p.t).forEach(b=>nbk.add(b))); const noband=whole&&seg.length+nbk.size>37; /* 12-22: 짧은 책이 많은 달(12월 등)은 책 이름 띠를 빼야 한 쪽에 들어감 */
