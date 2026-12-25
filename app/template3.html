@@ -3234,7 +3234,7 @@ let view={w:here.w,d:here.d,tab:"today",open:false,quiz:null,wquiz:null,mapOpen:
 let RESY=null; try{ const R=JSON.parse(sessionStorage.getItem("cbsr-resume")||"null"); if(R&&Date.now()-R.t<30*60*1000&&R.u===location.search){ Object.assign(view,{w:R.w,d:R.d,tab:R.tab,open:!!R.open}); RESY=R.y||0; } }catch(e){}
 const resSave=()=>{ try{ sessionStorage.setItem("cbsr-resume",JSON.stringify({t:Date.now(),u:location.search,w:view.w,d:view.d,tab:view.tab,open:view.open,y:Math.round(scrollY)})); }catch(e){} };
 addEventListener("pagehide",resSave); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden") resSave(); });
-const TRY_DAYS=[[35,0,"요 1–4장","장면·인물 비교"],[9,3,"삼상 16–20장","서술자의 정보·판단"],[16,0,"욥 1–7장","독자는 알고 인물은 모름"],[17,3,"시 19–24편","시에서 도구를 억지로 쓰지 않는지"]];
+const TRY_DAYS=[[35,0,"요 1–4장","장면·인물 비교"],[9,3,"삼상 16–20장","성경 저자의 정보·판단"],[16,0,"욥 1–7장","독자는 알고 인물은 모름"],[17,3,"시 19–24편","시에서 도구를 억지로 쓰지 않는지"]];
 
 /* 공유 링크(?p=rj&d=2026-10-20)로 들어오면 그날 본문을 엽니다 */
 try{ const dq=new URLSearchParams(location.search).get("d"); if(dq!==null){ if(/^\d{4}-\d{2}-\d{2}$/.test(dq)){ const n=dayDiff(parseD(mem.start),parseD(dq)); if(n>=0&&n<TOTAL_DAYS){ view.w=Math.floor(n/7)+1; view.d=n%7; view.linked=true; } } history.replaceState(null,"",location.pathname); } }catch(e){}
