@@ -38,6 +38,8 @@ F1=dict(hwk='32:30 내가 하나님과 대면하여 보았으나 내 생명이 �
   hw='달려와서 안고 입맞추고 함께 울었다(33:4).\n형도 나를 기뻐하며 맞아 주었다(33:10). / 하나님이 먼저 은혜를 주셨기 때문이다.\n복을 주시는 분이시다. / 매달리는 야곱에게 이스라엘이라는 새 이름을 주셨다.\n동생 ○○ / "설에 말을 심하게 해서 미안해. 네가 보고 싶었어."\n하나님, 연락할 생각만 해도 겁이 납니다. 오늘 밤 주님께 먼저 매달립니다. 먼저 다가갈 용기를 주소서.',
   whole='인용|뒤의 성경이 이 본문의 말을 그대로 가져다 씁니다. 누가, 왜 이 말을 집었는지 봅니다.|1/1 창 2:24 → 엡 5:31–32\n약속|여기서 하신 약속이 어디서 이루어지는지 봅니다. 약속과 이루어짐 사이의 시간도 봅니다.|1/5 창 13:15 → 갈 3:16\n주제|같은 주제가 성경 전체에서 어떻게 이어지고 자라는지 봅니다.|1/4 바벨 → 행 2:11 오순절\n모형|이 사람이나 이 일이 뒤에 오실 그리스도를 미리 보입니다. 닮은 점과 다른 점을 함께 봅니다.|1/23 유월절 양 → 고전 5:7\n성취|뒤의 성경이 이 본문의 말씀이 이루어졌다고 밝힙니다. 무엇이 누구에게서 이루어졌는지 봅니다.|2/10 레 25:10 희년 → 눅 4:18')
 f1=X['f1']
+# 12-25: 목사님 말씀으로 여러 날을 다시 고쳤으므로(g27_day*_1225.py) 이 스크립트로 다시 넣거나 되돌리지 않음. 살피기(-n)만 됨
+if '-n' not in sys.argv: sys.exit('1월 글은 guide_qt.json이 최신입니다. 이 스크립트로 덮지 마세요(-n 살피기만).')
 if sys.argv[1:]==['back']:
     if 'old1224m' in f1: f1.update(f1.pop('old1224m')); n+=1
     for d in D:
@@ -45,12 +47,13 @@ if sys.argv[1:]==['back']:
         if 'old1224m' in x: put(x,x.pop('old1224m')); x['u']=now; n+=1
 else:
     for d,e in D.items():
+        if d in (2,5,6): continue   # 12-25: 흐름은 새 원칙으로 다시 썼고 2·5·6일은 g27_day2·5·6_1225.py가 맡음. 여기 적힌 옛 흐름(today)은 쓰지 않음
         x=X[str(d)]; old=x.get('old1224m') or grab(x)
         for tool,t,w,r in e['m']:
             assert re.search(r'\{[^}]+\}',t) and t.endswith('.'),(d,t)
             assert w in ' '.join(b for _,b in vs(d,r)),(d,w,r)
             assert r.split(':')[0]+':' in t,(d,t)
-        s=dict(today=e.get('today') or old['today'],word=e.get('word') or old['word'],q=e['q'],christ=e['christ'] or old['christ'],
+        s=dict(today=x['guide']['today'],word=e.get('word') or old['word'],q=e['q'],christ=e['christ'] or old['christ'],
           marks=[{'tool':a,'text':b} for a,b,_,_ in e['m']],find=e['find'],link=e['link'],
           god=[e['gr'],f"**{e['g1']}** **→ {e['g2']}**"],apply=f"{e['a']} **{e['b']}** **→ {e['c']}**",pray=e['pray'])
         mine=s['q']+s['find']+s['link']
