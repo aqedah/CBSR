@@ -8,7 +8,7 @@ const T={'.html':'text/html','.js':'text/javascript','.json':'application/json',
 const used=new Map([['tool',crypto.createHash('sha1').update(fs.readFileSync(__filename)).digest('hex')]]), bad=[];
 const srv=http.createServer((q,r)=>{ const rel=decodeURIComponent(q.url.split('?')[0]).replace(/^\/+/,''), f=path.join(root,rel);
   fs.readFile(f,(e,b)=>{ if(e){ if(rel!=='favicon.ico'&&!/^terr[hmw]i?\//.test(rel)) bad.push('없는 파일 '+rel); r.writeHead(404);r.end();return;} used.set(rel,crypto.createHash('sha1').update(b).digest('hex')); r.writeHead(200,{'content-type':T[path.extname(f)]||'application/octet-stream'}); r.end(b); }); });
-srv.listen(0,'127.0.0.1',async()=>{ const {chromium}=require('playwright'); const b=await chromium.launch(); let code=0;
+srv.listen(0,'127.0.0.1',async()=>{ const {chromium}=require('playwright'); const b=await chromium.launch({args:['--font-render-hinting=none']}); let code=0; // 서버의 화면 없는 크롬은 글자 폭을 정수 픽셀로 맞춰(가 11.6→12px) 줄이 늘어나므로 끔(12-25)
   try{ const p=await b.newPage({viewport:{width:1400,height:900}});
     // 음영 조각은 원래 없는 것(바다)도 브라우저에 따라 실패로 알려 오므로 여기서 세지 않고, 인쇄 화면이 적은 __tileBad로 봄(12-25)
     p.on('requestfailed',q=>{ if(!/\/terr[hmw]i?\//.test(q.url())) bad.push('못 받음 '+q.url().slice(0,120)+' '+(q.failure()||{}).errorText); });
