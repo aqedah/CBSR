@@ -3,7 +3,8 @@
 12-25 13:22 목사님(1/26): "20:2에는 사랑하라는 말이 없는데요" / 18:12 "네. 1/20 고치고 그런 부분이 다른 데도 있는지 검토해 보세요."
   a = 1/20(목사님이 허락하심)과, 그날 책의 장절이 앞에 적은 다른 책의 장절로 읽히던 세 날(330·334·339)
   b = 365일을 살펴 찾은 열일곱 날(목사님께 먼저 여쭘)
-python3 g27_cross_1225.py a|b [back] [-n]   예전 값은 qt[날].old1225x"""
+  j = b에서 1월 세 날(9·12·27)만. 12-25 18:30 목사님 "1월 세 날 바꾸세요." 2–9월 14일은 아직 넣지 않음
+python3 g27_cross_1225.py a|b|j [back] [-n]   예전 값은 qt[날].old1225x"""
 import json,os,re,sys,time,gzip,base64
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); QF=R+'/app/site_src/guide_qt.json'
 A={
@@ -32,7 +33,7 @@ B_={
 s=open(R+'/guide27/g27_christ2_1224.py',encoding='utf-8').read()
 exec(s[s.index("K='창 출"):s.index('C={}; miss=[]')])   # refs(): 장절을 개역개정에서 찾음
 raw=open(QF,encoding='utf-8').read(); D=json.loads(raw); q=D['qt']; back='back' in sys.argv; n=0
-for no,v in ({'a':A,'b':B_}[sys.argv[1]]).items():
+for no,v in ({'a':A,'b':B_,'j':{k:B_[k] for k in (9,12,27)}}[sys.argv[1]]).items():
     x=q[str(no)]; o=x['obs']
     if back:
         if 'old1225x' in x: o['christ']=x.pop('old1225x'); x['u']=int(time.time()*1000); n+=1
