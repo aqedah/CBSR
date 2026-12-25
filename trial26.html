@@ -837,9 +837,9 @@ function findHtml(p,qt){
   let h=chip(qt.guide.find).replace('<span class="chip">','<span class="chip rep">');
   return h }
 function chip(t){ let r=String(t||'').trim(), out=''; let m;
-  while((m=r.match(/^((?:\?!|“”|「」|if|[●◇◆○▲□◎⋯⇔↗∽♪∥¿≒☞×∞※☆]))\s*(수사적 질문|말씀 공식|언약 공식|\S+)\s+([\s\S]*)$/))){ out+=`<span class="chip">${esc(m[1]+' '+m[2])}</span>`; r=m[3] }
+  while((m=r.match(/^((?:\?!|“”|「」|if|[●◇◆○▲□◎⋯⇔↗∽♪∥¿≒☞×∞※☆!↑]))\s*(수사적 질문|말씀 공식|언약 공식|\S+)\s+([\s\S]*)$/))){ out+=`<span class="chip">${esc(m[1]+' '+m[2])}</span>`; r=m[3] }
   if(out) return out+vs(r);
-  m=String(t||'').match(/^((?:\?!|“”|「」|if|[●◇◆○▲□◎⋯⇔↗∽♪∥¿≒☞×∞※☆]))\s*(수사적 질문|말씀 공식|언약 공식|\S+)\s+([\s\S]*)$/); if(m) return `<span class="chip">${esc(m[1]+' '+m[2])}</span>${vs(m[3])}`; m=String(t||'').match(/^(인용|약속|성취|주제|모형|흐름|신약)\s+([\s\S]*)$/); if(m) return `<span class="chip">${esc(m[1])}</span>${vs(m[2])}`; return vs(t) }
+  m=String(t||'').match(/^((?:\?!|“”|「」|if|[●◇◆○▲□◎⋯⇔↗∽♪∥¿≒☞×∞※☆!↑]))\s*(수사적 질문|말씀 공식|언약 공식|\S+)\s+([\s\S]*)$/); if(m) return `<span class="chip">${esc(m[1]+' '+m[2])}</span>${vs(m[3])}`; m=String(t||'').match(/^(인용|약속|성취|주제|모형|흐름|신약)\s+([\s\S]*)$/); if(m) return `<span class="chip">${esc(m[1])}</span>${vs(m[2])}`; return vs(t) }
 function pageL0(p,qt){
   const q='q'+qOf(p);
   const look=(qt.obs.look||[]).filter(x=>x[0]);
@@ -1798,7 +1798,7 @@ if(EMBQ.get('embed')){ const embStart=(function(){
   document.addEventListener('keydown',e=>{ if(/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return; if(e.key==='ArrowLeft'){e.preventDefault();flip(-1)} if(e.key==='ArrowRight'){e.preventDefault();flip(1)} });
   fetch(ED.pub,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(!j)return;takeRemote(j.qt||j,'공개 원고')}).catch(()=>{});
   /* 11-12 목사님: 책머리(f0)는 2027판과 체험판이 한 벌 — 다른 판에서 더 늦게 고친 공통 칸을 받음(판마다 다른 칸은 그대로) */
-  const OWNF=['bkp','cp','divk','divt','divnote','bkfoot','rules','hmlead','hw','_u']; /* 11-20: 약속은 판마다(2027 새 틀 / 2026 체험판) 다름 */
+  const OWNF=['dsyms','genres','exlines',/* 12-25: 2027판이 대화 도구를 바꿔도 체험판은 제 도구(가정·언약 공식)를 그대로 씀 */'bkp','cp','divk','divt','divnote','bkfoot','rules','hmlead','hw','_u']; /* 11-20: 약속은 판마다(2027 새 틀 / 2026 체험판) 다름 */
   const OTHER=ED.trial?{pub:'guide_qt.json',path:'app/site_src/guide_qt.json'}:{pub:'trial26_qt.json',path:'app/site_src/trial26_qt.json'};
   const takeF0=(o,lab)=>{ if(!o||!(o._u>((DATA.f0||{})._u||0))) return false; DATA.f0=Object.assign({},DATA.f0||{}); for(const k in o) if(!OWNF.includes(k)) DATA.f0[k]=o[k]; DATA.f0._u=o._u; localStorage.setItem(ED.key,JSON.stringify(DATA)); buildViews(); showView(VI,true); $('status').textContent='책머리를 '+lab+'에서 받음'; return true };
   fetch(OTHER.pub,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{ if(j) takeF0((j.qt||j).f0,ED.trial?'2027판':'체험판') }).catch(()=>{});
