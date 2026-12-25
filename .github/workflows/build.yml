@@ -41,7 +41,7 @@ jobs:
         working-directory: src/app
         continue-on-error: true
         run: |
-          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i --no-audit --no-fund playwright@1.49.1 >/dev/null
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i --no-audit --no-fund playwright@1.63.0 >/dev/null
           npx playwright install --with-deps chromium >/dev/null
           cd "$GITHUB_WORKSPACE/src/app"
           NODE_PATH=/tmp/pw/node_modules node tools/share_covers.js site share_covers.json && python3 make_share.py
