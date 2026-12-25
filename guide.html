@@ -60,6 +60,7 @@ textarea{min-height:90px;resize:vertical;overflow:hidden}
 #fit.warn{background:#FFF4DC;color:#7A5200}
 #prev{display:flex;flex-direction:column;align-items:center}
 #frontbox{border:1px solid var(--line);border-radius:8px;background:#fff;margin:0 0 14px}
+#notebox{display:none}body.onnote #notebox{display:block}body.onnote #frontbox{display:none}#notebox .nbh{font-size:15px;font-weight:700;color:var(--acc);margin:0 0 4px}#notebox .nbh small{font-size:12px;font-weight:400;color:var(--mute);margin-left:6px}#notebox .nbn{font-size:12px;line-height:1.6;color:var(--mute);margin:0 0 12px}#notebox .nbd{display:block;margin:0 0 16px}#notebox .nbk{display:flex;align-items:baseline;gap:8px;font-size:13px;margin:0 0 5px}#notebox .nbk b{color:var(--acc);font-size:14px}#notebox .nbk .c{margin-left:auto;font-size:12px;color:var(--mute)}#notebox .nbk button{font-size:12px;padding:2px 8px}#notebox .nbw{font-size:12px;color:#b00;margin:4px 0 0}#notebox textarea{width:100%;box-sizing:border-box;line-height:1.65}body.onnote #scaled .nt{cursor:pointer}body.onnote #scaled .nt.editing{outline:.5mm solid color-mix(in srgb,var(--main) 45%,#fff);outline-offset:1mm}
 body.onfront #form .dayhead,body.onfront #form #fit,body.onfront #form fieldset{display:none}
 body.onfront #frontbox{border-color:var(--acc)}
 body.onback #frontbox{border-color:#e3e3dc}
@@ -210,7 +211,7 @@ dialog .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
 .pg.rvp .lnw .ln{height:7mm}
 .pg.rvp .rvn{position:absolute;left:var(--pl);right:var(--pr);bottom:14mm;font-size:9.2pt;line-height:1.55;color:#444;word-break:keep-all;text-wrap:pretty}.pg.rvp .rvn p{margin:0}.pg.rvp .rvn .rvk{font-family:"Noto Sans KR",sans-serif;font-size:8.6pt;color:#1c1c1c;margin-bottom:.8mm}.pg.rvp .rvk b{color:var(--main);margin-right:2mm}
 .pg.ntp .nb{font-size:var(--nfs,9pt);line-height:var(--nlh,1.6);margin:0 1mm;text-align:justify;word-break:break-all;text-wrap:pretty}
-.pg.ntp .nb .vs{white-space:nowrap}
+.pg.ntp .nb .vs{white-space:nowrap}.pg.ntp .nb+.nb{text-indent:1em;margin-top:.5mm}
 .pg .pn .pnt{font-size:7pt;margin-right:2.2mm}
 .pg .fh2{font-family:"Noto Sans KR",sans-serif;font-size:12pt;font-weight:700;color:var(--main);margin:0 0 2.4mm}
 .pg .fp{margin:0 0 3mm;text-align:justify}
@@ -594,6 +595,7 @@ html,body,.pg,.pg *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 <main>
   <section id="form">
     <details id="frontbox"><summary>책 머리 고치기 — 표지 · 서문 · 쓰는 법 · 기호 설명 (기본: 열두 권 공통)</summary><div id="frontform"></div></details>
+    <section id="notebox"><p class="nbh">부록 해설 고치기 <small id="nbinfo"></small></p><p class="nbn">오른쪽에 보이는 쪽에 실린 날들입니다. 줄을 바꾸면 문단이 나뉘고, 맨 끝 문장을 "하나님은 …분입니다."로 쓰면 선을 두른 칸으로 나옵니다. 글이 길어지거나 짧아지면 쪽은 알아서 다시 나뉩니다.</p><div id="noteform"></div></section>
     <div class="dayhead"><span class="t" id="dh_t"></span><span class="s" id="dh_s"></span><button type="button" id="b27" title="이 날을 2027 새 틀로 씁니다">새 틀로 쓰기</button></div>
     <div id="fit">—</div>
     <fieldset id="f27"><legend>2027 새 틀 — ② 표시 · ③ 눈여겨볼 것 · ③ 오늘 만난 하나님</legend>
@@ -653,9 +655,9 @@ A′|26장|언덕에서. &quot;여호와의 기름 부음 받은 자&quot;(26:9)
       <div class="hint">앞 문장 = 본문의 사실(절 주소), 뒤 문장 = 나에게 묻는 질문 하나. 질문은 **별표 둘**로 감싸면 굵게.</div>
       <div class="hint">[4] 오늘의 기도는 빈 줄 3 + "예수님의 이름으로 기도합니다. 아멘."이라 칸이 없습니다. 기도문은 아래 ⑤에.</div>
     </fieldset>
-    <fieldset><legend><span class="n">5</span>쓴 뒤에 읽기 — 해설과 기도</legend>
-      <label class="f"><span class="k"><b>해설</b> <span class="cnt" data-for="note"></span></span><textarea id="note" data-max="176"></textarea></label>
-      <div class="hint">관찰 질문의 답을 본문 말로 확인 + 그날의 핵심 한 줄. 150자 안팎.</div>
+    <fieldset><legend><span class="n">5</span>쓴 뒤에 읽기 — 부록 해설과 기도</legend>
+      <label class="f"><span class="k"><b>부록 해설</b> <span class="cnt" data-for="note"></span> <button type="button" id="noteGo">부록에서 보기</button></span><textarea id="note" data-max="750"></textarea></label>
+      <div class="hint">이 권 끝 부록 '날마다 읽는 해설'에 실립니다. 오늘의 흐름을 따라 장면 차례대로 세 문단, 600자 안팎. 끝 문장은 "하나님은 …분입니다."</div>
       <label class="f"><span class="k"><b>하나님의 성품 — 한 문장</b> <span class="cnt" data-for="god"></span></span><input type="text" id="god" data-max="90" placeholder="하나님은 …하시면서 …하시는 분입니다."></label>
       <div class="hint">해설 바로 뒤에 이어 인쇄. 하나님이 직접 말씀하거나 행동하시지 않는 본문(삿 17–18장 등)에서만 바꿉니다.</div>
       <label class="f"><span class="k"><b>기도</b> — 세 호흡 <span class="cnt" data-for="pray"></span></span><textarea id="pray" data-max="130"></textarea></label>
@@ -788,7 +790,7 @@ function save(){
   const qt=readForm(); const key=String(PLAN[cur].no);
   const prev=DATA[key]; const same=prev&&JSON.stringify({...prev,u:0})===JSON.stringify({...qt,u:0});
   if(isEmpty(qt)){ if(prev) DATA[key]={...qt,u:Date.now(),del:1}; }
-  else if(!same){ DATA[key]={...qt,u:Date.now()}; }
+  else if(!same){ DATA[key]={...qt,u:Date.now()}; if((prev&&prev.note||'')!==qt.note) noteDirty(); }
   try{localStorage.setItem(ED.key,JSON.stringify(DATA));$('status').textContent='이 기기에 저장됨 · '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})+' · GitHub에는 아직'}catch(e){$('status').textContent='이 브라우저에 저장하지 못했습니다 — JSON으로 내보내 두세요'}
 }
 function counters(){
@@ -1560,17 +1562,29 @@ function pTab(q,no,i){ const A=AXD(q), P=A.pages[i]; const k='_'+(++tabSeq);
   return `<div class="pg tbn ${i%2?'r ':''}q${q}"><p class="fh">부록 · ${A.name} <small>${P.t}</small></p>${P.h.replace(/__K/g,k)}<div class="pn">${no}</div></div>` }
 /* 부록에서 '이 권을 마치며' 앞에 오는 쪽 수: 1권은 성막 쪽 수(오른쪽 쪽에 '이 권을 마치며'가 오게 홀수로 맞춤), 다른 권은 빈 쪽 하나 */
 function axK(q){ const A=AXD(q), N=A?A.pages.length+noteK(q):0; return N?N+(N%2?0:1):1 }
-/* 12-24 목사님 "부록에 해설을 … 미주처럼": 지면에서 뺀 해설(note)을 성막·절기 같은 부록 뒤에 날마다 모아 실음. 첫 값은 줄 간격, 둘째는 글자 크기(pt), 나머지는 한 쪽에 며칠씩 싣는지(쪽 수는 짝수라야 '이 권을 마치며'가 오른쪽 쪽에 옴).
-   해설 글이 길어져 넘치면 여기서 다시 나눔. 재는 도구 app/tools/note_fit.js */
-const NOTE27={1:[1.55,9,3,3,3,3,3,4,3,3,3,3], 2:[1.65,9.2,2,3,3,3,3,3,2,3,3,3], 3:[1.65,9,3,3,3,3,3,3,3,3,3,4], 4:[1.65,9.2,3,3,3,3,3,3,3,3,3,3], 5:[1.6,8.8,3,4,3,3,3,3,3,3,3,3], 6:[1.65,9.2,3,3,3,3,3,3,3,3,3,3], 7:[1.65,9.2,3,3,3,3,3,3,3,3,4,3], 8:[1.65,9.2,4,4,4,4,4,4,4,3], 9:[1.65,9.2,3,4,4,4,4,4,4,3], 10:[1.65,9.2,4,4,4,4,4,4,4,3], 11:[1.65,9.2,3,4,4,4,4,4,4,3], 12:[1.6,9.2,4,4,4,4,4,4,4,3]};
+/* 12-24 목사님 "부록에 해설을 … 미주처럼": 지면에서 뺀 해설(note)을 성막·절기 같은 부록 뒤에 날마다 모아 실음. 첫 값은 줄 간격, 둘째는 글자 크기(pt), 나머지는 한 쪽에 며칠씩 싣는지(글을 재기 전에만 쓰는 첫 값).
+   12-25 목사님 "더 자세히 풀어서": 글 길이가 저마다 달라지고 작업실에서도 고치므로, 며칠씩 실을지는 noteFit이 글 높이를 재어 스스로 나눔. 쪽 수가 홀수면 뒤에 빈 쪽이 들어가 '이 권을 마치며'는 늘 오른쪽 쪽 */
+const NOTE27={1:[1.55,9,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,1], 2:[1.65,9.2,2,3,3,3,3,3,2,3,3,3], 3:[1.65,9,3,3,3,3,3,3,3,3,3,4], 4:[1.65,9.2,3,3,3,3,3,3,3,3,3,3], 5:[1.6,8.8,3,4,3,3,3,3,3,3,3,3], 6:[1.65,9.2,3,3,3,3,3,3,3,3,3,3], 7:[1.65,9.2,3,3,3,3,3,3,3,3,4,3], 8:[1.65,9.2,4,4,4,4,4,4,4,3], 9:[1.65,9.2,3,4,4,4,4,4,4,3], 10:[1.65,9.2,4,4,4,4,4,4,4,3], 11:[1.65,9.2,3,4,4,4,4,4,4,3], 12:[1.6,9.2,4,4,4,4,4,4,4,3]};
 const noteK=q=>ED.trial?0:Math.max(0,(NOTE27[q]||[]).length-2);
+const NFK={}; let NLONG=[]; /* NFK 권마다 잰 글(같으면 다시 재지 않음) · NLONG 한 쪽에 다 못 들어가는 날 */
+function noteFit(q,force){ if(ED.trial||!NOTE27[q]||!document.body) return false; const D=qDays(q), T=D.map(p=>(get(p.no)||{}).note||''); if(!T.some(Boolean)) return false; const key=T.join('\u0001'); if(!force&&NFK[q]===key) return false; NFK[q]=key;
+  const old=NOTE27[q].join(), box=document.createElement('div'); box.style.cssText='position:absolute;left:-9999px;top:0;visibility:hidden'; NOTE27[q]=[NOTE27[q][0],NOTE27[q][1],D.length]; box.innerHTML=pNote(q,80,0); NOTE27[q]=old.split(',').map(Number); document.body.appendChild(box);
+  const pg=box.querySelector('.pg'), l=box.querySelector('.ntl'); pg.style.height='auto'; l.style.cssText+=';display:block;height:auto'; const mm=pg.getBoundingClientRect().width/148, H=[...box.querySelectorAll('.nt')].map(e=>e.getBoundingClientRect().height/mm), n=H.length, G=3.6, CAP=k=>k?184:163.2; box.remove(); if(!(mm>0)) return false;
+  NLONG=D.filter((p,i)=>H[i]>CAP(i)); let C=null;
+  for(let N=1;N<=n&&!C;N++){ const f=Array.from({length:N+1},()=>Array(n+1).fill(1e12)), from=f.map(x=>x.slice()); f[0][0]=0; /* 쪽 수는 가장 적게, 그 안에서 빈자리가 고르게 */
+    for(let k=0;k<N;k++) for(let i=0;i<n;i++) if(f[k][i]<1e12){ let h=-G; for(let e=i;e<n;e++){ h+=H[e]+G; if(h>CAP(k)&&e>i) break; const c=f[k][i]+(k===N-1?.3:1)*Math.max(0,CAP(k)-h)**2; if(c<f[k+1][e+1]){ f[k+1][e+1]=c; from[k+1][e+1]=i } } }
+    if(f[N][n]<1e12){ C=[]; let e=n; for(let k=N;k>0;k--){ const i=from[k][e]; C.unshift(e-i); e=i } } }
+  if(!C) return false; NOTE27[q]=[NOTE27[q][0],NOTE27[q][1],...C]; return NOTE27[q].join()!==old }
+/* 글꼴은 쓰인 글자만 나누어 내려오므로, 재면서 글꼴을 부르고 다 온 뒤 다시 잼 */
+async function noteSettle(q){ let ch=noteFit(q,true); for(let t=0;t<4;t++){ await new Promise(r=>setTimeout(r,60)); if(document.fonts&&document.fonts.ready) await document.fonts.ready; const c=noteFit(q,true); ch=ch||c; if(!c&&t) break } return ch }
 const axLen=q=>AXD(q)?AXD(q).pages.length:(q===1?9:5); /* 하루 쪽만 보는 화면(embed)은 부록 파일을 받지 않아서 쪽 수를 적어 둠 */
+const noteDays=(q,i)=>{ const C=NOTE27[q].slice(2), at=C.slice(0,i).reduce((a,b)=>a+b,0), d=qDays(q), x=d[at], y=d[at+C[i]-1]; return x?`${x.m}/${x.d}`+(y&&y!==x?`–${y.d}`:''):'' };
 /* 그날의 해설이 실린 쪽 번호(오른쪽 쪽 번호 옆 '해설 82쪽') */
 function notePg(p){ const q=qOf(p); if(!noteK(q)) return 0; const ds=qDays(q); let i=ds.findIndex(x=>x.no===p.no), k=0; for(const c of NOTE27[q].slice(2)){ if(i<c) break; i-=c; k++ } return pageNo(ds[ds.length-1])+2+axLen(q)+k }
 /* 해설은 모두 "하나님은 …분입니다."로 끝남 → 그 문장을 따로 떼어 상자에 */
-const noteBody=t=>{ t=String(t||'').replace(/\s*\n+\s*/g,' ').trim(); const m=t.match(/^([\s\S]*[.?!]["”’']?(?:\([^)]*\)[.]?)?) ([^.?!]*분입니다\.|하나님은 [^.?!]*이십니다\.)$/); return m?`<p class="nb">${t27(m[1])}</p><p class="ng">${t27(m[2])}</p>`:`<p class="nb">${t27(t)}</p>` };
+const noteBody=t=>{ t=String(t||'').replace(/\s*\n+\s*/g,'\n').trim(); const m=t.match(/^([\s\S]*[.?!]["”’']?(?:\([^)]*\)[.]?)?)\s([^.?!]*분입니다\.|하나님은 [^.?!]*이십니다\.)$/); const P=x=>x.split('\n').map(y=>`<p class="nb">${t27(y)}</p>`).join(''); return m?`${P(m[1])}<p class="ng">${t27(m[2])}</p>`:P(t) };
 function pNote(q,no,i){ const [lh,fs,...C]=NOTE27[q], at=C.slice(0,i).reduce((a,b)=>a+b,0);
-  return `<div class="pg fm ntp ${no%2?'r ':''}q${q}">${i?'':'<p class="fh">부록 · 날마다 읽는 해설</p><p class="fp sm">나의 묵상을 쓴 뒤에 그날을 찾아 읽고, 내가 쓴 것과 비교해 봅시다.</p>'}<div class="ntl${i?'':' h1'}" style="--nlh:${lh};--nfs:${fs}pt">${qDays(q).slice(at,at+C[i]).map(p=>{ const v=get(p.no)||{}; return `<div class="nt"><p class="nh"><b>${p.m}/${p.d}</b>${esc(p.t)}</p>${noteBody(v.note)}</div>` }).join('<i></i>')}</div><div class="pn">${no}</div></div>` }
+  return `<div class="pg fm ntp ${no%2?'r ':''}q${q}">${i?'':'<p class="fh">부록 · 날마다 읽는 해설</p><p class="fp sm">나의 묵상을 쓴 뒤에 그날을 찾아 읽고, 내가 쓴 것과 비교해 봅시다.</p>'}<div class="ntl${i?'':' h1'}" style="--nlh:${lh};--nfs:${fs}pt">${qDays(q).slice(at,at+C[i]).map(p=>{ const v=get(p.no)||{}; return `<div class="nt" data-nt="${p.no}"><p class="nh"><b>${p.m}/${p.d}</b>${esc(p.t)}</p>${noteBody(v.note)}</div>` }).join('<i></i>')}</div><div class="pn">${no}</div></div>` }
 function tabSpreads(q,n){ const pg=[], T=AXD(q).pages.length, N=T+noteK(q); for(let i=0;i<T;i++) pg.push(pTab(q,n+i,i)); for(let i=T;i<N;i++) pg.push(pNote(q,n+i,i-T)); if(N%2===0) pg.push(blankPage(q)); pg.push(pReview(q,n+axK(q)));
   const out=[]; for(let i=0;i<pg.length;i+=2) out.push(`<div class="spread">${pg[i]}${pg[i+1]}</div>`); return out }
 /* 12-25 목사님: 열두 권 끝 쪽은 권마다 새로 씀(qt.f1–f12.rv, guide27/g27_close_1225.py). 체험판은 아래 예전 꼴 */
@@ -1761,7 +1775,7 @@ function render(){
   const fitTxt=worst<0?`지면 넘침 ${res[0]<0?'왼쪽 ':''}${res[1]<0?'오른쪽 ':''}${Math.abs(worst).toFixed(1)}mm — 해설·눈여겨볼 것부터 줄이기`:`지면 들어감 (여유 왼 ${res[0].toFixed(0)}mm · 오른 ${res[1].toFixed(0)}mm)`;
   f.className=worst<0?'bad':over?'warn':'good'; f.textContent=is27?fitTxt:fitTxt+' · '+(over?`글자 수 넘음(참고): ${overL.join(', ')}`:'글자 수 안');
 }
-function gotoDay(i){ document.body.classList.remove('onback'); if(saveT){clearTimeout(saveT);save()} cur=Math.max(0,Math.min(PLAN.length-1,i)); const p=PLAN[cur]; syncV(); $('selM').value=p.m; fillDays(); $('selD').value=cur; fillForm(get(p.no)); document.body.classList.remove('onfront'); if($('frontbox')) $('frontbox').open=false; if($('selPrint')&&($('selPrint').value==='front'||$('selPrint').value==='ax')){$('selPrint').value='day'} if(typeof syncPrintTarget==='function') syncPrintTarget(); render(); if(typeof VIEWS!=='undefined'&&VIEWS.length){ if(qOf(p)!==qOf(PLAN[VIEWS.find(v=>v.t==='d').i])) buildViews(); const k=viewOfDay(cur); if(k>=0){VI=k; updateBar()} } if(typeof fillFrontForm==='function'&&$('frontbox')&&$('frontbox').open) fillFrontForm(); }
+function gotoDay(i){ document.body.classList.remove('onback','onnote'); if($('noteform')){ $('noteform').innerHTML=''; $('noteform').dataset.k='' } if(saveT){clearTimeout(saveT);save()} cur=Math.max(0,Math.min(PLAN.length-1,i)); const p=PLAN[cur]; syncV(); $('selM').value=p.m; fillDays(); $('selD').value=cur; fillForm(get(p.no)); document.body.classList.remove('onfront'); if($('frontbox')) $('frontbox').open=false; if($('selPrint')&&($('selPrint').value==='front'||$('selPrint').value==='ax')){$('selPrint').value='day'} if(typeof syncPrintTarget==='function') syncPrintTarget(); render(); if(typeof VIEWS!=='undefined'&&VIEWS.length){ if(qOf(p)!==qOf(PLAN[VIEWS.find(v=>v.t==='d').i])) buildViews(); const k=viewOfDay(cur); if(k>=0){VI=k; updateBar()} } if(typeof fillFrontForm==='function'&&$('frontbox')&&$('frontbox').open) fillFrontForm(); }
 function fillMonths(){ /* 11-29 목사님: 권 → 월 → 일. 월은 그 권에 든 달만 */ const sm=$('selM'), q=+$('selV').value; const keep=sm.value; sm.innerHTML='';
   const add=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;sm.appendChild(o)}; add('front','책 머리');
   [...new Set(PLAN.filter(p=>qOf(p)===q).map(p=>p.m))].forEach(m=>add(m,m+'월')); add('back','부록 · 책 끝');
@@ -1791,16 +1805,40 @@ function fitBox(s){
   sc.style.left=(PV==='R'?-(148*MM*s):0)+'px';
 }
 function buildViews(){
-  const q=qOf(PLAN[cur]); const ds=qDays(q);
+  const q=qOf(PLAN[cur]); noteFit(q); if(!NSET[q]){ NSET[q]=1; noteAgain() } const ds=qDays(q);
   const sd=ds.find(p=>get(p.no))||ds[0];
   const sample=spread(sd,get(sd.no)||blank());
   const fs=frontSpreads(q,sample).map((h,i)=>({t:'s',h,lab:FLAB[i]||'책 머리'}));
   const dv=ds.map(p=>({t:'d',i:PLAN.indexOf(p)}));
-  const AXL=ED.trial?[]:AXD(q)?Array.from({length:(axK(q)+1)/2},(_,j)=>{ const T=i=>AXD(q).pages[i]?AXD(q).pages[i].t:i<AXD(q).pages.length+noteK(q)?'해설 '+(i-AXD(q).pages.length+1):''; return '부록 — '+AXD(q).name+' '+T(2*j)+(T(2*j+1)?' · '+T(2*j+1):(2*j+1===axK(q)?' · 이 권을 마치며':'')) }):[q===1?'부록 — 성막 · 이 권을 마치며':'부록 — 이 권을 마치며'];
+  const AXL=ED.trial?[]:AXD(q)?Array.from({length:(axK(q)+1)/2},(_,j)=>{ const T=i=>AXD(q).pages[i]?AXD(q).pages[i].t:i<AXD(q).pages.length+noteK(q)?'해설 '+noteDays(q,i-AXD(q).pages.length):''; return '부록 — '+(AXD(q).pages[2*j]?AXD(q).name+' ':'')+T(2*j)+(T(2*j+1)?' · '+T(2*j+1):(2*j+1===axK(q)?' · 이 권을 마치며':'')) }):[q===1?'부록 — 성막 · 이 권을 마치며':'부록 — 이 권을 마치며'];
   const ax=appendixSpreads(q).map((h,i)=>({t:'s',h,lab:ED.ax26?(i===0?'부록 — 대림절과 송구영신 묵상':'부록 — '+(ED.ax26.rows[Math.floor((i-1)/2)]||[])[1]+' '+(i%2?'(앞)':'(뒤)')):(AXL[i]||'부록 — 꼭 외울 말씀 100')}));
   const bs=backSpreads(q).map((h,i)=>({t:'s',h,lab:BLAB[i]||'책 끝'}));
   VIEWS=fs.concat(dv,ax,bs);
 }
+/* 12-25 목사님 "가이드북 작업실에서는 부록의 해설 편집도 가능하게": 부록의 해설 쪽을 열면 왼쪽에 그 쪽에 실린 날들의 해설 칸이 나옴 */
+const NSET={}; let ndT=null, nbT=null;
+const viewNotes=v=>v&&v.t==='s'?[...String(v.h).matchAll(/data-nt="(\d+)"/g)].map(m=>+m[1]):[];
+const viewOfNote=no=>VIEWS.findIndex(v=>viewNotes(v).includes(no));
+/* 글꼴이 다 온 뒤 다시 재어, 쪽 나눔이 달라졌으면 보던 자리를 지키며 다시 그림 */
+function noteAgain(){ const q=qOf(PLAN[cur]); noteSettle(q).then(ch=>{ if(ch&&q===qOf(PLAN[cur])&&VIEWS.length) rebuildKeep() }) }
+function rebuildKeep(){ const v=VIEWS[VI], f=noteFocus(), a=f?f.no:viewNotes(v)[0]; buildViews(); const k=a?viewOfNote(a):v&&v.t==='d'?viewOfDay(cur):Math.min(VI,VIEWS.length-1); if(v&&v.t==='d'){ VI=k; updateBar(); render() } else showView(k<0?VI:k,true) }
+function noteDirty(){ clearTimeout(ndT); ndT=setTimeout(()=>{ if(!VIEWS.length||VIEWS[VI].t!=='d') return; buildViews(); VI=viewOfDay(cur); updateBar(); render(); noteAgain() },700) }
+function noteFocus(){ const e=document.activeElement; return e&&e.closest&&e.closest('#noteform')?{no:+e.dataset.no,a:e.selectionStart,b:e.selectionEnd}:null }
+function noteForm(ns){ const box=$('noteform'), f=noteFocus(), q=qOf(PLAN[cur]); document.body.classList.toggle('onnote',!!ns.length); if(!ns.length){ box.innerHTML=''; box.dataset.k=''; return }
+  $('nbinfo').textContent=`${QLAB[q]} 해설 ${noteK(q)}쪽`;
+  if(box.dataset.k!==ns.join()){ box.dataset.k=ns.join(); box.innerHTML=ns.map(no=>{ const p=PLAN.find(x=>x.no===no); return `<div class="nbd"><div class="nbk"><b>${p.m}/${p.d}</b><span>${esc(p.t)}</span><span class="c"></span><button type="button" data-day="${no}">하루 지면 보기</button></div><textarea data-no="${no}"></textarea><p class="nbw"></p></div>` }).join('');
+    box.querySelectorAll('textarea').forEach(t=>{ t.value=(get(+t.dataset.no)||{}).note||''; autoH(t); t.addEventListener('input',()=>{ noteCount(t); $('status').textContent='저장 중…'; clearTimeout(nbT); nbT=setTimeout(()=>noteSave(t),600) }); t.addEventListener('blur',()=>{ if(nbT) noteSave(t) }); t.addEventListener('focus',()=>noteMark(+t.dataset.no)) });
+    box.querySelectorAll('button[data-day]').forEach(b=>b.onclick=()=>gotoDay(PLAN.findIndex(x=>x.no===+b.dataset.day)));
+    if(f){ const t=box.querySelector(`textarea[data-no="${f.no}"]`); if(t){ t.focus({preventScroll:true}); t.setSelectionRange(f.a,f.b) } } }
+  else box.querySelectorAll('textarea').forEach(t=>{ const n=(get(+t.dataset.no)||{}).note||''; if(t!==document.activeElement&&t.value.trim()!==n){ t.value=n; autoH(t) } });
+  box.querySelectorAll('textarea').forEach(noteCount); const g=noteFocus(); if(g) noteMark(g.no) }
+function noteCount(t){ const d=t.closest('.nbd'), no=+t.dataset.no; d.querySelector('.c').textContent=t.value.trim().length+'자'; d.querySelector('.nbw').textContent=NLONG.some(p=>p.no===no)?'이 날 해설은 한 쪽에 다 들어가지 않습니다. 조금 줄여 주세요.':'' }
+function noteMark(no){ document.querySelectorAll('#scaled .nt').forEach(e=>e.classList.toggle('editing',+e.dataset.nt===no)) }
+function noteSave(t){ clearTimeout(nbT); nbT=null; const no=+t.dataset.no, v=t.value.trim(), o=get(no)||blank(); if((o.note||'')===v){ $('status').textContent=''; return }
+  const n={...o,note:v,u:Date.now()}; if(o.v27){ const g=v.split(/(?<=[.])\s+/).filter(x=>/^하나님은/.test(x)); if(g.length) n.god=g[g.length-1]; else delete n.god }
+  DATA[String(no)]=n; if(PLAN[cur].no===no){ $('note').value=v; $('god').value=n.god||'' } /* 하루 화면의 칸에도 같은 글 */
+  try{ localStorage.setItem(ED.key,JSON.stringify(DATA)); $('status').textContent='이 기기에 저장됨 · '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})+' · GitHub에는 아직' }catch(e){ $('status').textContent='이 브라우저에 저장하지 못했습니다 — JSON으로 내보내 두세요' }
+  if(VIEWS[VI]&&VIEWS[VI].t==='s'&&document.body.classList.contains('onnote')){ rebuildKeep(); noteAgain() } }
 function findDay(q){ const t=q.replace(/\s+/g,''); let m=t.match(/^(\d{1,2})(?:[\/.\-]|월)(\d{1,2})일?$/); if(m) return PLAN.findIndex(p=>p.m===+m[1]&&p.d===+m[2]);
   const ch=t.match(/^(\D+?)(\d+)(?:장|편)?$/); if(!ch) return -1; const bk=ch[1], c=+ch[2];
   return PLAN.findIndex(p=>{ const lab=p.t.replace(/\s+/g,''); const bm=lab.match(/^(\D+?)(\d+)(?:[–\-](\d+))?/); if(!bm||!bm[1].startsWith(bk)) return false; const a=+bm[2], b=bm[3]?+bm[3]:a; return c>=a&&c<=b }); }
@@ -1835,6 +1873,7 @@ function showView(k,noAnim){
   if($('selPrint')){ const sp=$('selPrint'); if(v.t==='s'&&sp.value!=='book'){ sp.value=isFrontView(k)?'front':'ax' } if(v.t==='d'&&(sp.value==='front'||sp.value==='ax')) sp.value='day'; syncPrintTarget() }
   if(v.t==='s'){ const sm=$('selM'); const want=isFrontView(k)?'front':'back'; if(sm.value!==want){ sm.value=want; fillDays() } $('selD').value=k; if(isFrontView(k)&&!$('frontbox').dataset.built) fillFrontForm(); }
   else { const sm=$('selM'); if(sm.value==='front'||sm.value==='back'){ syncV(); sm.value=PLAN[cur].m; fillDays(); $('selD').value=cur } }
+  noteForm(viewNotes(v));
   updateBar();
 }
 function halfOf(html,side){ const d=document.createElement('div'); d.innerHTML=html; const sp=d.querySelector('.spread')||d; const pgs=sp.querySelectorAll(':scope > .pg'); const e=pgs[side?1:0]; /* 4–5쪽 견본 안의 작은 쪽은 빼고 */ return e?e.outerHTML:'' }
@@ -2048,6 +2087,7 @@ function wireLink(){
     const mp=e.target.closest('.map[data-play]');
     if(mp){ e.preventDefault(); e.stopPropagation();
       const v=$('mapview'); v.setAttribute('data-plan', mp.getAttribute('data-play')||'%5B%5D'); mvOpen(mp); return }
+    const nt=e.target.closest('.nt[data-nt]'); if(nt){ const a=document.querySelector(`#noteform textarea[data-no="${nt.dataset.nt}"]`); if(a){ a.scrollIntoView({block:'center',behavior:'smooth'}); a.focus({preventScroll:true}) } return }
     const t=e.target.closest('[data-f]'); if(!t) return;
     if(document.body.classList.contains('onfront')) return;
     jumpTo(t.getAttribute('data-f'));
@@ -2093,7 +2133,7 @@ if(EMBQ.get('embed')){ const embStart=(function(){
   const fitE=()=>{ const sc=document.getElementById('scaled'); if(!sc) return; const w=sc.firstElementChild?sc.firstElementChild.offsetWidth:559; sc.style.transform=`scale(${innerWidth/w})`; };
   addEventListener('resize',fitE);
   draw();
-  fetch(ED.pub,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{ const r=j&&(j.qt||j)[String(no)]; const l=DATA[String(no)]; if(r&&(!l||(r.u||0)>=(l.u||0))){ DATA[String(no)]=r; draw(); } }).catch(()=>{});
+  fetch(ED.pub,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{ const r=j&&(j.qt||j)[String(no)]; const l=DATA[String(no)]; if(r&&(!l||(r.u||0)>=(l.u||0))){ DATA[String(no)]=r; draw(); } if(j&&p&&side==='R'&&!ED.trial){ const o=j.qt||j; qDays(qOf(p)).forEach(d=>{ const a=o[String(d.no)], b=DATA[String(d.no)]; if(a&&(!b||(a.u||0)>=(b.u||0))) DATA[String(d.no)]=a }); noteSettle(qOf(p)).then(c=>{ if(c) draw() }) } }).catch(()=>{});
   if(document.fonts&&document.fonts.ready) document.fonts.ready.then(draw);
 }); if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',embStart); else embStart(); } else
 (function init(){
@@ -2114,6 +2154,7 @@ if(EMBQ.get('embed')){ const embStart=(function(){
   wireLink(); wireMap();
   $('selPrint').addEventListener('change',syncPrintTarget);
   buildViews(); fillFrontForm(); syncPrintTarget(); const k0=viewOfDay(cur); showView(k0>=0?k0:0);
+  $('noteGo').onclick=e=>{ e.preventDefault(); if(saveT){ clearTimeout(saveT); save(); saveT=null } const no=PLAN[cur].no; buildViews(); const k=viewOfNote(no); if(k>=0){ showView(k,true); const a=document.querySelector(`#noteform textarea[data-no="${no}"]`); if(a) a.focus({preventScroll:true}) } };
   $('frontbox').addEventListener('toggle',()=>{ if($('frontbox').open) fillFrontForm() });
   $('bkPrev').onclick=()=>flip(-1); $('bkNext').onclick=()=>flip(1);
   const setZ=z=>{ ZOOM=Math.max(.5,Math.min(3,Math.round(z*10)/10)); document.body.classList.toggle('zoomed',ZOOM>1); $('zFit').textContent=Math.round(ZOOM*100)+'%'; showView(VI,true) };
@@ -2158,17 +2199,18 @@ if(EMBQ.get('embed')){ const embStart=(function(){
   $('gSave').onclick=async()=>{const c=gcfg();const gm=(t,ok)=>{$('gMsg').textContent=t;$('gMsg').style.color=ok?'#2E7D4F':'#b00';$('status').textContent=t};if(!c.token){gm('토큰 칸이 비어 있습니다. GitHub → Settings → Developer settings → Fine-grained token(저장소 CBSR, Contents: Read and write)을 만들어 붙여 넣으세요.');$('g_token').focus();return}gm('저장하는 중…',true);$('gSave').disabled=true;try{let sha;const r0=await fetch(api(c),{headers:hdr(c)});if(r0.ok){const j0=await r0.json();sha=j0.sha;try{const rq=JSON.parse(unb64(j0.content));const m=merge3(rq.qt||rq);await resolveConflicts(m.conflicts);localStorage.setItem(ED.key,JSON.stringify(DATA));fillForm(get(PLAN[cur].no));fillDays();$('selD').value=cur;render()}catch(e){}}
       const body={message:'가이드북 원고 '+new Date().toISOString().slice(0,16),content:b64(JSON.stringify({plan:'2027-365',updated:new Date().toISOString(),qt:cleanOut(DATA)},null,1)),branch:c.branch};if(sha)body.sha=sha;const r=await fetch(`https://api.github.com/repos/${c.repo}/contents/${c.path}`,{method:'PUT',headers:{...hdr(c),'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error(r.status+' '+(await r.text()).slice(0,80));setBase(cleanOut(DATA));try{await pushF0(c)}catch(e){console.warn('책머리 동기화 실패',e)};gm('GitHub에 저장됨 · '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})+' — 2~3분 뒤 앱과 작업실에 반영됩니다.',true);$('gSave').disabled=false;$('dlgGit').close()}catch(e){gm('저장 실패: '+e.message);$('gSave').disabled=false}};
   /* 인쇄 */
-  /* 12-25: 한 권의 지도 음영 조각 수천 장을 한꺼번에 부르면 브라우저가 일부를 버려(ERR_INSUFFICIENT_RESOURCES) 음영이 빠진 채 인쇄되고 PDF도 못 만듦 → 주소를 잠시 떼어 두었다가 40장씩 받아 붙임. 원래 없는 조각(바다)은 지움 */
+  /* 12-25: 한 권의 지도 음영 조각 수천 장을 한꺼번에 부르면 브라우저가 일부를 버려(ERR_INSUFFICIENT_RESOURCES) 음영이 빠진 채 인쇄되고 PDF도 못 만듦 → 주소를 잠시 떼어 두었다가 40장씩 받아 붙임. 원래 없는 조각(바다)은 지움. 있는데 못 받은 조각은 __tileBad에 적어 guide_pdf.js가 봄 */
   const holdTiles=h=>h.replace(/<image href="([^"]*terr[hmw]i?\/[^"]*)"/g,'<image data-tile="$1"');
   async function loadTiles(root){ const by=new Map(); root.querySelectorAll('image[data-tile]').forEach(e=>{ const u=e.getAttribute('data-tile'); (by.get(u)||by.set(u,[]).get(u)).push(e) });
-    const us=[...by.keys()]; let k=0; const one=async u=>{ let ok=false; for(let t=0;t<3&&!ok;t++){ try{ const r=await fetch(u); if(r.status===404) break; if(r.ok){ await r.blob(); ok=true } }catch(e){ await new Promise(z=>setTimeout(z,300)) } }
-      if(!ok){ by.get(u).forEach(e=>e.remove()); return }
-      await Promise.all(by.get(u).map(e=>new Promise(r=>{ e.onload=r; const er=e.onerror; e.onerror=()=>{ er&&er.call(e); r() }; setTimeout(r,4000); e.setAttribute('href',u); e.removeAttribute('data-tile') }))) };
+    const us=[...by.keys()], bad=window.__tileBad=[]; let k=0; const one=async u=>{ let ok=false, none=false; for(let t=0;t<3&&!ok;t++){ try{ const r=await fetch(u); await r.blob(); if(r.status===404){ none=true; break } ok=r.ok }catch(e){ await new Promise(z=>setTimeout(z,300)) } }
+      if(!ok){ if(!none) bad.push(u); by.get(u).forEach(e=>e.remove()); return }
+      await Promise.all(by.get(u).map(e=>new Promise(r=>{ const er=e.onerror; e.onerror=()=>{ bad.push(u); er&&er.call(e); r() }; const w=setTimeout(()=>{ bad.push(u); r() },15000); e.onload=()=>{ clearTimeout(w); r() }; e.setAttribute('href',u); e.removeAttribute('data-tile') }))) };
     await Promise.all(Array.from({length:40},async()=>{ while(k<us.length) await one(us[k++]) })) }
-  let penTried=PENOK; penReady.then(()=>{ if(!penTried&&PENOK) render(); penTried=true });
+  let noteReady=false, penTried=PENOK; penReady.then(()=>{ if(!penTried&&PENOK) render(); penTried=true });
   $('btnPrint').onclick=()=>{
     if(!penTried){ $('status').textContent='글꼴을 받는 중입니다…'; penReady.then(()=>{ penTried=true; $('btnPrint').click() }); return }
     if(saveT){clearTimeout(saveT);save();saveT=null}
+    if(!noteReady){ $('status').textContent='부록 해설의 쪽을 나누는 중입니다…'; noteSettle(qOf(PLAN[cur])).then(()=>{ noteReady=true; $('btnPrint').click() }); return } noteReady=false;
     const mode=$('selPrint').value, p=PLAN[cur];
     let list=PLAN.filter((x,i)=>mode==='day'?i===cur:mode==='month'?x.m===p.m:(mode==='quarter'||mode==='book'||mode==='spring')?qOf(x)===qOf(p):(mode==='front'||mode==='ax')?false:true).filter(x=>get(x.no));
     if(mode==='day'&&!list.length) list=[p];
