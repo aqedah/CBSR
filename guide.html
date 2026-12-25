@@ -2158,6 +2158,13 @@ if(EMBQ.get('embed')){ const embStart=(function(){
   $('gSave').onclick=async()=>{const c=gcfg();const gm=(t,ok)=>{$('gMsg').textContent=t;$('gMsg').style.color=ok?'#2E7D4F':'#b00';$('status').textContent=t};if(!c.token){gm('토큰 칸이 비어 있습니다. GitHub → Settings → Developer settings → Fine-grained token(저장소 CBSR, Contents: Read and write)을 만들어 붙여 넣으세요.');$('g_token').focus();return}gm('저장하는 중…',true);$('gSave').disabled=true;try{let sha;const r0=await fetch(api(c),{headers:hdr(c)});if(r0.ok){const j0=await r0.json();sha=j0.sha;try{const rq=JSON.parse(unb64(j0.content));const m=merge3(rq.qt||rq);await resolveConflicts(m.conflicts);localStorage.setItem(ED.key,JSON.stringify(DATA));fillForm(get(PLAN[cur].no));fillDays();$('selD').value=cur;render()}catch(e){}}
       const body={message:'가이드북 원고 '+new Date().toISOString().slice(0,16),content:b64(JSON.stringify({plan:'2027-365',updated:new Date().toISOString(),qt:cleanOut(DATA)},null,1)),branch:c.branch};if(sha)body.sha=sha;const r=await fetch(`https://api.github.com/repos/${c.repo}/contents/${c.path}`,{method:'PUT',headers:{...hdr(c),'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error(r.status+' '+(await r.text()).slice(0,80));setBase(cleanOut(DATA));try{await pushF0(c)}catch(e){console.warn('책머리 동기화 실패',e)};gm('GitHub에 저장됨 · '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})+' — 2~3분 뒤 앱과 작업실에 반영됩니다.',true);$('gSave').disabled=false;$('dlgGit').close()}catch(e){gm('저장 실패: '+e.message);$('gSave').disabled=false}};
   /* 인쇄 */
+  /* 12-25: 한 권의 지도 음영 조각 수천 장을 한꺼번에 부르면 브라우저가 일부를 버려(ERR_INSUFFICIENT_RESOURCES) 음영이 빠진 채 인쇄되고 PDF도 못 만듦 → 주소를 잠시 떼어 두었다가 40장씩 받아 붙임. 원래 없는 조각(바다)은 지움 */
+  const holdTiles=h=>h.replace(/<image href="([^"]*terr[hmw]i?\/[^"]*)"/g,'<image data-tile="$1"');
+  async function loadTiles(root){ const by=new Map(); root.querySelectorAll('image[data-tile]').forEach(e=>{ const u=e.getAttribute('data-tile'); (by.get(u)||by.set(u,[]).get(u)).push(e) });
+    const us=[...by.keys()]; let k=0; const one=async u=>{ let ok=false; for(let t=0;t<3&&!ok;t++){ try{ const r=await fetch(u); if(r.status===404) break; if(r.ok){ await r.blob(); ok=true } }catch(e){ await new Promise(z=>setTimeout(z,300)) } }
+      if(!ok){ by.get(u).forEach(e=>e.remove()); return }
+      await Promise.all(by.get(u).map(e=>new Promise(r=>{ e.onload=r; const er=e.onerror; e.onerror=()=>{ er&&er.call(e); r() }; setTimeout(r,4000); e.setAttribute('href',u); e.removeAttribute('data-tile') }))) };
+    await Promise.all(Array.from({length:40},async()=>{ while(k<us.length) await one(us[k++]) })) }
   let penTried=PENOK; penReady.then(()=>{ if(!penTried&&PENOK) render(); penTried=true });
   $('btnPrint').onclick=()=>{
     if(!penTried){ $('status').textContent='글꼴을 받는 중입니다…'; penReady.then(()=>{ penTried=true; $('btnPrint').click() }); return }
@@ -2171,10 +2178,10 @@ if(EMBQ.get('embed')){ const embStart=(function(){
       frontSpreads(q,spread(sd,get(sd.no)||blank())).forEach(h=>parts.push(h.replace(/^<div class="spread">/,'').replace(/<\/div>$/,''))); }
     // 모든 날 맞춤 검사(숨겨 그려 잼)
     const probe=document.createElement('div'); probe.style.cssText='position:absolute;left:-9999px;top:0'; document.body.appendChild(probe); const bad=[]; const heardN=[];
-    list.forEach(x=>{const qt=get(x.no)||blank(); probe.innerHTML=pageL(x,qt)+pageR(x,qt); tighten(probe); matchMedia(probe,1); post27(probe,1); parts.push(probe.innerHTML); probe.querySelectorAll('.pg').forEach((pg,i)=>{const pr=pg.getBoundingClientRect();const ab=pg.querySelector('.after,.heard,.cut8');const abt=ab?ab.getBoundingClientRect().top:pr.bottom-11*MM;let mb=0;pg.querySelectorAll(':scope > *:not(.after):not(.heard):not(.cut8):not(.pn)').forEach(e=>{const r=e.getBoundingClientRect();if(r.bottom>mb)mb=r.bottom});if(abt-mb<0)bad.push(`${x.m}/${x.d}${i?'오른쪽':'왼쪽'} ${((mb-abt)/MM).toFixed(1)}mm`);if(pg.querySelector('.heard'))heardN.push(Math.max(0,Math.min(7,Math.floor(((abt-mb)/MM-2)/6.3))))})});
+    list.forEach(x=>{const qt=get(x.no)||blank(); probe.innerHTML=holdTiles(pageL(x,qt)+pageR(x,qt)); tighten(probe); matchMedia(probe,1); post27(probe,1); parts.push(probe.innerHTML); probe.querySelectorAll('.pg').forEach((pg,i)=>{const pr=pg.getBoundingClientRect();const ab=pg.querySelector('.after,.heard,.cut8');const abt=ab?ab.getBoundingClientRect().top:pr.bottom-11*MM;let mb=0;pg.querySelectorAll(':scope > *:not(.after):not(.heard):not(.cut8):not(.pn)').forEach(e=>{const r=e.getBoundingClientRect();if(r.bottom>mb)mb=r.bottom});if(abt-mb<0)bad.push(`${x.m}/${x.d}${i?'오른쪽':'왼쪽'} ${((mb-abt)/MM).toFixed(1)}mm`);if(pg.querySelector('.heard'))heardN.push(Math.max(0,Math.min(7,Math.floor(((abt-mb)/MM-2)/6.3))))})});
     if(mode==='book'||mode==='spring'){ const q=qOf(p); appendixSpreads(q).concat(backSpreads(q)).forEach(h=>parts.push(h.replace(/^<div class="spread">/,'').replace(/<\/div>$/,''))); }
     if(mode==='ax'){ const q=qOf(p); appendixSpreads(q).concat(backSpreads(q)).forEach(h=>parts.push(h.replace(/^<div class="spread">/,'').replace(/<\/div>$/,''))); }
-    probe.remove(); $('printroot').innerHTML=parts.join(''); { const p0=$('printroot'); p0.style.cssText='display:block;position:absolute;left:-99999px;top:0'; widow(p0); p0.style.cssText=''; } /* 11-28: 표지·책머리·부록 머리도 끝 글자 끌어올림 */
+    probe.remove(); $('printroot').innerHTML=holdTiles(parts.join('')); { const p0=$('printroot'); p0.style.cssText='display:block;position:absolute;left:-99999px;top:0'; widow(p0); p0.style.cssText=''; } /* 11-28: 표지·책머리·부록 머리도 끝 글자 끌어올림 */
     /* 11-12 목사님: 책 순서 — 앞표지 1쪽, 뒤표지 끝쪽, 전체 쪽수는 4의 배수(모자라면 뒤 면지 앞에 빈 쪽) */
     const pr=$('printroot'); let sheets=0;
     if(mode==='book'||mode==='spring'){ let P=[...pr.querySelectorAll(':scope > .pg')]; if(P.length>4&&P[0].classList.contains('back')){ pr.appendChild(P[0]); P=[...pr.querySelectorAll(':scope > .pg')];
@@ -2189,9 +2196,9 @@ if(EMBQ.get('embed')){ const embStart=(function(){
     if(bad.length){$('status').textContent='넘치는 날이 있어 인쇄하지 않았습니다: '+bad.join(', ');return}
     const pgs=$('printroot').querySelectorAll(':scope > .pg').length;
     $('status').textContent=mode==='spring'?printLabel()+` · A4 ${sheets/2}장(양면 ${sheets}면, 책 ${sheets*2}쪽) — 용지 A4 가로, 여백 없음, 양면은 짧은 쪽으로 넘김. 찍은 뒤 가운데를 자르고 왼쪽 묶음을 오른쪽 묶음 위에 얹으면 1쪽부터 차례입니다`:printLabel()+' · '+pgs+'쪽을 인쇄합니다 — 인쇄 창에서 "PDF로 저장", 용지 A5, 여백 없음';
-    (async()=>{ try{ if(document.fonts&&document.fonts.ready) await document.fonts.ready; const ims=[...$('printroot').querySelectorAll('img,image')];
-      await Promise.all(ims.map(el=>{ if(el.tagName==='IMG'){ if(el.complete) return null; return new Promise(r=>{el.addEventListener('load',r,{once:true});el.addEventListener('error',r,{once:true});setTimeout(r,8000)}) }
-        const u=el.getAttribute('href')||el.getAttribute('xlink:href'); if(!u) return null; return fetch(u).then(()=>{},()=>{}) }));
+    (async()=>{ try{ if(document.fonts&&document.fonts.ready) await document.fonts.ready;
+      await Promise.all([...$('printroot').querySelectorAll('img')].map(el=>el.complete?null:new Promise(r=>{el.addEventListener('load',r,{once:true});el.addEventListener('error',r,{once:true});setTimeout(r,8000)})));
+      await loadTiles($('printroot'));
     }catch(e){} setTimeout(()=>window.print(),120); })();
   };
 })();
