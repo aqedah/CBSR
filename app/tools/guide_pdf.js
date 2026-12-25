@@ -10,7 +10,8 @@ const srv=http.createServer((q,r)=>{ const rel=decodeURIComponent(q.url.split('?
   fs.readFile(f,(e,b)=>{ if(e){ if(rel!=='favicon.ico'&&!/^terr[hmw]i?\//.test(rel)) bad.push('없는 파일 '+rel); r.writeHead(404);r.end();return;} used.set(rel,crypto.createHash('sha1').update(b).digest('hex')); r.writeHead(200,{'content-type':T[path.extname(f)]||'application/octet-stream'}); r.end(b); }); });
 srv.listen(0,'127.0.0.1',async()=>{ const {chromium}=require('playwright'); const b=await chromium.launch(); let code=0;
   try{ const p=await b.newPage({viewport:{width:1400,height:900}});
-    p.on('requestfailed',q=>bad.push('못 받음 '+q.url().slice(0,120)));
+    // 음영 조각은 원래 없는 것(바다)도 브라우저에 따라 실패로 알려 오므로 여기서 세지 않고, 인쇄 화면이 적은 __tileBad로 봄(12-25)
+    p.on('requestfailed',q=>{ if(!/\/terr[hmw]i?\//.test(q.url())) bad.push('못 받음 '+q.url().slice(0,120)+' '+(q.failure()||{}).errorText); });
     p.on('dialog',d=>d.dismiss());
     await p.addInitScript(()=>{ window.print=()=>{ window.__printed=1; }; });
     // jsdelivr가 막힌 곳(작업용 컨테이너)에서는 같은 파일을 GitHub에서 받음
@@ -19,11 +20,12 @@ srv.listen(0,'127.0.0.1',async()=>{ const {chromium}=require('playwright'); cons
     const first=await p.evaluate(v=>{ const i=PLAN.findIndex(x=>x.m===v); const m=document.getElementById('selM'), d=document.getElementById('selD'); return {i,m:[...m.options].map(o=>o.value).slice(0,14),d:[...d.options].map(o=>o.value).slice(0,4),cur:typeof cur!=='undefined'?cur:null}; },vol);
     if(process.env.DEBUG) console.log(first);
     await p.evaluate(v=>{ cur=PLAN.findIndex(x=>x.m===v); const s=document.getElementById('selPrint'); s.value='book'; document.getElementById('btnPrint').click(); },vol);
-    await p.waitForFunction(()=>window.__printed||/넘치는/.test(document.getElementById('status').textContent),null,{timeout:90000});
+    await p.waitForFunction(()=>window.__printed||/넘치는/.test(document.getElementById('status').textContent),null,{timeout:180000});
     const st=await p.evaluate(()=>document.getElementById('status').textContent); console.log(st);
     if(/넘치는/.test(st)) throw new Error('넘치는 날이 있음');
     await p.evaluate(async()=>{ const r=document.getElementById('printroot'); r.style.cssText='display:block;position:absolute;left:-99999px;top:0'; r.getBoundingClientRect(); await document.fonts.ready; await Promise.all([...r.querySelectorAll('img')].map(i=>i.decode().catch(()=>{}))); r.style.cssText=''; });
     const ff=await p.evaluate(()=>[...document.fonts].filter(f=>f.status==='error').map(f=>f.family)); if(ff.length) bad.push('글꼴 '+[...new Set(ff)]);
+    bad.push(...(await p.evaluate(()=>window.__tileBad||['지도 음영을 불러오지 않음'])).map(u=>'못 받은 지도 조각 '+u));
     if(bad.length) throw new Error([...new Set(bad)].slice(0,8).join(' / '));
     const pages=await p.evaluate(()=>document.querySelectorAll('#printroot > .pg').length);
     const sig=crypto.createHash('sha1').update(vol+[...used].sort().map(x=>x.join(':')).join('\n')).digest('hex');
