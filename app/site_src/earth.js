@@ -61,6 +61,7 @@ html.eovopen,html.eovopen body{overflow:hidden!important;overscroll-behavior:non
 #eov .ecard .r{font-size:12px;color:#cfc3b1;margin:0 0 10px}
 #eov .ecard .row{display:flex;gap:8px}#eov .ecard .row button{flex:1;height:44px;border-radius:11px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#f7f1e6;font:700 14px "Noto Sans KR";cursor:pointer}
 #eov .ecard .row button.p{background:#e9c38a;color:#22170d;border-color:#e9c38a}
+#eov .ewait{position:absolute;left:50%;top:calc(104px + env(safe-area-inset-top));transform:translateX(-50%);z-index:4;padding:6px 14px;border-radius:999px;background:rgba(14,12,10,.7);color:#f7f1e6;font:500 13px "Noto Sans KR";pointer-events:none}#eov .ewait[hidden]{display:none}
 /* 지명 */
 .epin{display:flex;align-items:center;gap:6px;pointer-events:none;opacity:0;transition:opacity .7s}
 .epin.on{opacity:1}
@@ -105,13 +106,13 @@ const RM=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
 const TOUCH=matchMedia("(pointer:coarse)").matches; const PR0=()=>Math.min(devicePixelRatio||1,(TOUCH||innerWidth<900)?1.5:2); /* 11-22: 태블릿 큰 화면을 2배로 그리면 버벅이며 깜빡임 → 손가락 기기는 1.5배까지 */
 let GEN=0; /* 지도를 열 때마다 하나씩 올라감 — 닫은 지도의 일이 새 지도를 건드리지 않게 */
 /* 11-27 GPT 감사 7번: 앱을 뒤로 보낸 동안(화면이 그려지지 않은 시간)을 '느린 기기'로 잘못 세어 선명도를 낮추던 것 → 0.25초 넘게 끊긴 틈은 세지 않음 */
-function perfWatch(){ const g=GEN; let n=0, acc=0, last=null; const f=ts=>{ if(!M||g!==GEN) return; if(last!=null){ const d=ts-last; if(d<250&&!document.hidden){ acc+=d; n++; } } last=ts; if(acc<4000) requestAnimationFrame(f); else { const fps=n*1000/acc; if(fps<28&&M.getPixelRatio()>1) M.setPixelRatio(1); } }; requestAnimationFrame(f); }
+function perfWatch(){ const g=GEN; let n=0, acc=0, last=null; const f=ts=>{ if(!M||g!==GEN) return; if(last!=null){ const d=ts-last; if(d<250&&!document.hidden){ acc+=d; n++; } } last=ts; if(acc<4000) requestAnimationFrame(f); else { const fps=n*1000/acc; if(fps<28&&M.getPixelRatio()>1){ M.setPixelRatio(1); M.redraw(); } /* 12-27: 화면 크기를 다시 잡으면 그림이 지워짐 → 그 자리에서 바로 다시 그려 한 번 까맣게 번쩍이지 않게 */ } }; requestAnimationFrame(f); }
 const wide=()=>innerWidth>=900;
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const $=s=>root.querySelector(s);
 
 function style(key){
-  const ESRI=(z,y,x)=>`https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}?token=${key}`;
+  const ESRI=(z,y,x)=>`cbt://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}?token=${key}`;
   return {version:8,projection:{type:"globe"},
    sky:{"sky-color":"#0b1a3a","sky-horizon-blend":0.5,"horizon-color":"#a9c4ea","horizon-fog-blend":0.7,"fog-color":"#c8d5e6","fog-ground-blend":0.4,"atmosphere-blend":["interpolate",["linear"],["zoom"],0,1,5,1,8,0]},
    /* 11-22 목사님(휴대폰·태블릿 깜빡임): 사진 세 종류(블루마블·Sentinel-2·Esri)의 색이 서로 달라, 날아가는 동안 덜 온 조각 자리에 다른 색 사진이 비쳐 번쩍였음.
@@ -119,11 +120,11 @@ function style(key){
         여정이 쓰는 거리(11.5배율까지)에서는 11배율 사진을 늘려 쓰고, 손으로 더 다가갈 때만 12배율 이상을 색을 맞춰 겹침.
         6배율 사진을 늘 맨 아래 깔아 둬서(같은 색) 새 조각이 오기 전에도 빈자리·회색이 보이지 않음. */
    sources:{
-    bm:{type:"raster",tiles:["https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_NextGeneration/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpeg"],tileSize:256,maxzoom:6,attribution:"NASA Blue Marble"},
+    bm:{type:"raster",tiles:["cbt://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_NextGeneration/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpeg"],tileSize:256,maxzoom:6,attribution:"NASA Blue Marble"},
     e6:{type:"raster",tiles:[ESRI("{z}","{y}","{x}")],tileSize:256,maxzoom:6},
     e11:{type:"raster",tiles:[ESRI("{z}","{y}","{x}")],tileSize:256,maxzoom:11,attribution:"Powered by Esri · Esri, Maxar, Earthstar Geographics"},
     esri:{type:"raster",tiles:[ESRI("{z}","{y}","{x}")],tileSize:256,minzoom:12,maxzoom:17},
-    dem:{type:"raster-dem",tiles:["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],tileSize:256,encoding:"terrarium",maxzoom:12,attribution:"AWS Terrain Tiles"}},
+    dem:{type:"raster-dem",tiles:["cbt://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],tileSize:256,encoding:"terrarium",maxzoom:12,attribution:"AWS Terrain Tiles"}},
    layers:[
     {id:"bg",type:"background",paint:{"background-color":"#9a8462"}},
     {id:"bm",type:"raster",source:"bm",maxzoom:3.2,paint:{"raster-fade-duration":0,"raster-brightness-min":0.08,"raster-saturation":-0.05}},
@@ -132,18 +133,52 @@ function style(key){
     {id:"esri",type:"raster",source:"esri",minzoom:11.8,paint:{"raster-opacity":["interpolate",["linear"],["zoom"],11.8,0,12.6,1],"raster-hue-rotate":-16,"raster-saturation":0.35,"raster-brightness-min":0.1,"raster-contrast":-0.05}},
     {id:"shade",type:"hillshade",source:"dem",minzoom:5.5,paint:{"hillshade-exaggeration":["interpolate",["linear"],["zoom"],5.5,0.12,7.5,0.42],"hillshade-shadow-color":"rgba(30,18,6,.75)","hillshade-highlight-color":"rgba(255,248,232,.12)","hillshade-accent-color":"rgba(40,26,12,.6)","hillshade-illumination-direction":315}}]};
 }
-/* 11-27 GPT 감사 5번: 4.2 한 줄 경계에서 오가면 입체 지형을 켰다 껐다 반복 → 켤 때 4.4, 끌 때 4.0(여유 두기) */
-function terr(){ if(!M) return; const z=M.getZoom(), on=TER?z>4.0:z>4.4; if(on!==TER){ TER=on; M.setTerrain(on?{source:"dem",exaggeration:1.7}:null); } }
+/* 11-27 GPT 감사 5번: 4.2 한 줄 경계에서 오가면 입체 지형을 켰다 껐다 반복 → 켤 때 4.4, 끌 때 4.0(여유 두기)
+   12-27: 다 내려온 뒤(zoomend)에 켜면 도착하자마자 땅이 솟으며 그림이 통째로 다시 그려짐 → 내려가기 직전, 높낮이가 눈에 안 띄는 먼 곳에서 켬(엔진이 날아가는 동안 땅 높이에 맞춰 부드럽게 내려옴). 손으로 확대할 때는 예전처럼 멈춘 뒤 */
+function terrSet(on){ if(on===TER||!M) return; TER=on; M.setTerrain(on?{source:"dem",exaggeration:1.7}:null); }
+function terr(){ if(!M) return; const z=M.getZoom(); terrSet(TER?z>4.0:z>4.4); }
+function terrFor(z){ if(z>4.4) terrSet(true); }
 function spin(){ if(!spinOn||RM()||!M) return; const c=M.getCenter(); c.lng-=0.06; M.easeTo({center:c,duration:60,easing:t=>t}); }
-/* 미리 받기 */
-const PRE=new Set();
-function lx(l,z){ return Math.floor((l+180)/360*2**z); } function ly(a,z){ const r=a*Math.PI/180; return Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*2**z); }
-/* 11-27 GPT 감사 6번: 미리 받기를 한꺼번에(75장) 쏘지 않고 4장씩 줄 세움. 실패한 조각은 기억에서 지워 다음에 다시 받음. 닫으면 남은 줄은 버림 */
-const PQ=[]; let PQN=0;
-function pq(u,front){ if(PRE.has(u)) return; PRE.add(u); front?PQ.unshift(u):PQ.push(u); pump(); }
-function pump(){ const g=GEN; while(PQN<4&&PQ.length){ const u=PQ.shift(); PQN++; const im=new Image(); im.crossOrigin="anonymous";
-  const end=ok=>{ PQN--; if(!ok) PRE.delete(u); if(g===GEN) pump(); }; im.onload=()=>end(true); im.onerror=()=>end(false); im.src=u; } }
-function prefetch(c,z){ const zz=Math.round(z); [[Math.min(zz,11),"e"],[Math.min(zz-1,10),"e"],[Math.min(zz-1,12),"d"]].forEach(([q,k])=>{ if(q<1) return; const x0=lx(c[0],q), y0=ly(c[1],q); for(let dx=-2;dx<=2;dx++) for(let dy=-2;dy<=1;dy++){ const x=x0+dx, y=y0+dy; const u=k==="e"?`https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/${q}/${y}/${x}?token=${O.esriKey}`:k==="s"?`https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/${q}/${y}/${x}.jpg`:`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${q}/${x}/${y}.png`; pq(u,true); } }); }
+/* ── 조각 창고(12-27 목사님: 받는 시간이 서로 달라 깜빡이고 늦음) ──
+   사진·높이 조각을 지도 엔진도, 미리 받기도 모두 이 창고 한 곳에서 받음. 한 번 받은 것은 기억해 두고(48MB까지, 오래 안 쓴 것부터 버림) 곧바로 내줌.
+   같은 조각을 두 번 받지 않고, 못 받은 조각은 두 번 더 받아 봄(예전에는 한 번 실패하면 그 자리가 끝까지 흐렸음). 지금 화면에 쓸 것이 미리 받을 것보다 먼저 */
+const TS=new Map(), TF=new Map(), TQ=[[],[]], TBAD=new Set(), TMAX=48e6; let TB=0, TN=0, TPRO=false;
+const tKey=u=>u.replace(/^(cbt|https):\/\//,"");
+function tHas(k){ return TS.has(k); }
+function tKeep(k,b){ if(TS.has(k)) return; TS.set(k,b); TB+=b.byteLength; while(TB>TMAX&&TS.size>1){ const o=TS.keys().next().value; TB-=TS.get(o).byteLength; TS.delete(o); } }
+function tGet(u,now){ const k=tKey(u), hit=TS.get(k); if(hit){ TS.delete(k); TS.set(k,hit); return Promise.resolve(hit); }
+  let f=TF.get(k); if(f){ if(now&&f.low){ const i=TQ[1].indexOf(f); if(i>=0){ TQ[1].splice(i,1); TQ[0].push(f); } f.low=false; } return f.p; }
+  f={k,low:!now}; f.p=new Promise((ok,no)=>{ f.ok=ok; f.no=no; }); f.p.catch(()=>{}); TF.set(k,f); TQ[now?0:1].push(f); tPump(); return f.p; }
+function tPump(){ while(TN<16){ const f=TQ[0].shift()||(TN<8?TQ[1].shift():null); if(!f) return; TN++; tLoad(f,0); } } /* 미리 받기는 8줄까지만 → 화면에 쓸 조각의 자리를 늘 남겨 둠 */
+async function tLoad(f,n){ let b=null, gone=false; const ac=new AbortController(), to=setTimeout(()=>ac.abort(),12000);
+  try{ const r=await fetch("https://"+f.k,{signal:ac.signal,credentials:"omit"}); if(r.ok) b=await r.arrayBuffer(); else gone=r.status>=400&&r.status<500&&r.status!==408&&r.status!==429; }catch(e){} clearTimeout(to);
+  if(!b&&!gone&&n<2){ setTimeout(()=>tLoad(f,n+1),n?2000:500); return; }
+  TN--; TF.delete(f.k); if(b){ TBAD.delete(f.k); tKeep(f.k,b); f.ok(b); } else { if(!gone) TBAD.add(f.k); f.no(new Error("tile")); } tPump(); }
+function tDrop(){ TQ[1].splice(0).forEach(f=>{ TF.delete(f.k); f.no(new Error("drop")); }); }
+function tProto(){ if(TPRO) return; TPRO=true; if(maplibregl.config){ maplibregl.config.MAX_PARALLEL_IMAGE_REQUESTS=96; maplibregl.config.MAX_PARALLEL_IMAGE_REQUESTS_PER_FRAME=48; } /* 엔진은 움직이는 동안 8장씩만 처리해서, 이미 받아 둔 조각이 늦게 오는 조각 뒤에서 기다렸음. 줄 세우기는 창고가 하므로 넉넉히 */
+  maplibregl.addProtocol("cbt",(p,ac)=>new Promise((ok,no)=>{ const k=tKey(p.url); tGet(p.url,true).then(b=>ok({data:b.slice(0)}),no); const f=TF.get(k); if(!f||!ac) return; f.want=(f.want||0)+1;
+    ac.signal.addEventListener("abort",()=>{ no(new DOMException("Aborted","AbortError")); if(--f.want<=0&&!f.keep){ const i=TQ[0].indexOf(f); if(i>=0){ TQ[0].splice(i,1); TF.delete(k); f.no(new Error("drop")); } } },{once:true}); })); } /* 스쳐 지나가 필요 없어진 조각은 줄에서 뺌 */
+/* 인터넷이 다시 이어지면 못 받았던 조각만 다시 */
+function tAgain(){ if(!M||!TBAD.size) return; const L=[...TBAD]; TBAD.clear(); L.forEach(k=>{ const e=k.match(/World_Imagery\/MapServer\/tile\/(\d+)\/(\d+)\/(\d+)/), d=k.match(/terrarium\/(\d+)\/(\d+)\/(\d+)/), t=e?{z:+e[1],y:+e[2],x:+e[3]}:d?{z:+d[1],x:+d[2],y:+d[3]}:null; if(!t) return;
+  (d?["dem"]:t.z>11?["esri"]:t.z>6?["e11"]:["e6","e11"]).forEach(id=>{ try{ M.refreshTiles(id,[t]); }catch(e){} }); }); }
+/* 카메라가 o에 가면 실제로 쓰일 조각 주소. 짐작하지 않고 지도 엔진의 계산을 그대로 빌림(5.6.0일 때만, 안 되면 빈 목록 → 기다리지 않고 예전처럼 움직임).
+   예전 미리 받기는 한 단계 흐린 조각을 받아 두어 정작 도착하면 새로 받아야 했음 */
+function need(o){ const U=[]; try{ if(maplibregl.getVersion()!=="5.6.0") return U; const tr=M.transform.clone(); if(o.padding) tr.setPadding(Object.assign({top:0,bottom:0,left:0,right:0},o.padding));
+  if(o.bearing!=null) tr.setBearing(o.bearing); if(o.pitch!=null) tr.setPitch(o.pitch); if(o.zoom!=null) tr.setZoom(o.zoom); if(o.center) tr.setCenter(maplibregl.LngLat.convert(o.center)); const z=tr.zoom, stop={};
+  [["e6",z>=2],["e11",z>=5.5],["esri",z>=11.8],["dem",z>=4.4]].forEach(([id,on])=>{ const sc=on&&M.style.sourceCaches[id]; if(!sc||!sc._sourceLoaded) return; const p=Object.create(sc); let ids=[];
+    p.used=true; if(id==="dem"){ p.usedForTerrain=true; p.tileSize=512; } p.updateCacheSize=p.handleWrapJump=p.fire=()=>{}; p._updateRetainedTiles=L=>{ ids=L; throw stop; };
+    try{ p.update(tr,M.terrain); }catch(e){ if(e!==stop) throw e; }
+    const T=sc._source.tiles[0]; ids.forEach(t=>{ const c=t.canonical; U.push(T.replace("{z}",c.z).replace("{x}",c.x).replace("{y}",c.y)); }); }); }catch(e){ return []; } return [...new Set(U)]; }
+/* 다음에 볼 곳을 조용히 미리 받음 */
+function ahead(o){ if(o&&M) need(o).forEach(u=>tGet(u,false)); }
+/* 갈 곳의 사진·그림자·높이를 다 받은 뒤에 움직임. 오래 걸려도 max까지만 기다림(그 뒤로는 오는 대로) */
+let WAITN=0;
+function warm(o,max){ const L=need(o).filter(u=>!tHas(tKey(u))); if(!L.length) return Promise.resolve(); const n=++WAITN, chip=root&&root.querySelector(".ewait"), t=setTimeout(()=>{ if(chip&&n===WAITN) chip.hidden=false; },400);
+  return Promise.race([Promise.all(L.map(u=>{ const p=tGet(u,true).catch(()=>{}), f=TF.get(tKey(u)); if(f) f.keep=true; return p; })),new Promise(r=>setTimeout(r,max||2500))]).then(()=>{ clearTimeout(t); if(chip&&n===WAITN) chip.hidden=true; }); }
+function camGo(o,fn){ const k=++CAMK; M.stop(); warm(o).then(()=>{ if(k===CAMK&&M){ terrFor(o.zoom); fn(); } }); }
+/* 12-27: 지명을 본 뒤에는 그때의 여백이 지도에 남아 있어, 휴대폰에서 여백끼리 더해져 화면보다 커지면 "맞출 수 없다"며 여정이 열리지 않던 것 → 남아 있는 만큼 빼고 셈 */
+function fitGo(b,o){ const n=M.getPadding(), P={}; ["top","bottom","left","right"].forEach(k=>P[k]=Math.max(0,o.padding[k]-(n[k]||0))); const q=Object.assign({},o,{padding:P}), c=fitCam(b,q); if(!c) return;
+  const t={center:c.center,zoom:c.zoom,bearing:o.bearing,pitch:o.pitch}; camGo(t,()=>M.flyTo(Object.assign({duration:o.duration,curve:o.curve,essential:true},t))); }
 /* 11-22: 가까운 곳으로 옮길 때 멀어졌다 다가오면(flyTo) 지나는 배율마다 새 사진 조각을 받느라 깜빡임 → 화면 2.5개 거리 안이면 같은 높이로 미끄러지듯(easeTo) */
 function move(o){ if(RM()) return M.jumpTo(o); const c=M.getCenter(), t=maplibregl.LngLat.convert(o.center), z=Math.min(o.zoom!=null?o.zoom:M.getZoom(),M.getZoom()), dpp=360/(512*2**z),
   px=Math.hypot((t.lng-c.lng)*Math.cos(t.lat*Math.PI/180),t.lat-c.lat)/dpp, q=Object.assign({},o); delete q.curve;
@@ -166,18 +201,21 @@ function settled(){ return Math.abs(M.getPitch()-PITCH)<1; }
 /* 카메라를 한 번 옮기고, 다 옮긴 뒤 then() — 옮길 일이 없으면 바로 */
 let CAMK=0;
 function camTo(o,then){ const c=M.getCenter(), t=maplibregl.LngLat.convert(o.center||c), same=Math.abs(c.lng-t.lng)<1e-4&&Math.abs(c.lat-t.lat)<1e-4&&Math.abs(M.getZoom()-(o.zoom!=null?o.zoom:M.getZoom()))<.01&&Math.abs(M.getBearing()-(o.bearing!=null?o.bearing:M.getBearing()))<.5&&Math.abs(M.getPitch()-(o.pitch!=null?o.pitch:M.getPitch()))<.5;
-  const k=++CAMK; if(same||RM()){ if(!same) M.jumpTo(o); then&&then(); return; }
+  const k=++CAMK; if(same){ then&&then(); return; }
+  M.stop(); warm(o).then(()=>{ if(k!==CAMK||!M) return; terrFor(o.zoom!=null?o.zoom:M.getZoom()); if(RM()){ M.jumpTo(o); then&&then(); return; }
   /* 11-27 GPT 감사 12번: 먼저 '도착'을 기다리고 옮기면, 앞 카메라를 멈출 때 나는 도착 신호를 새 카메라 도착으로 잘못 알아 걷기가 먼저 시작됨
      → 앞 카메라를 멈춘 뒤 옮기고, 그다음 도착을 기다림. 4.2초가 지나도 아직 움직이면 더 기다림(최대 세 번) */
-  M.stop(); let done=false; const fin=()=>{ if(done||k!==CAMK||!M) return; done=true; M.off("moveend",fin); then&&then(); };
-  move(o); M.on("moveend",fin); const chk=n=>setTimeout(()=>{ if(done||k!==CAMK||!M) return; if(M.isMoving()&&n<2) chk(n+1); else fin(); },4200); chk(0); }
-function showSeg(seg,bb,mz,then){ const P=visPad(), z0=M.getZoom(), aligned=settled()&&Math.abs(M.getBearing()-bb)<1;
-  if(seg.length<2){ const zt=Math.min(mz,Math.max(z0,mz-1.5)); if(aligned&&inSafe(seg)&&z0>=zt-1) { then&&then(); return; } camTo({center:seg[0],zoom:zt,bearing:bb,pitch:PITCH,padding:P},then); return; }
+  let done=false; const fin=()=>{ if(done||k!==CAMK||!M) return; done=true; M.off("moveend",fin); then&&then(); };
+  move(o); M.on("moveend",fin); const chk=n=>setTimeout(()=>{ if(done||k!==CAMK||!M) return; if(M.isMoving()&&n<2) chk(n+1); else fin(); },4200); chk(0); }); }
+/* 이 길을 보일 카메라 자리. 옮길 일이 없으면 null(원칙 ④⑤) — 다음 장면을 미리 받을 때도 같은 계산을 씀 */
+function segCam(seg,bb,mz){ const P=visPad(), z0=M.getZoom(), aligned=settled()&&Math.abs(M.getBearing()-bb)<1;
+  if(seg.length<2){ const zt=Math.min(mz,Math.max(z0,mz-1.5)); return aligned&&inSafe(seg)&&z0>=zt-1?null:{center:seg[0],zoom:zt,bearing:bb,pitch:PITCH,padding:P}; }
   const b=new maplibregl.LngLatBounds(); seg.forEach(c=>b.extend(c)); const cam=fitCam(b,{padding:P,bearing:bb,maxZoom:mz});
-  if(!cam){ camTo({center:seg[seg.length-1],zoom:Math.min(z0,mz),bearing:bb,pitch:PITCH,padding:P},then); return; }
+  if(!cam) return {center:seg[seg.length-1],zoom:Math.min(z0,mz),bearing:bb,pitch:PITCH,padding:P};
   let zt=Math.min(cam.zoom-0.35,mz);
-  if(aligned&&inSafe(seg)&&z0>=zt-1&&z0<=zt+0.3){ then&&then(); return; } /* ④ 이미 알맞게 보이면 그대로 */
-  if(zt>z0&&zt-z0<0.8) zt=z0; camTo({center:cam.center,zoom:zt,bearing:bb,pitch:PITCH},then); }
+  if(aligned&&inSafe(seg)&&z0>=zt-1&&z0<=zt+0.3) return null; /* ④ 이미 알맞게 보이면 그대로 */
+  if(zt>z0&&zt-z0<0.8) zt=z0; return {center:cam.center,zoom:zt,bearing:bb,pitch:PITCH}; }
+function showSeg(seg,bb,mz,then){ const o=segCam(seg,bb,mz); if(o) camTo(o,then); else { CAMK++; then&&then(); } }
 function bear(a,b){ const R=Math.PI/180, y=Math.sin((b[0]-a[0])*R)*Math.cos(b[1]*R), x=Math.cos(a[1]*R)*Math.sin(b[1]*R)-Math.sin(a[1]*R)*Math.cos(b[1]*R)*Math.cos((b[0]-a[0])*R); return Math.atan2(y,x)/R; }
 function pad(){ return wide()?{top:80,bottom:60,left:60,right:400}:{top:80,bottom:Math.round(innerHeight*0.48),left:30,right:30}; }
 
@@ -266,7 +304,7 @@ function scPatch(){ try{ if(!maplibregl.getVersion||maplibregl.getVersion()!=="5
     if(terrain){ const ideal={}, miss={}; for(const t of idealTileIDs){ const tl=this._tiles[t.key]; if(tl&&tl.hasData()) ideal[t.key]=t; else miss[t.key]=t; }
       for(const key in miss){ const ch=miss[key].children(this._source.maxzoom); if(ch.length===4&&ch.every(c=>this._tiles[c.key]&&this._tiles[c.key].hasData())){ ch.forEach(c=>{ ideal[c.key]=retain[c.key]=c; }); delete miss[key]; } } /* ← 고친 곳: 있기만 하면 → 다 받아졌으면 */
       for(const key in miss){ const ref=this.findLoadedParent(miss[key],this._source.minzoom)||this.findLoadedSibling(miss[key])||null; if(ref){ ideal[ref.tileID.key]=retain[ref.tileID.key]=ref.tileID; for(const k in ideal){ if(ideal[k].isChildOf(ref.tileID)) delete ideal[k]; } } }
-      for(const key in this._tiles){ if(!ideal[key]) this._coveredTiles[key]=true; } } }; }catch(e){} }
+      for(const key in this._tiles){ if(!ideal[key]) this._coveredTiles[key]=true; else delete this._coveredTiles[key]; } } }; /* ← 12-27 고친 곳: 옆 조각이 막 도착해 겹쳐 바뀌는 동안(0.2초) 아직 안 온 자리를 메우던 조각까지 '가려진 것'으로 남아, 그 자리가 흐린 바탕으로 깜빡였음 → 메우는 데 쓰는 조각은 늘 보이게 */ }catch(e){} }
 /* 11-27 GPT 감사 16번: 화면을 돌리거나 크기가 바뀐 뒤, 걷던 사람이 정보판 뒤나 화면 밖으로 가면 한 번만 바로잡음(카메라 원칙: 크기가 바뀌면 한 번 보정) */
 let RFT=null; function reFit(){ clearTimeout(RFT); RFT=setTimeout(()=>{ if(!M||!W||!cur||step<0||M.isMoving()) return; const at=W.getLngLat(); if(!inSafe([[at.lng,at.lat]])) M.easeTo({center:at,padding:visPad(),duration:RM()?0:900,essential:true}); },450); }
 function bProto(){ if(BPRO||!window.maplibregl||!maplibregl.addProtocol) return; BPRO=true;
@@ -307,7 +345,7 @@ function home(keepView){ stack=[]; cur=null; step=-1; fxClear(); tplSet(""); { c
   if(pl.length) h+=`<p class="esec">오늘 나오는 곳 ${pl.length}곳</p><div class="ed etdp">${pl.map(p=>{ const i=(O.places||[]).findIndex(x=>x.n===p.n); return i<0?`<span>${esc(p.n)}</span>`:`<button data-place="${i}">${esc(p.n)}</button>`; }).join("")}</div>`;
   if(!T.length&&!pl.length) h+=`<p class="ed">오늘 본문에는 지도에 나오는 곳이 없습니다. 주인공·시대·전쟁·지명으로 찾아 보세요.</p>`;
   panel(O.title||"성경 지도",h);
-  if(pl.length&&!keepView){ addPins(pl.map(p=>({...p,big:true}))); const b=new maplibregl.LngLatBounds(); pl.forEach(p=>b.extend([p.lng,p.lat])); M.fitBounds(b,{padding:pad(),pitch:PITCH,bearing:0,maxZoom:8.5,duration:RM()?0:6500,curve:1.6,essential:true}); }
+  if(pl.length&&!keepView){ addPins(pl.map(p=>({...p,big:true}))); const b=new maplibregl.LngLatBounds(); pl.forEach(p=>b.extend([p.lng,p.lat])); fitGo(b,{padding:pad(),pitch:PITCH,bearing:0,maxZoom:8.5,duration:RM()?0:6500,curve:1.6,essential:true}); }
 }
 function listView(title,d,tours,routes,me){ LASTLIST=me; const tr=tourRows(tours), rr=routeRows(routes);
   panel(title,`${d?`<p class="ed">${esc(d)}</p>`:""}${tr?`<p class="esec">따라가는 큰 여정</p>${tr}`:""}${rr?`<p class="esec">지도로 보는 여정 ${routes.length}</p>${rr}`:""}${!tr&&!rr?`<p class="ed">이 묶음에는 지도에 그릴 여정이 없습니다.</p>`:""}`); }
@@ -333,16 +371,19 @@ function elevSVG(E){ const e=E.e, W=320, H=96, top=14, bot=20, mn=Math.min(0,...
   const im=e.indexOf(mx), sea=mn<0?`<line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="#7fb3d5" stroke-dasharray="3 3" stroke-width="1"/>`:"";
   let lastX=-99; const marks=(E.m||[]).filter(([n,f])=>{ const x=f*W; if(x-lastX<34) return false; lastX=x; return true; }).map(([n,f])=>`<line x1="${(f*W).toFixed(1)}" x2="${(f*W).toFixed(1)}" y1="${H-bot}" y2="${H-bot+4}" stroke="#cfc3b1"/><text x="${Math.min(W-2,Math.max(2,f*W)).toFixed(1)}" y="${H-4}" fill="#cfc3b1" font-size="9.5" text-anchor="${f<.08?"start":f>.92?"end":"middle"}">${esc(n)}</text>`).join("");
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="길의 높낮이"><path d="${d} L${W} ${H-bot} L0 ${H-bot} Z" fill="rgba(233,195,138,.22)"/><path d="${d}" fill="none" stroke="#e9c38a" stroke-width="1.8"/>${sea}<circle cx="${X(im)}" cy="${Y(mx)}" r="3" fill="#fff"/><text x="${Math.min(W-4,Math.max(4,X(im)))}" y="${Y(mx)-5}" fill="#fff" font-size="10" text-anchor="middle">${Math.round(mx)}m</text>${marks}</svg><small>길이 약 ${E.km}km · 가장 높은 곳 ${Math.round(mx)}m${mn<0?` · 가장 낮은 곳 해수면 아래 ${Math.round(-mn)}m`:""}</small>`; }
-function place(i){ const p=O.places[i]; if(!p) return; addPins([{n:p.n+(p.est&&!/\?$/.test(p.n)?" (위치 추정)":""),lat:p.lat,lng:p.lng,big:true}]); /* 11-27 GPT 감사 23번: 지명 사전의 추정 표시 */ move({center:[p.lng,p.lat],zoom:p.z||10.5,pitch:PITCH,bearing:M.getBearing(),duration:RM()?0:3200,curve:1.42,essential:true,padding:wide()?{right:390}:{bottom:Math.round(innerHeight*0.48)}}); if(!wide()) fold(true); }
+function place(i){ const p=O.places[i]; if(!p) return; addPins([{n:p.n+(p.est&&!/\?$/.test(p.n)?" (위치 추정)":""),lat:p.lat,lng:p.lng,big:true}]); /* 11-27 GPT 감사 23번: 지명 사전의 추정 표시 */ { const c={center:[p.lng,p.lat],zoom:p.z||10.5,pitch:PITCH,bearing:M.getBearing(),duration:RM()?0:3200,curve:1.42,essential:true,padding:wide()?{right:390}:{bottom:Math.round(innerHeight*0.48)}}; camGo(c,()=>move(c)); } if(!wide()) fold(true); }
 function tourSegs(t){ const S=[]; let c=t.start?[[t.start[2],t.start[1]]]:[]; t.steps.forEach(s=>{ if(s.from){ if(c.length) S.push(c); c=[[s.from[2],s.from[1]]]; } (s.p||[]).forEach(p=>c.push([p[2],p[1]])); }); if(c.length) S.push(c); return S; }
 function tourAll(t){ const c=[t.start?[t.start[2],t.start[1]]:null]; t.steps.forEach(s=>(s.p||[]).forEach(p=>c.push([p[2],p[1]]))); return c.filter(Boolean); }
 function tourPlaces(t){ const L=[]; if(t.start&&t.start[0]) L.push({n:t.start[0],lat:t.start[1],lng:t.start[2],big:true}); t.steps.forEach(s=>{ if(s.from&&s.from[0]&&!L.some(x=>x.n===s.from[0])) L.push({n:s.from[0],lat:s.from[1],lng:s.from[2],sm:true}); const e=(s.p||[])[(s.p||[]).length-1]; if(e&&e[0]&&!L.some(x=>x.n===e[0])) L.push({n:e[0],lat:e[1],lng:e[2],sm:true}); }); return L; }
 const isToday=s=>[s.r,s.pre].some(r=>r&&(O.todayCh||[]).some(c=>c[0]===r[0]&&c[1]===r[1]));
 function tour(id,from){ const t=O.tours.find(x=>x.id===id); if(!t) return; cur=t; step=-1; fxClear(); { const [tp,tn]=tplAt(t,0,true); tplSet(tp,tn); } { const r0=(t.steps.find(x=>x.r)||{}).r; setEra(r0?eraOf(r0[0],r0[1]):null); } const all=tourAll(t);
   addPins(tourPlaces(t)); setLine("eroute",null); setLine("efull",tourSegs(t)); noWalker(); const c0=cast(t,0); walker(c0.lead,all[0],c0.nm); crew(c0.co,all[0]);
-  t._b=jbear(all); const b=new maplibregl.LngLatBounds(); all.forEach(c=>b.extend(c)); M.fitBounds(b,{padding:pad(),pitch:PITCH,bearing:t._b,duration:RM()?0:4200,curve:1.5,essential:true});
+  t._b=jbear(all); const b=new maplibregl.LngLatBounds(); all.forEach(c=>b.extend(c)); fitGo(b,{padding:pad(),pitch:PITCH,bearing:t._b,duration:RM()?0:4200,curve:1.5,essential:true});
   panel(t.n,`<p class="ed">${esc(t.d||t.sub||"")}</p><button class="ebig" data-follow="${from||0}">▶ ${from?`${from+1}번째 장면부터 `:""}따라가기 · ${t.steps.length}장면</button>`+t.steps.map((s,k)=>`<button class="erow${isToday(s)?" etd":""}" data-follow="${k}"><span class="ic">${k+1}</span><span><b>${esc(s.t)}</b><small>${esc([isToday(s)?"오늘 본문":"",s.ref,s.s].filter(Boolean).join(" · "))}</small></span></button>`).join(""));
-  const e0=tourAll(t)[0]; if(e0) prefetch(e0,(t.steps[0]&&t.steps[0].z)||8); }
+  M.once("moveend",()=>{ if(M&&cur===t&&step<0) aheadStep(t,from||0); }); } /* 고르는 동안 첫 장면을 미리 */
+/* k번째 장면의 카메라 자리를 미리 셈해 그 조각을 받아 둠 */
+function aheadStep(t,k){ const s=t.steps[k]; if(!s) return; try{ let a=null; if(s.from) a=[s.from[2],s.from[1]]; else { const c=t.start?[[t.start[2],t.start[1]]]:[]; t.steps.slice(0,k).forEach(x=>{ if(x.from) c.push([x.from[2],x.from[1]]); (x.p||[]).forEach(p=>c.push([p[2],p[1]])); }); a=c[c.length-1]; }
+  const sp=(s.p||[]).map(p=>[p[2],p[1]]), seg=s.focus?[[s.focus[2],s.focus[1]]]:a?[a,...sp]:sp; if(seg.length) ahead(segCam(seg,t._b==null?jbear(tourAll(t)):t._b,Math.min(11.5,(s.z||8)+1.5))); }catch(e){} }
 /* 11-21: 휴대폰에서 짧은 길은 "맞출 수 없다"며 오류가 나 다음 장면으로 안 넘어가던 문제 → 실패하면 여백을 줄여 다시, 그래도 안 되면 null(도착지로 날아감) */
 function fitCam(b,o){ for(const sc of [1,.5,0]){ try{ const P=o.padding, q=Object.assign({},o,{padding:{top:P.top*sc,bottom:P.bottom*sc,left:P.left*sc,right:P.right*sc}}); const c=M.cameraForBounds(b,q); if(c&&c.center) return c; }catch(e){} } return null; }
 /* ── 장면 효과: 옛 여정 지도(Leaflet)의 효과를 지구 지도로 옮김(11-23 목사님). 모양(CSS)은 앱의 것을 그대로 씀 ── */
@@ -481,7 +522,7 @@ function follow(k){ const t=cur; if(!t) return; try{ M.setPaintProperty("eroute"
   { const [tp,tn]=tplAt(t,k,true); tplSet(tp,tn); } leadSet(s,here);
   const burned=at=>{ fxBurn(at); if(s.tpl) setTimeout(()=>{ if(key===FXK){ const [a,b]=tplAt(t,k,false); tplSet(a,b); } },RM()?0:1600); }; /* 성전이 불탐(왕하 25:9) → 무너진 성전 */
   let CART=null; if(s.ride&&!s.sea){ CART=cartMk(here); const h=chmOf(W); if(h) h.style.opacity="0"; } /* 행 8:31 수레에 함께 탐 */
-  const go=async()=>{ if(cur!==t||step!==k||key!==FXK) return; const c=M.getContainer();
+  const go=async()=>{ if(cur!==t||step!==k||key!==FXK) return; aheadStep(t,k+1); /* 도착했으니 다음 장면을 미리 */ const c=M.getContainer();
     if(s.gap){ const g=document.createElement("div"); g.className="bmtgap"; g.textContent=s.gap; root.appendChild(g); setTimeout(()=>g.remove(),2700); if(!(await fxWait(2200,key))) return; }
     if(s.drop&&s.dropAt==="start"){ if(!(await fxDrop(s,key))) return; }
     sides.forEach(sd=>sideWalk(sd,here));
@@ -509,7 +550,6 @@ function follow(k){ const t=cur; if(!t) return; try{ M.setPaintProperty("eroute"
   pins.forEach((m,i)=>m.getElement().classList.toggle("seen",i<=k+1));
   if(t._b==null) t._b=jbear(tourAll(t)); const z=s.z||8, mz=Math.min(11.5,z+1.5);
   showSeg(s.focus?[[s.focus[2],s.focus[1]]]:seg,t._b,mz,go); /* 11-27 GPT 감사 26번: focus — 무리는 그 자리에 두고 이야기의 눈만 그곳으로(왕하 19:14 성전의 히스기야) */
-  const nx=t.steps[k+1]; if(nx&&nx.p&&nx.p.length){ const e=nx.p[nx.p.length-1]; setTimeout(()=>{ if(key===FXK&&M&&O) prefetch([e[2],e[1]],nx.z||8); },1500); }
   panel(t.n,`<div class="dots">${t.steps.map((_,i)=>`<i class="${i<=k?"on":""}"></i>`).join("")}</div><div class="k">${k+1} / ${t.steps.length}${s.mood?` · ${esc(s.mood)}`:""}</div><h2>${esc(s.t)}</h2>${s.s?`<p class="es">${esc(s.s)}</p>`:""}<p class="n">${esc(s.n||"")}</p>${s.verse?`<p class="v">${esc(s.verse)}</p><p class="r">${esc(s.ref||"")}</p>`:s.ref?`<p class="r">${esc(s.ref)}</p>`:""}${s.r&&O.passage?`<button class="elink" data-pas="1">본문 앞뒤 더 보기 ›</button><div class="epas" hidden></div>`:""}${s.r?landBtn(s.r[0],s.r[1]):""}<div class="row"><button data-follow="${Math.max(0,k-1)}"${k?"":" disabled"}>‹ 이전 장면</button><button class="p" data-follow="${k+1}">${k===t.steps.length-1?"장면 목록":"다음 장면 ›"}</button></div>`,{card:true}); }
 
 function onClick(e){ const t=e.target.closest("button"); if(!t||!root.contains(t)) return;
@@ -534,10 +574,10 @@ function onClick(e){ const t=e.target.closest("button"); if(!t||!root.contains(t
   if(t.classList.contains("ex")){ close(); return; }
   if(t.classList.contains("ego")){ enter(); return; } }
 /* 11-22: 맨 아래 깔리는 6배율 사진을 성경 땅 전체(이탈리아~메소보다미아, 75장)만큼 — 작은 배율부터 줄 세워 들어갈 때 미리 받아 둠 */
-function preBase(){ [[3,4,5,2,3],[4,8,10,5,6],[5,16,20,11,13],[6,32,41,23,27]].forEach(([z,x0,x1,y0,y1])=>{ for(let x=x0;x<=x1;x++) for(let y=y0;y<=y1;y++){ pq(`https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}?token=${O.esriKey}`); } }); }
+function preBase(){ [[3,4,5,2,3],[4,8,10,5,6],[5,16,20,11,13],[6,32,41,23,27]].forEach(([z,x0,x1,y0,y1])=>{ for(let x=x0;x<=x1;x++) for(let y=y0;y<=y1;y++){ tGet(`https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}?token=${O.esriKey}`,false); if(z===5) tGet(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`,false); } }); }
 let LOADED=false, ENTW=false;
-function enter(){ spinOn=false; if(!LOADED){ ENTW=true; $(".eintro").classList.add("off"); return; } /* 지도가 준비되기 전에 눌렀으면 준비되는 대로 들어감 */ ENTW=false; preBase(); $(".eintro").classList.add("off"); setTimeout(perfWatch,1500); if(O.startTour) { push(()=>home(true)); tour(O.startTour,O.startFrom||0); } else if(O.startRoute!=null){ push(()=>home(true)); route(O.startRoute); } else home(); }
-function toEarth(){ clearPins(); noWalker(); fxClear(); tplSet(""); setLine("eroute",null); setLine("efull",null); fold(true); M.flyTo({center:[38,24],zoom:1.3,pitch:0,bearing:0,duration:RM()?0:5500,essential:true}); }
+function enter(){ spinOn=false; if(!LOADED){ ENTW=true; $(".eintro").classList.add("off"); return; } /* 지도가 준비되기 전에 눌렀으면 준비되는 대로 들어감 */ ENTW=false; $(".eintro").classList.add("off"); setTimeout(perfWatch,1500); if(O.startTour) { push(()=>home(true)); tour(O.startTour,O.startFrom||0); } else if(O.startRoute!=null){ push(()=>home(true)); route(O.startRoute); } else home(); }
+function toEarth(){ clearPins(); noWalker(); fxClear(); tplSet(""); setLine("eroute",null); setLine("efull",null); fold(true); CAMK++; M.flyTo({center:[38,24],zoom:1.3,pitch:0,bearing:0,duration:RM()?0:5500,essential:true}); }
 function key(e){ if(!root) return; const tg=e.target; if(tg&&/^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName)) return;
   /* Esc는 앱이 처리(뒤로 가기와 같은 길) */ if(cur&&step>=0&&e.key==="ArrowRight") follow(step+1); else if(cur&&step>0&&e.key==="ArrowLeft") follow(step-1); }
 
@@ -546,25 +586,27 @@ function open(opts){ if(root) close(true); LOADED=ENTW=false; GEN++; O=opts||{};
   if(!document.getElementById("eovcss")){ const s=document.createElement("style"); s.id="eovcss"; s.textContent=CSS; document.head.appendChild(s); }
   root=document.createElement("div"); root.id="eov"; root.setAttribute("role","dialog"); root.setAttribute("aria-label","성경 지구 지도");
   root.innerHTML=`<div class="estars"></div><div class="emap"></div>
-   <div class="etop"><button class="eg ex" aria-label="닫기">✕</button><span class="ettl">${esc(O.kicker||"")}</span><button class="eg eunfold" aria-label="목록 펼치기">☰ 목록</button><button class="eg ebord" aria-pressed="false" aria-label="나라 경계 켜고 끄기">나라</button><button class="eg eearth" aria-label="지구로">◐ 지구</button></div><button class="ebchip" hidden aria-label="나라 고르기"></button><div class="ebsel" hidden></div>
+   <div class="etop"><button class="eg ex" aria-label="닫기">✕</button><span class="ettl">${esc(O.kicker||"")}</span><button class="eg eunfold" aria-label="목록 펼치기">☰ 목록</button><button class="eg ebord" aria-pressed="false" aria-label="나라 경계 켜고 끄기">나라</button><button class="eg eearth" aria-label="지구로">◐ 지구</button></div><button class="ebchip" hidden aria-label="나라 고르기"></button><div class="ebsel" hidden></div><div class="ewait" role="status" hidden>지도를 받는 중입니다</div>
    <div class="eintro${O.skipIntro?" off":""}"><small>이야기통독 · 성경의 땅</small><h1>${esc(O.heading||"성경의 땅으로")}</h1><p>${esc(O.sub||"")}</p><button class="ego">들어가기</button></div>
    <aside class="epan eg"><div class="ephd"><button class="epback" aria-label="뒤로" hidden>‹</button><b></b><button class="efold" aria-label="칸 접기">⌄</button></div><div class="epb"></div></aside>`;
   document.body.appendChild(root); EOVY=scrollY; document.documentElement.classList.add("eovopen"); /* 12-06 목사님 영상: 지구 화면에서 밀면 뒤 페이지가 움직여 주소창이 들락거리며 화면이 위아래로 튐 → 뒤 페이지 고정 */ root.addEventListener("click",onClick); addEventListener("keydown",key);
-  try{
+  try{ tProto(); preBase(); /* 12-27: 바탕 조각은 [들어가기]를 기다리지 않고 여는 순간부터 받음 */
     M=new maplibregl.Map({container:root.querySelector(".emap"),center:O.center||[38,24],zoom:O.skipIntro?4:1.3,pitch:0,maxPitch:75,attributionControl:{compact:true},pixelRatio:PR0(),maxTileCacheSize:800,fadeDuration:280,cancelPendingTileRequestsWhileZooming:false,style:style(O.esriKey)});
   }catch(e){ const fail=O&&O.onFail; close(true); if(fail) fail(e); return false; } /* 11-27 GPT 감사 17번: close가 O를 비운 뒤 읽던 것 */
   M.addControl(new maplibregl.NavigationControl({visualizePitch:true}),"bottom-left"); /* 오른쪽은 칸이 가림 */
-  M.on("zoomend",terr); M.on("moveend",declutter); addEventListener("resize",reFit);
-  M.on("load",()=>{ scPatch(); M.addSource("efull",{type:"geojson",data:{type:"FeatureCollection",features:[]}}); M.addSource("eroute",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
+  M.on("zoomend",terr); addEventListener("online",tAgain); M.on("moveend",declutter); addEventListener("resize",reFit);
+  /* 12-27: "load"는 첫 화면의 조각이 마지막 한 장까지 다 와야 나는 신호라, 한 장만 늦어도 시작이 통째로 늦어졌음 → 길 그릴 준비는 틀이 서면 바로 하고, 시작은 늦어도 2.5초 안에 */
+  { const g=GEN; let went=false; const begin=()=>{ if(went||g!==GEN||!M||!M.getSource("eroutd")) return; went=true; LOADED=true; if(O.skipIntro||ENTW) enter(); else { spinOn=true; M.on("moveend",()=>{ if(spinOn) spin(); }); spin(); } }; M.on("load",begin); M.once("style.load",()=>setTimeout(begin,2500)); }
+  M.once("style.load",()=>{ scPatch(); M.addSource("efull",{type:"geojson",data:{type:"FeatureCollection",features:[]}}); M.addSource("eroute",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
     M.addLayer({id:"efull",type:"line",source:"efull",paint:{"line-color":"#fff2d6","line-width":2,"line-opacity":.35,"line-dasharray":[2,2]},layout:{"line-cap":"round","line-join":"round"}});
     M.addLayer({id:"eroute-glow",type:"line",source:"eroute",paint:{"line-color":"#ffd08a","line-width":12,"line-blur":10,"line-opacity":.55},layout:{"line-cap":"round","line-join":"round"}});
     M.addLayer({id:"eroute",type:"line",source:"eroute",paint:{"line-color":"#fff2d6","line-width":3},layout:{"line-cap":"round","line-join":"round"}});
     M.addSource("eroutd",{type:"geojson",data:{type:"FeatureCollection",features:[]}}); M.addLayer({id:"eroutd",type:"line",source:"eroutd",filter:["==",["get","k"],"est"],paint:{"line-color":"#fff2d6","line-width":3,"line-dasharray":[2,1.6]},layout:{"line-join":"round"}});
     M.addLayer({id:"erouta",type:"line",source:"eroutd",filter:["==",["get","k"],"army"],paint:{"line-color":"#c4473a","line-width":4},layout:{"line-cap":"round","line-join":"round"}}); M.addLayer({id:"eroutc",type:"line",source:"eroutd",filter:["==",["get","k"],"captive"],paint:{"line-color":"#d8d2c4","line-width":3.5,"line-dasharray":[0.2,2.2]},layout:{"line-cap":"round","line-join":"round"}});
-    LOADED=true; if(O.skipIntro||ENTW) enter(); else { spinOn=true; M.on("moveend",()=>{ if(spinOn) spin(); }); spin(); } });
+  });
   ["mousedown","touchstart","wheel"].forEach(ev=>M.on(ev,()=>{ if(spinOn&&$(".eintro").classList.contains("off")) spinOn=false; }));
   M.on("error",e=>{ if(O.onTileError) O.onTileError(e); });
   return true; }
-function close(silent){ if(document.documentElement.classList.contains("eovopen")){ document.documentElement.classList.remove("eovopen"); scrollTo(0,EOVY||0); } removeEventListener("keydown",key); removeEventListener("resize",reFit); GEN++; CAMK++; PQ.length=0; try{ fxClear(); TPLM=null; clearPins(); noWalker(); bClear(); M&&M.remove(); }catch(e){} M=null; BCV=null; BERA=null; BDRAWN=null; BLAB=[]; /* 11-27 GPT 감사 15번: 경계를 켠 채 닫고 같은 시대를 다시 열면 경계가 빠지던 것 */ if(root){ root.remove(); root=null; } spinOn=false; TER=false; const f=O&&O.onClose; O=null; if(!silent&&f) f(); }
+function close(silent){ if(document.documentElement.classList.contains("eovopen")){ document.documentElement.classList.remove("eovopen"); scrollTo(0,EOVY||0); } removeEventListener("keydown",key); removeEventListener("resize",reFit); removeEventListener("online",tAgain); GEN++; CAMK++; tDrop(); try{ fxClear(); TPLM=null; clearPins(); noWalker(); bClear(); M&&M.remove(); }catch(e){} M=null; BCV=null; BERA=null; BDRAWN=null; BLAB=[]; /* 11-27 GPT 감사 15번: 경계를 켠 채 닫고 같은 시대를 다시 열면 경계가 빠지던 것 */ if(root){ root.remove(); root=null; } spinOn=false; TER=false; const f=O&&O.onClose; O=null; if(!silent&&f) f(); }
 window.CBSR_EARTH={open,close,isOpen:()=>!!root,_map:()=>M};
 })();
