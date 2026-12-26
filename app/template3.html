@@ -3105,9 +3105,9 @@ function y27Remap(){
   const SC=typeof STORYC!=="undefined"?STORYC:{}, TX=typeof TOOLX!=="undefined"?TOOLX:{}, KW=typeof KWQ!=="undefined"?KWQ:{}, CN=typeof CARDNEWS!=="undefined"?CARDNEWS:{}, ST=(typeof DSTATUS!=="undefined"&&DSTATUS.y365)||{};
   for(const x of P27){ const [w,d]=gW(x.gi), gn=x.gi+1, k=w+"-"+d, k1=w+"-"+(d+1);
     (W[w-1] ||= [])[d]={spec:x.spec,label:x.label,ch:x.ch,topic:x.topic}; (SUMN[w-1] ||= [])[d]="";
-    Y27N[gn]=x.prim||0; if(!x.prim) continue;
+    Y27N[gn]=x.prim||0; const S27=(typeof STORY27!=="undefined"&&STORY27[gn])||null; if(S27) nk.SC[gn]=S27; /* 12-26: 2027년에만 있는 범위의 스토리(열쇠 27-날번호) */ if(!x.prim) continue;
     const [ow,od]=oW(x.prim), ok=ow+"-"+od, ok1=ow+"-"+(od+1), good=inside(x.prim,x.ch);
-    if(SC[x.prim]) nk.SC[gn]=SC[x.prim]; if(KW[x.prim]) nk.KW[gn]=KW[x.prim]; if(CN[x.prim]) nk.CN[gn]=CN[x.prim]; if(ST[x.prim]) nk.ST[gn]=ST[x.prim];
+    if(!S27&&SC[x.prim]) nk.SC[gn]=SC[x.prim]; if(KW[x.prim]) nk.KW[gn]=KW[x.prim]; if(CN[x.prim]) nk.CN[gn]=CN[x.prim]; if(ST[x.prim]) nk.ST[gn]=ST[x.prim];
     if(!good) continue;
     if(GUIDE[ok]) nk.GUIDE[k]=GUIDE[ok]; if(EYE[ok]) nk.EYE[k]=EYE[ok]; if(DAYC[ok]) nk.DAYC[k]=DAYC[ok];
     if(LEITWORT[ok1]) nk.LW[k1]=LEITWORT[ok1]; if(EMPH[ok1]) nk.EM[k1]=EMPH[ok1]; if(INCL[ok1]) nk.IN[k1]=INCL[ok1]; if(DETAIL[ok1]) nk.DET[k1]=DETAIL[ok1];

@@ -1,6 +1,6 @@
 # 스토리 작업실(story_edit.html)이 GitHub에 저장한 날별 원고(ux/story_in/날번호.json)를 ux/story_cards.json에 합칩니다.
 # 파일 하나가 하루 원고: {"n":305,"plan":"2026-365","label":"…","at":시각,"A":{type,spine,cards,kwq,qt}}
-# 열쇠는 날 번호(305)나 세라핌 회(sera-1201, 2026-11-27)입니다.
+# 열쇠는 날 번호(305)나 세라핌 회(sera-1201, 2026-11-27), 2027년에만 있는 범위(27-날번호, 2026-12-26)입니다.
 # 같은 날의 옛 원고는 _backup["305A_날짜"]에 보관한 뒤 덮어씁니다. 합친 파일은 지웁니다(빌드가 원본 보관 단계에서 커밋).
 import json,os,glob,time
 R=os.path.dirname(os.path.abspath(__file__)); os.chdir(R)
