@@ -27,7 +27,7 @@ def arc(cx,cy,rx,ry,a0,a1,n=16): return [P(cx+rx*math.cos(math.radians(a0+(a1-a0
 def layer(): l=Image.new('L',(W,HH),255); return l,ImageDraw.Draw(l)
 
 # 1) 해
-sx,sy,sr=915,-205,50
+sx,sy,sr=915,-175,50
 KX=(0,); sun,d=layer(); stroke(d,arc(sx,sy,sr,sr,0,362,90),1.7,105,0)
 for k in range(16):
     if k in KX: continue                    # 구름에 거의 다 가려 한 점만 남는 햇살
@@ -45,17 +45,10 @@ def cloud(cx,cy,s,balls,inner,ink=120):
 sky=sun
 big=[(-88,10,24),(-55,-8,34),(-10,-24,42),(38,-10,34),(74,8,25),(-20,14,30),(20,14,30),(52,14,22),(-62,15,22)]
 bin_=[(-10,-24,30,200,275),(-55,-8,22,190,265),(38,-8,22,250,330),(-14,18,22,205,290),(30,20,18,210,300)]
-sm=[(-46,6,17),(-20,-7,24),(14,-3,21),(42,7,15),(0,8,20)]
-sin=[(-20,-6,15,195,280),(16,0,13,240,325)]
-CL=[(1012,-140,1.0,big,bin_),(800,-62,.9,sm,sin),(1035,205,.9,big,bin_)]
+CL=[(1012,-110,1.0,big,bin_),(1025,170,.9,big,bin_)]
 for c in CL:
     m,l=cloud(*c); sky=Image.composite(Image.new('L',(W,HH),255),sky,m.filter(ImageFilter.MaxFilter(25))); sky=ImageChops.darker(sky,l)
-# 3) 새 세 마리
-bd,d=layer()
-for x,y,s in [(905,75,1),(942,52,.8),(880,48,.65)]:
-    stroke(d,arc(x-11*s,y,11*s,7*s,190,345),1.4,110); stroke(d,arc(x+11*s,y,11*s,7*s,195,350),1.4,110)
-sky=ImageChops.darker(sky,bd)
-# 4) 나뭇잎: 나무와 덤불 안쪽을 작은 잎 무늬로 채움(아래쪽일수록 촘촘하고 진하게)
+# 3) 나뭇잎: 나무와 덤불 안쪽을 작은 잎 무늬로 채움(아래쪽일수록 촘촘하고 진하게)
 def leaves(poly,step,ink0,ink1,sz=1):
     m=Image.new('L',(W,HH),0); ImageDraw.Draw(m).polygon([P(*p) for p in poly],fill=255)
     m=m.filter(ImageFilter.MinFilter(9)); MM=m.load(); N=near.load()

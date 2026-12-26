@@ -292,7 +292,7 @@ dialog .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
 .pg table.ctoc td.cp{width:9mm;text-align:right;color:#444}
 .pg.fm.toc12{display:flex;flex-direction:column;padding-bottom:16mm}.pg.fm.toc12 table.ctoc{flex:1 1 auto;margin-top:4mm}.pg.fm.toc12 table.ctoc td{padding:0;vertical-align:middle;font-size:10.4pt}.pg.fm.toc12 table.ctoc td.ct{background-position:left 62%} /* 12-22 목사님: 이 권에서 읽는 책들을 빼고 차례를 쪽 아래까지 고르게 */
 .pg.fm.toc12{position:relative}.pg.fm.toc12 .tocimg{position:absolute;left:0;top:10.07mm;width:147.94mm;height:auto;z-index:0}
-.pg.fm.toc12 .fh{position:relative;z-index:1;width:68mm;box-sizing:border-box}.pg.fm.toc12 table.ctoc{flex:none;position:relative;z-index:1;width:68mm;margin:2mm 0 0}.pg.fm.toc12 table.ctoc td{height:7.5mm}.pg.fm.toc12 .fp.sm{position:relative;z-index:1;width:68mm;margin:3mm 0 0!important;word-break:keep-all} /* 12-26 목사님: 차례 쪽에 교회 스케치를 크게, 나무가 다 보이게, 차례는 첨탑 왼쪽 위로(guide27/church/make.py) */
+.pg.fm.toc12 .fh{position:relative;z-index:1}.pg.fm.toc12 table.ctoc{flex:none;position:relative;z-index:1;width:68mm;margin:2mm 0 0}.pg.fm.toc12 table.ctoc td{height:8.6mm}.pg.fm.toc12 .fp.sm{position:relative;z-index:1;width:68mm;margin:3mm 0 0!important;word-break:keep-all} /* 12-26 목사님: 차례 쪽에 교회 스케치를 크게, 나무가 다 보이게, 차례는 첨탑 왼쪽 위로(guide27/church/make.py) */
 .pg table.toc tr.band td{background:var(--mainL);color:var(--main);font-family:"Noto Sans KR",sans-serif;font-weight:700;font-size:8.6pt;padding:0.7mm 1.4mm;border:0}
 .pg .mini{border:0.15mm solid #ccc;background:#fafafa;padding:2mm;margin:1mm 0 2mm;overflow:hidden;height:118mm}
 .pg .miniin{transform:scale(0.385);transform-origin:top left;width:296mm}
@@ -1435,7 +1435,7 @@ ${!ED.trial?'':(()=>{ const row=o=>`<tr><td>${esc(o.b)}</td><td>${o.from.m}월 $
   const hd='<tr><th>책</th><th>읽는 날짜</th><th>기간</th></tr>';
   if(bl.length<=12) return `<table class="bkt2 dense">${hd}${bl.map(row).join('')}</table>`;
   const h=Math.ceil(bl.length/2); return `<div class="bkcols"><table class="bkt2 dense dense2">${hd}${bl.slice(0,h).map(row).join('')}</table><table class="bkt2 dense dense2">${hd}${bl.slice(h).map(row).join('')}</table></div>` })()}
-${f.skipln?`<p class="fp sm" style="margin-top:3mm">${bold(f.skipln)}</p>`:''}${!ED.trial&&f.sunln?`<p class="fp sm sunln">${bold(f.sunln)}</p>`:''}${ED.trial?'':'<img class="tocimg" src="img/plan27/church.png?v=1226f" alt="교회 스케치">'}<div class="pn">4</div></div>`; } /* 11-29: 건너뛴 날 한 줄(체험판 약속에만 있던 문장) */
+${f.skipln?`<p class="fp sm" style="margin-top:3mm">${bold(f.skipln)}</p>`:''}${!ED.trial&&f.sunln?`<p class="fp sm sunln">${bold(f.sunln)}</p>`:''}${ED.trial?'':'<img class="tocimg" src="img/plan27/church.png?v=1226g" alt="교회 스케치">'}<div class="pn">4</div></div>`; } /* 11-29: 건너뛴 날 한 줄(체험판 약속에만 있던 문장) */
 /* 11-26 목사님: 차례 시안 A — 책머리·통독·부록 세 마디로 묶고, 가운뎃점·줄표 없이 본문(장)은 작은 회색 글자로 */
 function tocA(q,f,bl,ds,last,n){
   const it=(t,p,sm,cls)=>`<div class="ta-it${cls?' '+cls:''}"><span class="ta-t">${esc(t)}${sm?`<small>${esc(sm)}</small>`:''}</span><span class="ta-n">${p}</span></div>`;
