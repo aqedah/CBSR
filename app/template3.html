@@ -228,6 +228,8 @@ footer .maker{font-size:15px;color:var(--ink);font-weight:600}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .totop{position:fixed;right:max(16px,calc(50vw - 380px));bottom:calc(78px + env(safe-area-inset-bottom,0px));width:48px;height:48px;border-radius:50%;border:0;background:var(--accent);color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:9300;opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .2s,transform .2s}
 .totop.show{opacity:.92;transform:none;pointer-events:auto}
+body.atdone .totop,body.atdone .tbkopen{opacity:0!important;pointer-events:none!important}
+.td4btns.cgap{padding-top:46px}
 .totop svg{width:22px;height:22px}
 .instcard{background:var(--card);border:1px solid var(--accent);border-radius:12px;padding:12px 14px;display:grid;gap:8px}
 .instcard p{margin:0}.insthead{display:flex;justify-content:space-between;align-items:center}.insthead b{color:var(--accent)}
@@ -2732,7 +2734,7 @@ button.tbkchip{background:none;cursor:pointer}
 .f3sec .aidsec{margin:0;padding:0;border:0}.f3sec .aidk{font:700 13px var(--f-ui);color:var(--accent);margin:0 0 4px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.f3sec .aidmk,.f3sec .aidfocus{font-size:15px;line-height:1.55}
 .v2aid.rd3.f3x>summary{font-size:15px;color:var(--muted)}.v2aid.rd3.f3x>summary small{flex:1}
 .f3qh{display:flex;align-items:center;gap:8px;margin:12px 0 8px;font:700 15px var(--f-ui);color:var(--ink)}
-.qtafter.f3a .f3h2{font:700 13px var(--f-ui);color:var(--accent);margin:0 0 6px}.qtafter.f3a .f3note{margin-top:14px}.qtafter.f3a .f3note .qcard{margin-top:8px}
+.qtafter.f3a .f3h2{font:700 13px var(--f-ui);color:var(--accent);margin:0 0 6px}.sec.qtafter.f3a{margin-top:26px}.qtafter.f3a .f3note{margin-top:14px;margin-bottom:20px}.qtafter.f3a .f3note .qcard{margin-top:8px}
 .v2aid .aidbody{padding:0 14px 4px}.v2aid .aidbody>.aidsec:first-child{margin-top:2px;padding-top:0;border-top:0}
 .v2aid .aidsec>p,.v2aid .aidsec .aidfocus,.v2aid .aidsec .aidtool span{font-size:15px;line-height:1.55;color:var(--ink)}.v2aid .aidbody .aidsec{margin-top:10px;padding-top:9px}.v2aid .aidbody .aidk{margin-bottom:3px}.v2aid .aidsec .aidfocus{margin-top:6px}
 /* 11-13 목사님: ③ 읽은 뒤도 ①과 같은 틀 */
@@ -3378,6 +3380,8 @@ function lnBind(m){ const on=r=>r.querySelectorAll("[data-lnk]").forEach(b=>b.on
   const q=m.querySelector("#lnQ"); if(q) q.oninput=()=>{ view.lnQ=q.value; const r=m.querySelector("#lnRes"); if(r){ r.innerHTML=lnFind(q.value); on(r); } }; }
 /* ===== 마친 순간(v2, 목사님 2026-11-02 · 2차 UI 샘플): 통독·묵상 노트를 마치면 한 화면으로. 최근 4주 달력은 읽은 날만 채우고 빠진 날은 드러내지 않음 ===== */
 const dsOf=x=>x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");
+/* 12-26: 2027년 본문 탭에서 [오늘 통독 완료]가 보이는 동안에는 떠 있는 단추(맨 위로·가이드북)가 그 위를 덮지 않게 숨김 */
+if(Y27) window.addEventListener("scroll",()=>{ const b=document.getElementById("doneBtn"), r=b&&b.getBoundingClientRect(); document.body.classList.toggle("atdone",!!(r&&r.width&&r.top<innerHeight&&r.bottom>0)); },{passive:true});
 function finCal(){ const t0=today0(), mon=new Date(t0); mon.setDate(t0.getDate()-((t0.getDay()+6)%7)-21);
   const end=new Date(mon); end.setDate(mon.getDate()+27); const M=new Map(); /* 11-23: 주일 포함 365일표 — 월–일 7칸 */
   for(let n=1;n<=READ_DAYS;n++){ const w=Math.floor((n-1)/7)+1, d=(n-1)%7; if((!dayPlan(w,d))) continue; const dt=dateOf(w,d); if(dt<mon||dt>end) continue; M.set(dsOf(dt),keyOf(w,d)); }
@@ -3397,7 +3401,7 @@ function finOpen(kind,w,d){  document.querySelector(".finov")?.remove();
   el.innerHTML=`<button class="finx" data-fx aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
    <div class="finsc"><div class="fin"><div class="finck"><svg viewBox="0 0 40 40"><path d="M10 21l7 7 13-15"/></svg></div>
     <h2>${ttl}</h2><span class="finsub">${dt.getMonth()+1}월 ${dt.getDate()}일 · ${kind==="read"?esc(dayName(w,d)):esc(p.label)}</span>
-    ${kv?`<div class="finkv"><small>오늘 붙잡은 말씀</small><q>${esc(kv.t)}</q><span>${esc(PLAN.abbr[kv.b-1])} ${kv.c}:${kv.v}</span></div>`:""}
+    ${FR3(w,d)&&kind==="note"&&(q.ks||"").trim()?`<div class="finkv"><small>마음에 남은 말씀</small><q>${esc(q.ks.trim())}</q></div>`:kv?`<div class="finkv"><small>${FR3(w,d)?"오늘의 말씀":"오늘 붙잡은 말씀"}</small><q>${esc(kv.t)}</q><span>${esc(PLAN.abbr[kv.b-1])} ${kv.c}:${kv.v}</span></div>`:""}
     <div class="finw" id="finWith" hidden></div>${finCal()}</div></div>
    <div class="finft">${go?`<button class="finb" data-fgo="${go[0]}">${go[1]}</button>`:""}${alt?`<button class="finb2" data-fgo="story">이야기로 다시 보기</button>`:""}<button class="${go?"finb2":"finb"}" data-fx>오늘 화면으로</button></div>`;
   document.body.appendChild(el); document.body.style.overflow="hidden"; requestAnimationFrame(()=>el.classList.add("play"));
@@ -5097,17 +5101,17 @@ function storySlides(w,d,base){ const ck=MODE+":"+PV()+":"+keyOf(w,d)+(base?":b"
     if(!out.some(c=>c.k==="map")){ const M=storyMapPts(w,d,null), gn=GENRE_OF(p.ch[0][0]);
       /* nomap인 날(서신서 등)도 편지·인물이 움직이는 경로가 있으면 지도를 넣습니다(목사님 2026-10-30) */
       if(M.route.length>1||(!C.nomap&&M.extra.length&&!/^(law|poetry|wisdom)$/.test(gn))){ let at=-1; out.forEach((c,i)=>{ if(/^배경/.test(c.lab||"")) at=i; }); if(at<0) at=Math.min(1,out.length-1); if(typeof C.mapAt==="number") at=C.mapAt; /* 원고가 지도 자리를 정할 수 있음(카드 번호 뒤) */
-        out.splice(at+1,0,{k:"map",auto:1,lab:M.route.length>1?"이동":"오늘 나오는 곳",h:M.route.length>1?`${M.route[0][0]}에서 ${M.route[M.route.length-1][0]}까지`:"오늘 본문의 무대",b:[(M.route.length>1?M.route:M.extra).map(x=>x[0]).join(" · ")]});
+        out.splice(at+1,0,{k:"map",auto:1,lab:M.route.length>1?"이동":"오늘 나오는 곳",h:M.route.length>1?`${M.route[0][0]}에서 ${M.route[M.route.length-1][0]}까지`:"오늘 본문의 무대",b:[(M.route.length>1?M.route:M.extra).map(x=>x[0]).filter(Boolean).join(" · ")]});
         /* 이동이 여럿인 날(2026-10-30): 다른 이동의 도착지가 처음 나오는 카드 앞에 그 이동의 지도를 하나 더(최대 2개) */
         if(M.route.length>1&&!C.nomap){ const R=routesFor(w,d), seen=new Set(M.route.map(x=>x[0])); let extra=0; for(let ri=1;ri<R.length&&extra<2;ri++){ const P=R[ri].p; if(P.length<2) continue; const rc=R[ri].c||[0,0], pb=R[ri].b||p.ch[0][0]; if(!p.ch.some(x=>x[0]===pb&&x[1]===rc[1])) continue; /* 오늘 본문 뒤까지 이어지는 이동은 그날로 미룸 */ const last=P[P.length-1][0];
             /* 그 이동만의 지명(앞서 나온 지도에 없는 곳) 가운데 처음 것이 카드에 처음 나오는 자리 */ const key=(P.find(x=>!seen.has(x[0]))||[])[0]; if(!key) continue;
             const j=out.findIndex((c,i)=>i>at+1&&c.k!=="map"&&!c.qt&&sTxt(c).includes(key)); if(j<0||out[j-1].k==="map") continue; P.forEach(x=>seen.add(x[0]));
-            const who=(typeof routeMeta==="function"&&(routeMeta(R[ri].n,R[ri].b)||{}).who)||""; out.splice(j,0,{k:"map",auto:1,ri,lab:"이동",h:`${P[0][0]}에서 ${last}까지`,b:[(who?who+" · ":"")+P.map(x=>x[0]).join(" · ")]}); extra++; } } } } }
+            const who=(typeof routeMeta==="function"&&(routeMeta(R[ri].n,R[ri].b)||{}).who)||""; out.splice(j,0,{k:"map",auto:1,ri,lab:"이동",h:`${P[0][0]}에서 ${last}까지`,b:[(who?who+" · ":"")+P.map(x=>x[0]).filter(Boolean).join(" · ")]}); extra++; } } } } }
   else { const N=(typeof CARDNEWS!=="undefined"&&true&&CARDNEWS[no]);
     out.push({k:"cover",kick:p.label,h:p.topic||p.label});
     if(N) N.forEach(([t,r])=>out.push({k:"line",t,r}));
     else { const sum=(SUMMARY[w-1]||[])[d]||""; sum.split(/(?<=[다요]\.)\s+/).filter(Boolean).slice(0,4).forEach(t=>out.push({k:"line",t})); }
-    const M=storyMapPts(w,d,null); if(M.route.length>1||M.extra.length) out.splice(Math.min(2,out.length),0,{k:"map",auto:1,lab:"오늘 나오는 곳",h:M.route.length>1?`${M.route[0][0]}에서 ${M.route[M.route.length-1][0]}까지`:"오늘 본문의 무대",b:[(M.route.length>1?M.route:M.extra).map(x=>x[0]).join(" · ")]}); }
+    const M=storyMapPts(w,d,null); if(M.route.length>1||M.extra.length) out.splice(Math.min(2,out.length),0,{k:"map",auto:1,lab:"오늘 나오는 곳",h:M.route.length>1?`${M.route[0][0]}에서 ${M.route[M.route.length-1][0]}까지`:"오늘 본문의 무대",b:[(M.route.length>1?M.route:M.extra).map(x=>x[0]).filter(Boolean).join(" · ")]}); }
   out.push({k:"ask"});
   /* 사진 붙이기: 장면 글 → 장소·주제어 → 책 장르 */
   const A=dayA(w,d), ctxPl=[...A.places.keys()], gen=GENRE_OF(p.ch[0][0]), used=new Set(); let cover=null;
@@ -8383,7 +8387,8 @@ function todayNext(w,d,o){ const {key,q,read,S,mins}=o, p=dayPlan(w,d), P=(mem.s
   let r; if(!read) r=bm?{act:"text",e:"",t:"이어 읽기",s:"책갈피한 곳부터"}:{act:"text",e:"",t:"본문 읽기",s:rd};
   else if(q.done) r={act:"text",e:"",t:"본문 다시 보기",s:p.label}; /* 11-16 목사님: "오늘" 빼기 */
   else if(nMid) r={act:"note",e:"다음으로",t:"묵상 노트 이어 쓰기",s:"쓰던 곳부터"};
-  else r={act:"note",e:"다음으로",t:"묵상 노트 쓰기",s:"관찰 · 성품 · 적용 · 기도"}; /* 11-13: 읽은 뒤에는 묵상이 먼저(스토리는 보조) */
+  else if(FR3(w,d)&&n&&!sDone&&!(P&&P.off)) r={act:"snote",e:"다음으로",t:sMid?"스토리 이어 보기":"스토리 보기",s:`카드 ${n}장`}; /* 12-26: 2027년은 본문 → 스토리 → 묵상 차례로(통독 완료 화면의 첫 단추와 같게) */
+  else r={act:"note",e:"다음으로",t:"묵상 노트 쓰기",s:FR3(w,d)?"관찰 · 하나님 · 적용 · 기도":"관찰 · 성품 · 적용 · 기도"}; /* 11-13: 읽은 뒤에는 묵상이 먼저(스토리는 보조) */
   r.sDone=sDone; r.sMid=sMid?`${(P.m||P.i)+1}/${n}`:""; r.nMid=nMid; return r; }
 /* 오늘 탭 그림 머리(평일·주일 같이 씀, 11/3): 앞뒤 날 그림·‹ ›·오늘/오늘로. 닫는 </div></section>은 부르는 쪽에서 */
 function td4Top(w,d,ph,live){
@@ -8404,7 +8409,7 @@ function renderTodayV3(w,d,p,o){ const {key,q,read,ph,dt,live,kv,g,S}=o, N=today
   if(q.done) sec=`<button class="td4b2" id="tdNote"><b>묵상 노트</b><small>다시 보기</small></button>`;
   else if(read) sec=`<button class="td4b2" id="tdReread"><b>본문 다시</b><small>${p.ch.length}${p.ch[0][0]===19?"편":"장"}</small></button>`;
   else if(!futLock(w,d)) sec=`<button class="td4b2" id="tdStory0"><b>스토리</b><small>카드 ${n}장</small></button>`;
-  h+=`<div class="td4btns"><button class="td4b1" id="tdHero"><b>${N.e?"다음: ":""}${esc(N.t)}</b><small>${esc(N.s)}</small></button>${read&&!q.done&&S.length?`<button class="td4b2" id="tdStory"><b>이야기로 다시 보기</b><small>${N.sMid?N.sMid+"장째부터":"카드 "+S.length+"장"}</small></button>`:q.done&&S.length?`<button class="td4b2" id="tdStory"><b>스토리 다시 보기</b><small>카드 ${S.length}장</small></button>`:""}</div>`; /* 11-16 목사님: 마친 날(지난 요일)에도 본문 다시 보기 옆에 스토리 다시 보기 */ /* 11/3 목사님: 단추는 하나만. 11-13: 읽은 뒤 스토리는 그 아래 작은 글 단추(묵상이 먼저) */
+  h+=`<div class="td4btns${FR3(w,d)&&!read&&!coachSeen("t-read")?" cgap":""}"><button class="td4b1" id="tdHero"><b>${N.e?"다음: ":""}${esc(N.t)}</b><small>${esc(N.s)}</small></button>${N.act==="snote"?`<button class="td4b2" id="tdNote"><b>묵상 노트</b><small>바로 쓰기</small></button>`:read&&!q.done&&S.length?`<button class="td4b2" id="tdStory"><b>${FR3(w,d)?"스토리 다시 보기":"이야기로 다시 보기"}</b><small>${N.sMid?N.sMid+"장째부터":"카드 "+S.length+"장"}</small></button>`:q.done&&S.length?`<button class="td4b2" id="tdStory"><b>스토리 다시 보기</b><small>카드 ${S.length}장</small></button>`:""}</div>`; /* 11-16 목사님: 마친 날(지난 요일)에도 본문 다시 보기 옆에 스토리 다시 보기 */ /* 11/3 목사님: 단추는 하나만. 11-13: 읽은 뒤 스토리는 그 아래 작은 글 단추(묵상이 먼저) */
   /* 11-19 목사님: 단추(본문·스토리 다시 보기)는 자리를 못 박고, 나머지 카드는 한 묶음(td4sec)으로 — 넓은 화면에서는 가운데 칸으로 */
   const sec2=(q.done&&kv?`<div class="td4wc">${wordCard(w,d,q,kv,wordCardPh(w,d,q),true)}<button class="wcmk" data-wcmk="${w}-${d}">말씀 카드 만들어 보내기</button></div>`:"")+tdResume(w,d)+tdSun(dt)+tdLdr(w,d,dt)+tdTrip(w,d);
   h+=(sec2?`<div class="td4sec">${sec2}</div>`:"")+`</div></section>`;
@@ -8426,7 +8431,7 @@ function tdAid(w,d,p){ const key=keyOf(w,d), g=GUIDE[key]||{};
 function bindToday(){ clearInterval(TD.cd); 
   const toText=()=>{ view.open=true; view.v2shut=false; mem.seen ||= {}; mem.seen[keyOf(view.w,view.d)]=1; save(); switchTab("read"); { const B=mem.bm&&mem.bm.v&&mem.bm.w===view.w&&mem.bm.d===view.d?mem.bm:null; /* 11/4: 이어 읽기는 책갈피 절로 */ const jump=()=>{ const el=B&&document.getElementById("v-"+B.v); if(el){ el.scrollIntoView({block:"center"}); el.classList.add("hl"); setTimeout(()=>el.classList.remove("hl"),2200); return true; } window.scrollTo({top:0}); return false; }; jump(); requestAnimationFrame(jump); return; } requestAnimationFrame(()=>{ const t=document.getElementById("textSec"); if(t) window.scrollTo({top:t.getBoundingClientRect().top+scrollY-8}); }); };
   /* 화면에 보이는 단계(TD.stage)를 따릅니다: 0이면 본문 읽기, 그 뒤는 스토리 QT. 화면을 그린 뒤 기록이 바뀌어도(다른 기기 동기화 등) 버튼 이름과 동작이 어긋나지 않게 */
-  const go=e=>{ if(e&&e.target.closest("a,#tdGoToday")) return; if(TD.act){ if(TD.act==="text"){ toText(); return; } if(TD.act==="note"){ view.tab="qt"; view.qtDeep=true; render(); scrollTo({top:0}); return; } storyOpen(null); return; } if(!TD.stage&&!TD.past){ toText(); return; } storyOpen(0); };
+  const go=e=>{ if(e&&e.target.closest("a,#tdGoToday")) return; if(TD.act){ if(TD.act==="text"){ toText(); return; } if(TD.act==="note"||TD.act==="snote"){ const s=TD.act==="snote"; view.tab="qt"; view.qtDeep=true; render(); scrollTo({top:0}); if(s) qtStoryFirst(); return; } storyOpen(null); return; } if(!TD.stage&&!TD.past){ toText(); return; } storyOpen(0); };
   const s0=document.getElementById("tdStory0"); if(s0) s0.onclick=e=>{ e.stopPropagation(); storyOpen(0); };
   const hero=document.getElementById("tdHero"); if(hero) hero.onclick=go;
   const tst=document.getElementById("tdStory"); if(tst) tst.onclick=e=>{ e.stopPropagation(); storyOpen(TD.stage===2?0:null); };
@@ -8665,8 +8670,8 @@ function coach(id,el,text,opt){ opt=opt||{}; if(!el||!el.isConnected) return; le
   const r=el.getBoundingClientRect(), t=document.createElement("div"); t.className="coach"+(opt.swipe?" sw":""); t.setAttribute("role","status"); t.innerHTML=`${opt.swipe?'<i aria-hidden="true">⇆</i>':""}<span>${esc(text)}</span>`;
   document.body.appendChild(t); t.style.left="0px"; t.style.width="max-content"; const tw=Math.min(Math.ceil(t.getBoundingClientRect().width),innerWidth-24), th=t.offsetHeight; t.style.width=tw+"px"; t.style.whiteSpace="normal"; let top=opt.at==="mid"?r.top+r.height/2-th/2:opt.at==="below"?r.bottom+10:r.top-th-10; if(top<60) top=r.bottom+10;
   t.style.top=Math.round(Math.min(innerHeight-th-80,top))+"px"; t.style.left=Math.round(Math.max(12,Math.min(innerWidth-tw-12,r.left+r.width/2-tw/2)))+"px";
-  requestAnimationFrame(()=>t.classList.add("on")); const off=()=>{ t.classList.remove("on"); setTimeout(()=>t.remove(),400); removeEventListener("pointerdown",off,true); };
-  setTimeout(off,opt.ms||3600); setTimeout(()=>addEventListener("pointerdown",off,true),300); }
+  requestAnimationFrame(()=>t.classList.add("on")); const off=()=>{ t.classList.remove("on"); setTimeout(()=>t.remove(),400); removeEventListener("pointerdown",off,true); removeEventListener("scroll",off); };
+  setTimeout(off,opt.ms||3600); setTimeout(()=>{ if(!t.isConnected) return; addEventListener("pointerdown",off,true); addEventListener("scroll",off,{passive:true}); },300); }
 /* 처음 한 번 안내의 차례(11/5 목사님 채택). 화면이 그려진 뒤 그 자리에 맞는 것 하나만. 저절로 뜨는 것(위 아이콘·날 넘기기)은 한 번 켤 때 하나만 */
 function coachSeen(id){ try{ return !!JSON.parse(localStorage.getItem("cbsr-coach")||"{}")[id]; }catch(e){ return true; } }
 function coachTick(){ if(document.querySelector(".coach,.bmt2,.wcm,.sheet-bg")) return; if(/[?&](review|pv)=/.test(location.search)) return;
