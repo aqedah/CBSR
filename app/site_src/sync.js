@@ -36,21 +36,29 @@
   }
   const notify=()=>listeners.forEach(f=>{try{f();}catch(e){}});
   /* 저장(11-20 GPT 2차 검토): ① 바이트로 크기를 재고 ② 크면 조각으로 나눠 한 번에(batch) 쓰고 ③ 고쳐지지 않는 오류(권한·형식·너무 큼)는 되풀이하지 않음 */
-  let pend=null, partsN=0; const INLINE_MAX=700000, PART=200000, LEGACY_MAX=850000;
+  /* 12-27: ④ 저장할 때 서버 기록이 내가 마지막으로 읽은 것(base) 그대로인지 확인함. 그사이 다른 기기가 저장했으면 덮지 않고 알려서 다시 합치게 함
+     ⑤ 저장할 기록에 주인(k)을 적어, 그사이 계정이 바뀌었으면 버림(앞사람 기록이 뒷사람 계정에 올라가지 않게) */
+  const uidOf=()=>login&&login.g?"g:"+login.uid:login&&login.key?"k:"+login.key:"";
+  let base={k:"",at:null}; const changed=()=>{ const e=new Error("account-changed"); e.code="account-changed"; return e; };
+  let pend=null; const INLINE_MAX=700000, PART=200000, LEGACY_MAX=850000;
   const bytes=s=>new TextEncoder().encode(s).length;
-  async function write(mem){ await init(); const r=docOf(); if(!r) return; const s=JSON.stringify(mem), b=bytes(s), name=String(login.name||"").slice(0,40);
+  async function write(mem,who,seen){ await init(); if(uidOf()!==who) throw changed(); const r=docOf(); if(!r) return; const s=JSON.stringify(mem), b=bytes(s), name=String(login.name||"").slice(0,40);
     if(!login.g){ if(b>LEGACY_MAX){ const e=new Error("too-big"); e.code="too-big"; throw e; } await r.set({name,data:s,updatedAt:Date.now()},{merge:true}); return; }
-    const B=fs.batch();
-    if(b<=INLINE_MAX){ const doc={name,data:s,updatedAt:Date.now()}; if(partsN>0) doc.n=0; /* 조각을 쓴 적 없으면 n 칸을 만들지 않음(예전 규칙에서도 저장되게) */ B.set(r,doc,{merge:true}); for(let i=0;i<partsN;i++) B.delete(r.collection("c").doc(String(i))); await B.commit(); partsN=0; return; }
-    const P=[]; for(let i=0;i<s.length;){ let j=Math.min(s.length,i+PART); const c=s.charCodeAt(j-1); if(j<s.length&&c>=0xD800&&c<=0xDBFF) j--; /* 이모지 반쪽으로 자르지 않게 */ P.push(s.slice(i,j)); i=j; } if(P.length>60){ const e=new Error("too-big"); e.code="too-big"; throw e; }
-    P.forEach((t,i)=>B.set(r.collection("c").doc(String(i)),{s:t})); for(let i=P.length;i<partsN;i++) B.delete(r.collection("c").doc(String(i)));
-    B.set(r,{name,data:"",n:P.length,updatedAt:Date.now()},{merge:true}); await B.commit(); partsN=P.length; }
+    const P=[]; let at=0;
+    if(b>INLINE_MAX) for(let i=0;i<s.length;){ let j=Math.min(s.length,i+PART); const c=s.charCodeAt(j-1); if(j<s.length&&c>=0xD800&&c<=0xDBFF) j--; /* 이모지 반쪽으로 자르지 않게 */ P.push(s.slice(i,j)); i=j; }
+    if(P.length>60){ const e=new Error("too-big"); e.code="too-big"; throw e; }
+    await fs.runTransaction(async B=>{ const d=await B.get(r), x=d.exists?d.data():{}, cur=x.updatedAt||0, n0=x.n||0;
+      if(uidOf()!==who) throw changed(); if(seen!=null&&cur!==seen){ const e=new Error("conflict"); e.code="conflict"; throw e; }
+      at=Math.max(Date.now(),cur+1); P.forEach((t,i)=>B.set(r.collection("c").doc(String(i)),{s:t})); for(let i=P.length;i<n0;i++) B.delete(r.collection("c").doc(String(i)));
+      const doc={name,data:P.length?"":s,updatedAt:at}; if(P.length||n0>0) doc.n=P.length; /* 조각을 쓴 적 없으면 n 칸을 만들지 않음(예전 규칙에서도 저장되게) */ B.set(r,doc,{merge:true}); });
+    if(base.k===who) base.at=at; }
   const PERM=/permission-denied|invalid-argument|too-big|unauthenticated|failed-precondition|out-of-range/;
-  async function run(now){ const m=pend; if(!m||!login) return; pend=null;
-    try{ await Promise.race([write(m),new Promise((_,rej)=>setTimeout(()=>{ const e=new Error("timeout"); e.code="timeout"; rej(e); },20000))]); lastSaved=new Date(); lastErr=null; notify(); }
-    catch(e){ console.warn("sync",e); const c=e&&e.code||""; lastErr={at:new Date(),code:c}; notify();
-      if(!PERM.test(c)){ if(!pend) pend=m; clearTimeout(pushT); pushT=setTimeout(run,/resource-exhausted/.test(c)?300000:30000); }
-      if(now) throw e; } }
+  async function run(now){ const m=pend; if(!m||!login) return; pend=null; if(m.k!==uidOf()){ if(now===true) throw changed(); return; }
+    try{ await Promise.race([write(m.d,m.k,base.k===m.k?base.at:null),new Promise((_,rej)=>setTimeout(()=>{ const e=new Error("timeout"); e.code="timeout"; rej(e); },20000))]); lastSaved=new Date(); lastErr=null; notify(); }
+    catch(e){ console.warn("sync",e); const c=e&&e.code||""; if(c==="conflict"||c==="account-changed"){ /* 다시 받아 합친 뒤 올림 */ if(c==="conflict"&&!now&&window.SYNC.onConflict) window.SYNC.onConflict(); if(now===true) throw e; return; }
+      lastErr={at:new Date(),code:c}; notify();
+      if(!PERM.test(c)){ if(!pend) pend=m; clearTimeout(pushT); pushT=setTimeout(()=>run(),/resource-exhausted/.test(c)?300000:30000); }
+      if(now===true) throw e; } }
   window.SYNC={
     available:!!(cfg&&cfg.apiKey),
     loginEnabled:LOGIN_ON,
@@ -59,7 +67,7 @@
     legacyOnly:()=>!!(login&&login.key&&!login.g), /* 예전 이름·숫자로만 잇는 중(구글로 옮겨야 함) */
     email:()=>login&&login.email||"",
     /* 이 기기 기록의 주인 표시(계정을 바꿀 때 앞사람 기록이 뒷사람 계정에 섞이지 않게) */
-    uid:()=>login&&login.g?"g:"+login.uid:login&&login.key?"k:"+login.key:"",
+    uid:()=>uidOf(),
     name:()=>login?login.name:"",
     lastSaved:()=>lastSaved,
     lastError:()=>lastErr, /* 11-20 GPT 감사: 저장 실패를 화면에 알리기 위해 */
@@ -96,14 +104,14 @@
     },
     /* 나가기 전에 아직 못 올린 기록을 먼저 올림. 못 올리면 false(앱이 알리고 나가지 않음) */
     async logout(force){ if(!force){ try{ await window.SYNC.flush(); }catch(e){ return false; } if(pend) return false; }
-      const g=login&&login.g; login=null; ls.del(LOGIN); notify(); if(g){ try{ await init(); await firebase.auth().signOut(); await firebase.auth().signInAnonymously(); }catch(e){} } return true; },
-    async pull(){ if(!login) return null; await init(); const r=docOf(); if(!r) return null; const s=await r.get(); if(!s.exists) return null; const x=s.data();
+      const g=login&&login.g; login=null; pend=null; base={k:"",at:null}; ls.del(LOGIN); notify(); if(g){ try{ await init(); await firebase.auth().signOut(); await firebase.auth().signInAnonymously(); }catch(e){} } return true; },
+    async pull(){ if(!login) return null; await init(); const r=docOf(), who=uidOf(); if(!r) return null; const s=await r.get(); if(uidOf()!==who) throw changed(); if(!s.exists){ base={k:who,at:0}; return null; } const x=s.data(); const seen={k:who,at:x.updatedAt||0};
       /* 11-20 GPT 2차: 기록이 커지면(문서 한 개 1MiB 한도) users/{uid}/c/{0..n-1} 조각에 나눠 둠 */
-      if(x.n>0){ const P=await Promise.all([...Array(x.n).keys()].map(i=>r.collection("c").doc(String(i)).get())); partsN=x.n;
-        const t=P.map(p=>p.exists?String(p.data().s||""):null); if(t.includes(null)) throw new Error("parts-missing");
-        return JSON.parse(t.join("")); /* 조각이 어긋나면(다른 기기가 쓰는 중) 던져서 이번 합치기를 건너뜀 — 빈 것으로 덮지 않게 */ }
-      try{ return JSON.parse(x.data||"{}"); }catch(e){ return null; } },
-    push(mem,wait){ if(!login) return; pend=mem; clearTimeout(pushT); pushT=setTimeout(run,wait==null?1500:wait); },
+      if(x.n>0){ const P=await Promise.all([...Array(x.n).keys()].map(i=>r.collection("c").doc(String(i)).get()));
+        const t=P.map(p=>p.exists?String(p.data().s||""):null); if(uidOf()!==who) throw changed(); if(t.includes(null)) throw new Error("parts-missing");
+        const J=JSON.parse(t.join("")); base=seen; return J; /* 조각이 어긋나면(다른 기기가 쓰는 중) 던져서 이번 합치기를 건너뜀 — 빈 것으로 덮지 않게 */ }
+      base=seen; try{ return JSON.parse(x.data||"{}"); }catch(e){ return null; } },
+    push(mem,wait,who){ if(!login||(who&&who!==uidOf())) return; pend={d:mem,k:uidOf()}; clearTimeout(pushT); pushT=setTimeout(()=>run(),wait==null?1500:wait); },
     /* 기다리는 저장을 지금 올림(로그아웃 직전 등) */
     async flush(){ clearTimeout(pushT); if(pend) await run(true); },
     /* 관리자: 구글 계정으로 로그인 → admins/{uid} 문서가 있으면 관리자 */

@@ -1,0 +1,924 @@
+당신은 웹 앱을 오래 만들어 온 선임 개발자입니다. 성경통독 앱(순수 자바스크립트 한 쪽짜리 앱, GitHub Pages, Firebase 익명·구글 로그인과 Firestore로 기록 동기화)의 완성도를 감수해 주세요. 2027년 1월 1일에 한 교회 성도들이 쓰기 시작합니다. 휴대폰(아이폰 사파리, 안드로이드 크롬, 홈 화면에 추가한 앱, 카카오톡 안 브라우저)과 태블릿에서 씁니다.
+
+[살필 것]
+1. 버그: 실제로 일어나는 잘못. 기록이 사라지거나 되살아나거나 덮이는 경우, 날짜와 시간대, 해가 바뀔 때(2026 → 2027), 뒤로 가기, 두 기기 동기화, 오프라인, 저장 공간이 찼을 때.
+2. 코드 꼬임: 같은 일을 두 곳에서 다르게 하는 곳, 이제 쓰지 않는데 동작에 끼어드는 코드, 순서에 기대어 깨지기 쉬운 곳.
+3. 불필요한 접근 차단: 사용자가 들어갈 수 있어야 하는데 막히는 곳. 다음은 일부러 막은 것이라 문제로 세지 마세요: 내일 뒤 날의 스토리·묵상·도전(그날 열림, 본문은 열림), 2–12월 가이드북 PDF '준비중', 미리 보기 날짜(?now=)에서 동기화 끔, 관리자 화면.
+4. 안전: 남의 기록을 읽거나 쓸 수 있는 규칙, 입력한 글이 그대로 화면에 HTML로 들어가는 곳.
+
+[지킬 것]
+- 아래 코드에 실제로 있는 줄만 근거로 삼으세요. 코드에 없는 함수의 동작을 짐작해 문제로 적지 마세요. 확인이 더 필요하면 "확인 필요: 무엇을"이라고 쓰세요.
+- 일어나는 차례(재현 순서)를 쓸 수 없는 것은 버그가 아니라 [살펴볼 것]으로 나누세요.
+- 모양, 이름 짓기, 파일 나누기, 프레임워크로 바꾸기 같은 취향 제안은 쓰지 마세요.
+- 주석의 날짜와 '목사님' 말씀은 정한 까닭입니다. 그것을 뒤집는 제안은 하지 마세요.
+
+[답하는 꼴]
+칭찬과 요약 없이, 심한 것부터.
+번호 · [심각 / 보통 / 가벼움 / 살펴볼 것] · 함수 이름
+- 근거: 코드 한두 줄 인용
+- 일어나는 차례: 1) 2) 3)
+- 고칠 안: 바꿀 코드 몇 줄
+열다섯 가지까지만 쓰세요. 문제가 없으면 없다고 쓰세요.
+
+
+===== 코드 묶음 1: 날짜, 저장, 합치기, 동기화, 오프라인 =====
+/* ---- template3.html 3063–3273줄 ---- */
+/* 미리 보기 날짜(시험용): ?now=2027-01-01 로 오늘을 바꿔 보고, ?now=0 으로 되돌립니다(이 탭에서만) */
+/* 11-20 목사님(2번): 2027년 전에 가이드북 QR(?ldr=날 번호)로 들어오면 2027 통독표의 그 주일 인도자 화면을 엶.
+   이때 적은 기록은 이 기기의 '2027 준비 칸'(ldr27:)에 두었다가, 2027년에 앱을 처음 열 때 실제 기록(mem.ldr)으로 옮김. 지금 해 기록은 건드리지 않음 */
+(()=>{ try{ const q=new URLSearchParams(location.search), SS=sessionStorage; if(q.get("now")){ SS.removeItem("cbsr-ldrpre"); return; }
+  SS.removeItem("cbsr-ldrpre"); const n=0; /* 12-21: 소그룹 인도 화면을 없애 ?ldr=의 2027 준비 화면도 끔 */ if(n>=1&&n<=365&&new Date()<new Date(2027,0,1)){ const d=new Date(2027,0,n); SS.setItem("cbsr-now",`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`); SS.setItem("cbsr-ldrpre","1"); } }catch(e){} })();
+const LDRPRE=(()=>{ try{ return sessionStorage.getItem("cbsr-ldrpre")==="1"&&!!sessionStorage.getItem("cbsr-now")&&new Date()<new Date(2027,0,1); }catch(e){ return false; } })();
+const NOWOFF=(()=>{ try{ const u=new URLSearchParams(location.search).get("now"); if(u==="0"){ sessionStorage.removeItem("cbsr-now"); sessionStorage.removeItem("cbsr-ldrpre"); } else if(u&&/^\d{4}-\d{2}-\d{2}$/.test(u)) sessionStorage.setItem("cbsr-now",u); const s=sessionStorage.getItem("cbsr-now"); if(!s) return 0; const [y,m,d]=s.split("-").map(Number), n=new Date(); return new Date(y,m-1,d,n.getHours(),n.getMinutes(),n.getSeconds())-n; }catch(e){ return 0; } })();
+const NOW=()=>new Date(Date.now()+NOWOFF);
+/* 미리 보기 중에는 이 탭의 모든 저장(통독·QT·형광펜·프로필·메모)을 따로 둡니다: 읽을 때는 진짜 값을 보되, 쓰기는 now:세션: 아래에만 */
+if(NOWOFF){ try{ const L0=window.localStorage, SS=sessionStorage; let id=SS.getItem("cbsr-now-id");
+  const fresh=new URLSearchParams(location.search).get("now"); /* 11-12: 같은 날짜로 새로고침하면 같은 미리 보기 기록을 다시 엶. 날짜를 바꿔 열 때만 새로 시작 */ if(fresh&&fresh!=="0"&&SS.getItem("cbsr-now-for")!==fresh||!id){ id=Date.now().toString(36); SS.setItem("cbsr-now-id",id); if(fresh) SS.setItem("cbsr-now-for",fresh); }
+  /* 지난 미리 보기 사본(12시간 지난 것)은 지웁니다 */
+  /* 11-20 GPT 감사: 앱 저장소(v2: 앞머리)에는 length·key가 없어 이 청소가 돌지 않았음 → 실제 저장소(__rawLS)에서 */
+  { const RL=window.__rawLS||L0, old=[]; try{ for(let i=0;i<(RL.length||0);i++){ const k=RL.key(i)||""; const m=k.match(/^(?:[a-z0-9]+:)?now:([0-9a-z]+):/); if(m&&m[1]!==id&&Date.now()-parseInt(m[1],36)>12*3600e3) old.push(k); } old.forEach(k=>RL.removeItem(k)); }catch(e){} }
+  const P=LDRPRE?"ldr27:":"now:"+id+":", DEL="\u0000";
+  const W={getItem:k=>{ const v=L0.getItem(P+k); if(v===DEL) return null; return v!==null?v:L0.getItem(k); }, setItem:(k,v)=>L0.setItem(P+k,String(v)), removeItem:k=>L0.setItem(P+k,DEL), clear:()=>{}, key:i=>L0.key(i), get length(){ return L0.length; }};
+  Object.defineProperty(window,"localStorage",{value:W,configurable:true}); }catch(e){} }
+/* 미리 보기 중에는 계정 연동·서버 기록을 모두 막습니다 */
+const DEMO=false; /* 11/17: 옛 체험판(demo.html)은 정식 배포에서 뺌 */
+function guardSync(){ if(!NOWOFF||!window.SYNC||SYNC.__g) return; SYNC.__g=1; const no=async()=>null; for(const m of ["login","logout","push","pull","markDone"]) if(typeof SYNC[m]==="function") SYNC[m]=no; SYNC.loggedIn=()=>false; SYNC.loginEnabled=false; }
+guardSync(); window.addEventListener("load",guardSync);
+/* 365 통독의 회차(판): 해마다 1월 1일에 새 회차. 2026 = 첫 회차, 2027 = 2027판 */
+const ED_Y=Math.max(2026,NOW().getFullYear()), ED=ED_Y;
+/* 11-10: 2027은 365일표 4판(11-08 목사님 확정 — 313회는 교회 일정표로만). 격자는 2027-01-01부터 하루 한 칸, 주일 포함 */
+const Y27=(ED>=2027)&&typeof P27!=="undefined"; /* 11-20 목사님: 2028판은 없음(예전 A/B 두 판 계획의 잔재 정리). 해가 바뀌어도 이 2027 통독표를 그대로 이어 씀 */
+/* 11-12 목사님: 2026년에는 체험판 가이드북(317–365일, trial26_qt.json), 2027년에는 2027 가이드북 */
+const GB26=(ED===2026), GBON=Y27||GB26;
+const GBT=()=>Y27?(typeof GTOOLS!=="undefined"?GTOOLS:null):GB26?(typeof GTOOLS26!=="undefined"?GTOOLS26:null):null;
+const GBD=()=>Y27?(typeof GBDESC!=="undefined"?GBDESC:null):GB26?(typeof GBDESC26!=="undefined"?GBDESC26:null):null;
+/* 12-15 목사님: 가이드북 1권(1–84일)을 3단계(① 오늘의 흐름 ② 성경 읽기 ③ 나의 묵상)로 바꿨으니 앱도 같은 흐름으로.
+   종이에서 뺀 것(눈여겨볼 것·지도·성경 전체로·해설)은 지우지 않고 각 단계 아래 '더 보기'로 접어 둠 → 앱이 확장판.
+   되돌리기: FR3_TO=0 또는 주소에 ?frame=5 (가이드북 guide.html의 FRAME3·?frame=5와 짝) */
+const FR3_TO=365, /* 가이드북 3단계 원고가 있는 마지막 날(guide.html F3TO와 짝) */ FR3=(w,d)=>!!Y27&&FR3_TO>0&&((w-1)*7+d+1)<=FR3_TO&&!/[?&]frame=5/.test(location.search);
+/* 11-13 목사님: 오늘 탭 본문 설명은 가이드북의 '오늘의 흐름'으로 통일. 가이드북이 없는 날만 앱 요약 */
+const gbFlow=(w,d)=>{ const G=GBD(), x=G&&G[dayNo(w,d)]; return x&&x.t||""; };
+const GBQ=()=>Y27?(typeof GQT!=="undefined"?GQT:null):GB26?(typeof GQT26!=="undefined"?GQT26:null):null;
+if(Y27) Object.assign(PI,{name:ED+" 성경통독",short:"365일",src:"CBSR 2027 성경통독표(365일)",start:ED+"-01-01"});
+const DEFAULT_START=ED+"-01-01";
+/* 새 회차가 되면 지난 회차의 기록(통독·QT·퀴즈)은 hist[해]에 옮겨 보관하고 새로 시작합니다 */
+function rollY(m,to){ to=to||ED_Y; if(!m) return m; const e=m.ed||2026; if(e>=to) { if(!m.ed) m.ed=to; return m; }
+  const arc={start:m.start,done:m.done||{},dT:m.dT||{},qt:m.qt||{},q:m.q||{},wq:m.wq||{},ldr:m.ldr||{}}; /* 11-20: 인도자 기록도 날 번호로 적으므로 해가 바뀌면 함께 보관(지난해 기록이 새해 같은 번호 날에 뜨지 않게) */
+  const has=["done","dT","qt","q","wq","ldr"].some(f=>Object.keys(arc[f]).length);
+  m.hist ||= {}; if(has) m.hist[e]=m.hist[e]?mergeMem(m.hist[e],arc):arc;
+  m.start=to+"-01-01"; m.done={}; m.dT={}; m.qt={}; m.q={}; m.wq={}; m.ldr={}; m.counted={}; m.ed=to; return m; }
+const KEY="rjnote:y365";
+/* 2027판으로 옮기기: 옛 365판 날(n)이 새 날 안에 통째로 들어가면 그 날의 원고·질문·안내·퀴즈를 물려받음(목사님 결정 11/4).
+   옛 날의 열쇠(w-d)는 2026-01-01부터 7칸 격자, 새 날의 열쇠는 2026-12-28부터 7칸 격자 */
+const Y27N={}; /* 새 격자 번호 → 옛 날 번호(관리자 고치기가 원본 파일의 옛 번호로 가도록) */
+function y27Remap(){
+  const oW=n=>[Math.floor((n-1)/7)+1,(n-1)%7], gW=gi=>[Math.floor(gi/7)+1,gi%7];
+  /* 11-20 GPT 감사 P1-5: 예전에는 범위가 달라진 여섯 날을 목록(P365_27)으로 막았는데, 그 자료를 정리하며 목록이 비어 버렸음.
+     이제는 목사님 11/4 결정대로 '옛 날의 장이 새 날 안에 통째로 들어갈 때만' 옛 안내·질문·퀴즈를 물려받음(그때그때 셈) */
+  const OLD=PLAN.plan, inside=(n,ch)=>{ const [a,b]=oW(n), o=OLD[a-1]&&OLD[a-1][b]; return !!(o&&o.ch&&o.ch.length&&o.ch.every(([ob,oc])=>ch.some(([nb,nc])=>nb===ob&&nc===oc))); };
+  const inR=(ch,ref)=>Array.isArray(ref)&&ch.some(([b,c])=>b===ref[0]&&c===ref[1]);
+  const W=[], SUMN=[], WKN=[], nk={GUIDE:{},EYE:{},DAYC:{},CUR:{},LW:{},EM:{},IN:{},DET:{},CK:{},TX:{},SC:{},KW:{},CN:{},ST:{}};
+  const SC=typeof STORYC!=="undefined"?STORYC:{}, TX=typeof TOOLX!=="undefined"?TOOLX:{}, KW=typeof KWQ!=="undefined"?KWQ:{}, CN=typeof CARDNEWS!=="undefined"?CARDNEWS:{}, ST=(typeof DSTATUS!=="undefined"&&DSTATUS.y365)||{};
+  for(const x of P27){ const [w,d]=gW(x.gi), gn=x.gi+1, k=w+"-"+d, k1=w+"-"+(d+1);
+    (W[w-1] ||= [])[d]={spec:x.spec,label:x.label,ch:x.ch,topic:x.topic}; (SUMN[w-1] ||= [])[d]="";
+    Y27N[gn]=x.prim||0; const S27=(typeof STORY27!=="undefined"&&STORY27[gn])||null; if(S27) nk.SC[gn]=S27; /* 12-26: 2027년에만 있는 범위의 스토리(열쇠 27-날번호) */ if(!x.prim) continue;
+    const [ow,od]=oW(x.prim), ok=ow+"-"+od, ok1=ow+"-"+(od+1), good=inside(x.prim,x.ch);
+    if(!S27&&SC[x.prim]) nk.SC[gn]=SC[x.prim]; if(KW[x.prim]) nk.KW[gn]=KW[x.prim]; if(CN[x.prim]) nk.CN[gn]=CN[x.prim]; if(ST[x.prim]) nk.ST[gn]=ST[x.prim];
+    if(!good) continue;
+    if(GUIDE[ok]) nk.GUIDE[k]=GUIDE[ok]; if(EYE[ok]) nk.EYE[k]=EYE[ok]; if(DAYC[ok]) nk.DAYC[k]=DAYC[ok];
+    if(LEITWORT[ok1]) nk.LW[k1]=LEITWORT[ok1]; if(EMPH[ok1]) nk.EM[k1]=EMPH[ok1]; if(INCL[ok1]) nk.IN[k1]=INCL[ok1]; if(DETAIL[ok1]) nk.DET[k1]=DETAIL[ok1];
+    if(CHRIST_K["y:"+ok]) nk.CK["y:"+k]=CHRIST_K["y:"+ok]; if(TX["y365:"+ok]) nk.TX["y365:"+k]=TX["y365:"+ok];
+    if(SUMMARY[ow-1]&&SUMMARY[ow-1][od]) SUMN[w-1][d]=SUMMARY[ow-1][od];
+    /* 퀴즈: 통째로 든 옛 날들의 문제 가운데 근거가 새 범위 안에 있는 것 */
+    const Q=[]; for(const n of [x.prim]){ if(!good) continue; const [a,b]=oW(n); (CURATED[a+"-"+(b+1)]||[]).forEach(q=>{ if(!q.ref||inR(x.ch,q.ref)) Q.push(q); }); } if(Q.length) nk.CUR[k1]=Q; }
+  const nW=W.length; for(let i=0;i<nW;i++){ W[i] ||= []; SUMN[i] ||= []; const L=W[i].filter(Boolean); if(!L.length){ WKN.push({t:"",story:"",christ:""}); continue; }
+    const a=L[0].ch[0], z=L[L.length-1].ch.slice(-1)[0]; WKN.push({t:a[0]===z[0]?`${PLAN.abbr[a[0]-1]} ${a[1]}–${z[1]}`:`${PLAN.abbr[a[0]-1]} ${a[1]} – ${PLAN.abbr[z[0]-1]} ${z[1]}`,story:"",christ:""}); }
+  const RP=(o,n,pre)=>{ for(const k in o) if(!pre||k.startsWith(pre)) delete o[k]; Object.assign(o,n); };
+  PLAN.plan=W; SUMMARY.length=0; SUMMARY.push(...SUMN); WEEKS.length=0; WEEKS.push(...WKN);
+  RP(GUIDE,nk.GUIDE); RP(EYE,nk.EYE); RP(DAYC,nk.DAYC); RP(CURATED,nk.CUR); RP(LEITWORT,nk.LW); RP(EMPH,nk.EM); RP(INCL,nk.IN); RP(DETAIL,nk.DET); RP(CHRIST_K,nk.CK,"y:");
+  if(typeof TOOLX!=="undefined") RP(TOOLX,nk.TX,"y365:"); if(typeof STORYC!=="undefined") RP(STORYC,nk.SC); if(typeof KWQ!=="undefined") RP(KWQ,nk.KW); if(typeof CARDNEWS!=="undefined") RP(CARDNEWS,nk.CN); if(typeof DSTATUS!=="undefined"&&DSTATUS.y365) RP(DSTATUS.y365,nk.ST); }
+/* 처음 온 사람은 '간단 보기'로 시작합니다 */
+try{ if(!localStorage.getItem("rjnote:v2")&&!localStorage.getItem("rjnote:y365")&&localStorage.getItem("cbsr-simple")===null) localStorage.setItem("cbsr-simple","1"); }catch(e){}
+const SIMPLE=()=>{ try{ return localStorage.getItem("cbsr-simple")==="1"; }catch(e){ return false; } };
+let mem={start:DEFAULT_START,q:{},wq:{},done:{},qt:{},size:17};
+try{const s=localStorage.getItem(KEY);if(s)mem=Object.assign(mem,JSON.parse(s));}catch(e){}
+mem.done ||= {}; mem.qt ||= {}; for(const k in mem.qt) fixKv(mem.qt[k]);
+{ const e0=mem.ed; mem=rollY(mem); if(e0!==mem.ed) try{ localStorage.setItem(KEY,JSON.stringify(mem)); }catch(e){} }
+/* 12월에 QR로 미리 적은 2027 인도자 기록(ldr27:)을 2027년 첫 실행 때 한 번 옮김(같은 날은 나중에 적은 것) */
+if(!NOWOFF&&ED>=2027){ try{ const s=localStorage.getItem("ldr27:"+KEY); if(s&&!localStorage.getItem("cbsr-ldr27-in")){ const P=(JSON.parse(s)||{}).ldr||{}; mem.ldr=mem.ldr||{}; for(const n in P){ const a=mem.ldr[n], b=P[n]; if(b&&(!a||(b.at||0)>(a.at||0))) mem.ldr[n]=b; } localStorage.setItem(KEY,JSON.stringify(mem)); localStorage.setItem("cbsr-ldr27-in","1"); } }catch(e){} }
+/* 2027판 통독표: 경계가 바뀐 여섯 날(69·70·235·236·262·263)을 고치고, 예전 표에 맞춘 요약·안내·퀴즈는 비웁니다 */
+const PLAN26=PLAN.plan; /* 새해 결산(1/1–1/10)이 지난해 통독표로 세도록 남겨 둠 */
+if(Y27){ mem.start=DEFAULT_START; y27Remap(); }
+else {}
+/* 예전 '주일~금 읽기' 설정을 쓰던 분은 월요일 시작으로 되돌립니다 */
+
+/* 날짜는 모두 이 기기 시간(한국시간) 기준으로 셉니다 */
+const todayStr=()=>{const d=NOW();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
+/* 합류한 날: 이 통독표를 처음 쓴 날. 기록이 있으면 가장 이른 기록 날짜를 씁니다(기기를 바꿔도 연동하면 가장 이른 날로 합쳐짐) */
+if(!mem.joinAt){ const ds=[...Object.values(mem.done||{}),...Object.values(mem.qt||{}).map(q=>q&&q.doneAt),...Object.values(mem.q||{}).map(r=>r&&r.first&&r.first.at)].filter(v=>/^\d{4}-\d{2}-\d{2}$/.test(v||"")).sort();
+  mem.joinAt=ds[0]&&ds[0]<todayStr()?ds[0]:todayStr(); try{localStorage.setItem(KEY,JSON.stringify(mem));}catch(e){} }
+/* 고친 시각 표시: 여러 기기의 기록을 합칠 때 나중에 고친 쪽을 따릅니다(완료 취소·글 고침도 전해짐) */
+function touchDone(k){ (mem.dT ||= {})[k]=Date.now(); }
+/* 12-26: '마음에 남은 말씀'에 적은 글과 말씀 카드의 구절 번호("1:6:18")가 같은 칸(kv)을 써서 서로 덮어썼음
+   → 글은 ks, 구절 번호는 kv. 글에 적은 장절(창 6:8, 6:8)이 그날 본문이면 그 구절이 말씀 카드가 됨. 예전 글은 읽을 때 옮김 */
+function kvFromText(t,ch){ const m=String(t||"").match(/(?:([가-힣]+)\s*)?(\d+)\s*(?:[:：]|장|편)\s*(\d+)/); if(!m||!ch||!ch.length) return "";
+  const c=+m[2], v=+m[3]; let L=ch.filter(x=>x[1]===c); if(m[1]&&typeof PLAN!=="undefined"){ const B=L.filter(x=>PLAN.abbr[x[0]-1]===m[1]||PLAN.full[x[0]-1]===m[1]); if(B.length) L=B; }
+  if(!L.length||!v) return ""; const X=typeof BIBLE!=="undefined"&&BIBLE&&(BIBLE[L[0][0]-1]||[])[c-1]; return X&&!X[v-1]?"":`${L[0][0]}:${c}:${v}`; }
+function fixKv(q){ if(!q||typeof q.kv!=="string"||!q.kv||/^\d+:\d+:\d+$/.test(q.kv)) return q; if(!q.ks) q.ks=q.kv; if(q.ft&&q.ft.kv&&!q.ft.ks) q.ft.ks=q.ft.kv; delete q.kv; return q; }
+/* 물음마다 따로 적는 칸(3단계): obs1 찾기 · obs2 더 깊이, god1·god2, pray1 지금 내 마음 · pray2 구하는 것. 합친 글은 예전 칸(obs·god·pray)에도 두어 노트·기록·가이드북이 그대로 읽음 */
+const qJoin=(a,b)=>[a,b].map(x=>String(x||"").trim()).filter(Boolean).join("\n");
+function qPart(q,f,i){ const a=q[f+1]||"", b=q[f+2]||""; return qJoin(a,b)===String(q[f]||"").trim()?(i===1?a:b):(i===1?q[f]||"":""); }
+function qPut(q,k,v,p){ const m=/^(obs|god|pray)([12])$/.exec(k); if(m){ const f=m[1], a=qPart(q,f,1), b=qPart(q,f,2); q[f+1]=m[2]==="1"?v:a; q[f+2]=m[2]==="2"?v:b; q[f]=qJoin(q[f+1],q[f+2]); touchQ(q,f,f+1,f+2); return; }
+  q[k]=v; touchQ(q,k); if(k==="ks"){ const id=kvFromText(v,p&&p.ch); if(id&&id!==q.kv){ q.kv=id; touchQ(q,"kv"); } } }
+function touchQ(q,...f){ q.ft ||= {}; const t=Date.now(); for(const x of f) q.ft[x]=t; }
+function save(){ if(window.__ownSwitch) return true; let ok=true; try{localStorage.setItem(KEY,JSON.stringify(mem));}catch(e){ ok=false; } if(typeof syncSoon==="function") syncSoon(); if(typeof tgSoon==="function") tgSoon(); return ok; /* 11-12: 저장 성공 여부를 돌려줌 */}
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* 날짜 */
+const parseD=s=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d);};
+const today0=()=>{const n=NOW();return new Date(n.getFullYear(),n.getMonth(),n.getDate());};
+const dayDiff=(a,b)=>Math.round((b-a)/86400000);
+const NW=PLAN.plan.length, READ_DAYS=PLAN.plan.flat().length, TOTAL_DAYS=READ_DAYS;
+const nd=w=>PLAN.plan[w-1]?PLAN.plan[w-1].length:0;
+const dayNo=(w,d)=>(w-1)*7+d+1;
+const dayName=(w,d)=>`${dayNo(w,d)}일째`;
+/* 11/3 목사님: 본문·묵상 맨 위 한 줄은 "37주차 2일째"로 통일(365판은 "n일째") */
+const dayK=(w,d)=>`${dayNo(w,d)}일째`;
+const syncKey=k=>("y-"+k);
+/* 함께 읽기 숫자: 한 사람이 한 본문을 처음 완료할 때 한 번만 셉니다(완료 취소 후 다시 눌러도 다시 세지 않음) */
+function countDone(k){ mem.counted ||= {}; if(mem.counted[k]) return; mem.counted[k]=1; save(); if(window.SYNC&&SYNC.available) SYNC.markDone(syncKey(k),syncKey(todayStr())); }
+const dateOf=(w,d)=>{const s=parseD(mem.start);s.setDate(s.getDate()+(w-1)*7+d);return s;};
+/* 화면의 한 주: 주일~토요일. 통독표 날짜(w,d)는 그대로 두고 보여 주는 묶음만 달력 주로 맞춥니다. */
+const S0=()=>{const s=parseD(mem.start); s.setDate(s.getDate()-(s.getDay())); return s;};
+function NDW(){ const last=parseD(mem.start); last.setDate(last.getDate()+TOTAL_DAYS-1); return Math.floor(dayDiff(S0(),last)/7)+1; }
+function cellOf(W,i){ const dt=S0(); dt.setDate(dt.getDate()+(W-1)*7+i); const n=dayDiff(parseD(mem.start),dt);
+  if(n<0) return {dt,pre:true}; if(n>=TOTAL_DAYS) return {dt,after:true}; return {dt,w:Math.floor(n/7)+1,d:n%7}; }
+const weekOfDay=(w,d)=>Math.floor(dayDiff(S0(),dateOf(w,d))/7)+1;
+function dispW(){ if(view.pre) return 1; if(view.revW) return view.revW; return weekOfDay(view.w,view.d); }
+const hasPre=()=>false;
+function weekDays(W){ const L=[]; for(let i=0;i<7;i++){ const c=cellOf(W,i); if(c.w&&true) L.push([c.w,c.d]); } return L; }
+function dispTitle(W){
+  
+  const L=weekDays(W); if(!L.length) return `${W}주차`;
+  const a=dayPlan(...L[0]).ch[0], z=dayPlan(...L[L.length-1]).ch.slice(-1)[0];
+  return `${W}주차 · `+(a[0]===z[0]?`${PLAN.abbr[a[0]-1]} ${a[1]}–${z[1]}`:`${PLAN.abbr[a[0]-1]} ${a[1]} – ${PLAN.abbr[z[0]-1]} ${z[1]}`);
+}
+function posOfToday(){
+  const diff=dayDiff(parseD(mem.start),today0());
+  if(diff<0) return {w:1,d:0,state:"before",diff};
+  if(diff>=TOTAL_DAYS){ const L=TOTAL_DAYS-1; return {w:Math.floor(L/7)+1,d:L%7,state:"after",diff}; }
+  return {w:Math.floor(diff/7)+1,d:diff%7,state:"in",diff};
+}
+const fmt=(dt,o)=>{ const t=dt.toLocaleDateString("ko-KR",o); return o&&o.weekday?t.replace("(일)","(주일)").replace("일요일","주일"):t; }; /* v2: 일요일은 주일로(목사님 2026-11-01) */
+
+/* 데이터 준비 */
+const EI=buildEntityIndex(GAZ.places,GAZ.people);
+const GI=buildGlossIndex(GLOSSARY);
+const PLACE=new Map(GAZ.places.map(p=>[p[0],p]));
+let BIBLE=null,bibleErr=null;
+/* 성경 번역: 개역개정(기본) · 새번역 · 새한글성경 */
+const THEME=()=>{ try{ const t=localStorage.getItem("cbsr-theme"); return t==="light"||t==="dark"?t:"auto"; }catch(e){ return "auto"; } };
+function setTheme(t){ try{ if(t==="auto") localStorage.removeItem("cbsr-theme"); else localStorage.setItem("cbsr-theme",t); }catch(e){}
+  if(t==="auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme",t);
+  const dark=t==="dark"||(t==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content",dark?"#16120F":"#F8F5EF"); }
+setTheme(THEME());
+const TR_INFO={krv:{name:"개역개정",src:"개역개정4판"},snb:{name:"새번역",src:"새번역"},shg:{name:"새한글성경",src:"새한글성경"}};
+const TR=(()=>{ try{ const t=localStorage.getItem("cbsr-tr"); return TR_INFO[t]?t:"krv"; }catch(e){ return "krv"; } })();
+function loadTrScript(t){ return new Promise((res,rej)=>{ if(window.BIBLE_TR&&BIBLE_TR[t]) return res(BIBLE_TR[t]); const sc=document.createElement("script"); sc.src=`bible_${t}.js?v=${window.TR_VER||1}`; sc.onload=()=>window.BIBLE_TR&&BIBLE_TR[t]?res(BIBLE_TR[t]):rej(new Error("tr")); sc.onerror=()=>rej(new Error("tr")); document.head.appendChild(sc); }); }
+/* 11-20 GPT 감사 P1-6: 직접 링크(?day= ?ldr= ?ldrin=)는 본문이 준비되면 실행, 못 불러오면(또는 40초가 지나면) 멈추고 알림 */
+function whenBible(fn,t0){ t0=t0||Date.now(); if(BIBLE){ try{ fn(); }catch(e){ console.warn(e); } return; }
+  if(bibleErr||Date.now()-t0>40000){ toast(bibleErr||"본문을 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 열어 주세요."); return; } setTimeout(()=>whenBible(fn,t0),300); }
+async function loadBible(){
+  try{
+    if(!("DecompressionStream" in window)) throw new Error("old");
+    let B64=BIBLE_B64;
+    window.BIBLE_SRC="krv";
+    if(TR!=="krv"){ try{ B64=await loadTrScript(TR); window.BIBLE_SRC=TR; }catch(e){ bibleErr=null; console.warn("번역본을 불러오지 못해 개역개정으로 엽니다",e); window.TR_FAIL=TR; } }
+    const bin=Uint8Array.from(atob(B64),c=>c.charCodeAt(0));
+    const ds=new Blob([bin]).stream().pipeThrough(new DecompressionStream("gzip"));
+    BIBLE=JSON.parse(await new Response(ds).text()); BIBLE_SEL=BIBLE; BIBLE_K=BIBLE;
+    if(window.BIBLE_SRC!=="krv"&&true){ try{ const bk=Uint8Array.from(atob(BIBLE_B64),c=>c.charCodeAt(0)); BIBLE_K=JSON.parse(await new Response(new Blob([bk]).stream().pipeThrough(new DecompressionStream("gzip"))).text()); }catch(e){ BIBLE_K=BIBLE; } }
+  }catch(e){bibleErr="이 브라우저에서는 본문을 열 수 없습니다. 최신 크롬이나 사파리에서 열어 주세요.";}
+  render(); if(RESY!=null){ const y=RESY; RESY=null; requestAnimationFrame(()=>scrollTo(0,y)); }
+  /* 11-20 GPT 2차: 고른 번역을 못 받아 개역개정으로 열었으면 조용히 넘어가지 않고 알림 */
+  if(window.TR_FAIL&&BIBLE){ const n=TR_INFO[window.TR_FAIL].name; setTimeout(()=>toast(`${n}을 받지 못해 지금은 개역개정으로 보여 드립니다. 인터넷에 연결한 뒤 다시 열면 ${n}으로 바뀝니다.`),1500); }
+}
+/* 번역: 본문 읽기는 고른 번역, 스토리 QT·묵상 노트·도전은 늘 개역개정(원고가 개역개정 낱말로 쓰여 있음) */
+let BIBLE_SEL=null, BIBLE_K=null; const DC={sel:{},k:{}}, BC={sel:{},k:{}};
+const dayCacheOf=()=>BIBLE===BIBLE_K&&BIBLE_K!==BIBLE_SEL?DC.k:DC.sel, bookCacheOf=()=>BIBLE===BIBLE_K&&BIBLE_K!==BIBLE_SEL?BC.k:BC.sel;
+function useKRV(on){ if(!BIBLE_SEL) return; const want=on&&BIBLE_K?BIBLE_K:BIBLE_SEL; if(BIBLE!==want){ BIBLE=want; if(typeof SV!=="undefined"&&SV) SV.cache={}; } }
+function withKRV(fn){ const prev=BIBLE; useKRV(true); try{ return fn(); } finally{ BIBLE=prev; } }
+const qtTabKRV=()=>view.tab==="qt"||view.tab==="challenge"||!!document.getElementById("storyRoot");
+function dayA(w,d){const k=w+"-"+d, C=dayCacheOf(); return C[k] ||= analyzeDay(PLAN.plan[w-1][d].ch,BIBLE,EI);}
+function bookA(b){const C=bookCacheOf(); return C[b] ||= analyzeDay(BIBLE[b-1].map((_,i)=>[b,i+1]),BIBLE,EI);}
+const CTX={abbr:PLAN.abbr,
+  bookPeople:b=>[...bookA(b).people.values()].sort((x,y)=>y.n-x.n).slice(0,30).map(x=>x.name),
+  bookPlaces:b=>[...bookA(b).places.values()].sort((x,y)=>y.n-x.n).slice(0,30).map(x=>x.name)};
+
+/* 상태 */
+const here=posOfToday();
+let view={w:here.w,d:here.d,tab:"today",open:false,quiz:null,wquiz:null,mapOpen:true};
+/* 11-13 목사님 "잠깐 홈에 갔다 와도 로딩창": 휴대폰 브라우저가 뒤로 간 탭을 지워 버리면 다시 열 때 처음부터 불러옴(앱이 막을 수 없음).
+   그래서 ① 나갈 때 보던 탭·날짜·위치를 적어 두고 ② 30분 안에 다시 열리면 그 자리로 돌려놓음. 새 세션(30분 넘음)이면 오늘 화면부터 */
+let RESY=null; try{ const R=JSON.parse(sessionStorage.getItem("cbsr-resume")||"null"); if(R&&Date.now()-R.t<30*60*1000&&R.u===location.search&&(R.ed||ED_Y)===ED_Y){ /* 해가 바뀌었으면 옛 자리 대신 새해 오늘부터 */ Object.assign(view,{w:R.w,d:R.d,tab:R.tab,open:!!R.open}); RESY=R.y||0; } }catch(e){}
+const resSave=()=>{ try{ sessionStorage.setItem("cbsr-resume",JSON.stringify({t:Date.now(),u:location.search,ed:ED_Y,w:view.w,d:view.d,tab:view.tab,open:view.open,y:Math.round(scrollY)})); }catch(e){} };
+addEventListener("pagehide",resSave); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden") resSave(); });
+const TRY_DAYS=[[35,0,"요 1–4장","장면·인물 비교"],[9,3,"삼상 16–20장","성경 저자의 정보·판단"],[16,0,"욥 1–7장","독자는 알고 인물은 모름"],[17,3,"시 19–24편","시에서 도구를 억지로 쓰지 않는지"]];
+
+/* 공유 링크(?p=rj&d=2026-10-20)로 들어오면 그날 본문을 엽니다 */
+try{ const dq=new URLSearchParams(location.search).get("d"); if(dq!==null){ if(/^\d{4}-\d{2}-\d{2}$/.test(dq)){ const n=dayDiff(parseD(mem.start),parseD(dq)); if(n>=0&&n<TOTAL_DAYS){ view.w=Math.floor(n/7)+1; view.d=n%7; view.linked=true; } } history.replaceState(null,"",location.pathname); } }catch(e){}
+const isoD=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+/* 오늘 본문 보내기: 휴대폰 공유 창(카톡 등) → 안 되면 복사 */
+async function shareDay(w,d){ const dt=dateOf(w,d), e=EYE[keyOf(w,d)];
+  /* 11-29 목사님: 링크 미리보기에 그날 첫 화면 그림이 뜨도록 날짜별 작은 페이지(s/날짜.html, 열면 바로 그날 본문)로 보냄 */
+  const yr=dt.getFullYear(), url=(yr===2026||yr===2027)?location.origin+location.pathname.replace(/[^/]*$/,"")+"s/"+isoD(dt)+".html":location.origin+location.pathname+"?p="+("365")+"&d="+isoD(dt);
+  const R=false;
+/* ---- template3.html 6400–6472줄 ---- */
+  const t=list[hashStr(key+"|"+vi)%list.length];
+  return t.replaceAll("{P}",P).replaceAll("{L}",label).replaceAll("{V}",v?cut(v.t,60):"");
+}
+
+/* ── 독립 웹앱: 기록 이어 보기와 함께 읽기 ── */
+/* todayStr: 위로 옮김 */
+/* 11-20 GPT 감사 P0-3: '기록 모두 지우기'를 한 시각보다 앞선 통독·QT·퀴즈 기록은 합칠 때 버림(고친 시각이 없는 옛 기록도 지운 것으로 봄) */
+function memCut(m,R){ if(!m||!R||(m.resetAt||0)>=R) return m; const o={...m}, iso=v=>{ const t=Date.parse(v||""); return isNaN(t)?0:t; };
+  const dT=m.dT||{}; o.done={}; o.dT={}; for(const k in (m.done||{})) if((dT[k]||0)>R){ o.done[k]=m.done[k]; o.dT[k]=dT[k]; } for(const k in dT) if(dT[k]>R) o.dT[k]=dT[k];
+  o.qt={}; for(const k in (m.qt||{})){ const q=m.qt[k]||{}, ft=q.ft||{}, t=Math.max(0,...Object.values(ft).map(Number).filter(x=>!isNaN(x))); if(t>R) o.qt[k]=q; }
+  for(const f of ["q","wq"]){ o[f]={}; for(const k in (m[f]||{})){ const r=m[f][k]||{}, t=Math.max(iso(r.first&&r.first.at),iso(r.last&&r.last.at),iso(r.best&&r.best.at)); if(t>R) o[f][k]=r; } }
+  o.resetAt=R; return o; }
+function mergeMem(a,b){
+  if(!b) return a; { const R=Math.max(a.resetAt||0,b.resetAt||0); if(R){ a=memCut(a,R); b=memCut(b,R); } }
+  const o=JSON.parse(JSON.stringify(a)); if(a.resetAt||b.resetAt) o.resetAt=Math.max(a.resetAt||0,b.resetAt||0);
+  if(b.hist){ o.hist ||= {}; for(const y in b.hist) o.hist[y]=o.hist[y]?mergeMem(o.hist[y],b.hist[y]):b.hist[y]; } if(b.ed&&(!o.ed||b.ed>o.ed)) o.ed=b.ed;
+  if(b.start) o.start=b.start; if(b.yv) o.yv=Object.assign({},b.yv,o.yv||{}); if(b.bookFin) o.bookFin=Object.assign({},b.bookFin,o.bookFin||{});
+  /* 통독 완료: 양쪽에 고친 시각이 있으면 나중에 고친 쪽(완료/취소)을 따르고, 없으면 예전처럼 합칩니다 */
+  { const ad=a.done||{}, bd=b.done||{}, at=a.dT||{}, bt=b.dT||{}; o.done={}; o.dT=Object.assign({},bt,at);
+    for(const k of new Set([...Object.keys(ad),...Object.keys(bd),...Object.keys(at),...Object.keys(bt)])){
+      const ta=at[k]||0, tb=bt[k]||0;
+      if(ta||tb){ const W=ta>=tb?ad:bd; if(W[k]) o.done[k]=W[k]; o.dT[k]=Math.max(ta,tb); }
+      else if(ad[k]||bd[k]) o.done[k]=ad[k]||bd[k]; } }
+  for(const f of ["q","wq"]){ o[f]=o[f]||{}; for(const k in (b[f]||{})){ const x=o[f][k], y=b[f][k]; if(!x){o[f][k]=y;continue;}
+    const r={...x}; r.tries=Math.max(x.tries||0,y.tries||0);
+    if(y.first&&(!x.first||(y.first.at||"9")<(x.first.at||"9"))) r.first=y.first;
+    if(y.best&&(!x.best||y.best.s/y.best.t>x.best.s/x.best.t)) r.best=y.best;
+    if((y.tries||0)>(x.tries||0)) r.last=y.last; o[f][k]=r; } }
+  /* QT: 칸마다 나중에 고친 쪽을 따릅니다. 고친 시각이 없는 옛 기록은 긴 글·완료 쪽을 남깁니다 */
+  o.qt=o.qt||{}; for(const k in (b.qt||{})){ const x=fixKv(o.qt[k]||{}), y=fixKv({...(b.qt[k]||{}),ft:{...((b.qt[k]||{}).ft||{})}}); const r={...y,...x}; const fx=x.ft||{}, fy=y.ft||{}; r.ft=Object.assign({},fy,fx);
+    const newer=f=>{ const tx=fx[f]||0, ty=fy[f]||0; if(!tx&&!ty) return null; if(tx!==ty) r.ft[f]=Math.max(tx,ty); return ty>tx?y:x; };
+    for(const t of ["story","obs","god","med","pray","gap","l0","l1","l2"]){ const W=newer(t); r[t]=W?(W[t]||""):(((x[t]||"").length>=(y[t]||"").length?x[t]:y[t])||""); }
+    for(const t of ["kv","ks","kw","obs1","obs2","god1","god2","pray1","pray2","pv","amen","samen","ao","ink"]){ const W=newer(t); if(W){ if(W[t]===undefined) delete r[t]; else r[t]=W[t]; } }
+    { const L={...(y.ln||{})}; for(const v in (x.ln||{})){ if(!L[v]||(x.ln[v].at||0)>=(L[v].at||0)) L[v]=x.ln[v]; } if(Object.keys(L).length) r.ln=L; else delete r.ln; }
+    { const W=newer("done"); r.done=W?!!W.done:!!(x.done||y.done); }
+    /* 완료한 날짜는 가장 이른 날을 남깁니다(다시 불러와도 날이 늘지 않음) */
+    { const da=[x.doneAt,y.doneAt].filter(Boolean).sort(); if(da.length) r.doneAt=da[0]; }
+    if(!Object.keys(r.ft).length) delete r.ft; o.qt[k]=r; }
+  { const ja=[a.joinAt,b.joinAt].filter(Boolean).sort(); if(ja.length) o.joinAt=ja[0]; }
+  /* 소그룹 인도자 기록(11-20): 날마다 나중에 고친 쪽, 받은 기록은 합치되 지운 것은 빼고 */
+  { const A=a.ldr||{}, B=b.ldr||{}; if(Object.keys(A).length||Object.keys(B).length){ o.ldr={...B}; for(const k in A){ if(!B[k]||(A[k].at||0)>=(B[k].at||0)) o.ldr[k]=A[k]; } } }
+  { const del=[...new Set([...(a.ldrInDel||[]),...(b.ldrInDel||[])])].slice(-200), L=[...(a.ldrIn||[]),...(b.ldrIn||[])], seen=new Set(del); if(del.length) o.ldrInDel=del;
+    if(L.length||a.ldrIn||b.ldrIn) o.ldrIn=L.filter(x=>{ const k=x.from+"|"+x.at; if(seen.has(k)) return false; seen.add(k); return true; }); }
+  /* 11-22 주일 공과 기록: 날짜마다 나중에 고친 쪽 */
+  { const A=a.pd||{}, B=b.pd||{}; if(Object.keys(A).length||Object.keys(B).length){ o.pd={...B}; for(const k in A){ if(!B[k]||(A[k].at||0)>=(B[k].at||0)) o.pd[k]=A[k]; } } }
+  for(const f of ["counted","seen","bk"]) o[f]=Object.assign({},b[f]||{},a[f]||{});
+  if(b.onb) o.onb=1;
+  /* 2026-11-02 목사님(휴대폰→태블릿 연동): 아래 기록은 예전에 합치지 않아 다른 기기로 넘어가지 않았습니다 */
+  /* 스토리 진행: 더 많이 본 쪽 */
+  if(a.sp||b.sp){ o.sp={...(b.sp||{})}; for(const k in (a.sp||{})){ const x=a.sp[k], y=o.sp[k]; if(!y||(x.m||0)>=(y.m||0)) o.sp[k]=x; } }
+  /* 게임(장면 순서·누가 한 말·단서)·지도 길 맞추기: 날마다, 이 기기 기록이 없으면 다른 기기 기록 */
+  if(a.ch||b.ch){ o.ch={}; for(const k of new Set([...Object.keys(a.ch||{}),...Object.keys(b.ch||{})])) o.ch[k]=Object.assign({},(b.ch||{})[k]||{},(a.ch||{})[k]||{}); }
+  if(a.rgm||b.rgm){ o.rgm={}; for(const k of new Set([...Object.keys(a.rgm||{}),...Object.keys(b.rgm||{})])){ const x=(a.rgm||{})[k]||{}, y=(b.rgm||{})[k]||{}; o.rgm[k]=Object.assign({},y,x,{ok:Math.max(x.ok||0,y.ok||0)}); } }
+  /* 책갈피: 나중에 꽂은 쪽. 읽던 자리: 이 기기에 없을 때만 */
+  if(b.bm&&(!a.bm||(b.bm.at||0)>(a.bm.at||0))) o.bm=b.bm;
+  if(!a.last&&b.last) o.last=b.last;
+  /* 성경 서고, 사서의 다섯 물음(2026-11-24): 책마다 물음마다 나중에 적은 쪽 */
+  if(a.shq||b.shq){ o.shq={}; for(const k of new Set([...Object.keys(a.shq||{}),...Object.keys(b.shq||{})])){ const x=(a.shq||{})[k]||{}, y=(b.shq||{})[k]||{}; o.shq[k]={}; for(const f of new Set([...Object.keys(x),...Object.keys(y)])){ const p=x[f], q=y[f]; o.shq[k][f]=(!q||(p&&(p.t||0)>=(q.t||0)))?p:q; } } }
+  return o;
+}
+function churchCounts(){
+  if(!(window.SYNC&&SYNC.available)) return;
+  const el=document.getElementById("churchDay"), el2=document.getElementById("churchBox"); if(!el&&!el2) return;
+  const key=keyOf(view.w,view.d);
+  SYNC.counts(syncKey(key),syncKey(todayStr())).then(c=>{ if(!c) return;
+    if(el&&document.body.contains(el)) el.innerHTML=c.day>1?`우리 교회 <b>${c.day}명</b>이 이 본문을 함께 읽었습니다`:`오늘 이 본문을 마친 첫 번째 분입니다`;
+    if(el2&&document.body.contains(el2)) el2.innerHTML=`<div class="stats"><div class="stat"><b>${c.date}</b><span>오늘 들어온 통독 완료(모든 본문)</span></div><div class="stat"><b>${c.day}</b><span>이 본문을 읽은 사람</span></div></div>`;
+  });
+}
+function acctHTML(){
+  /* 미리 보기 날짜를 쓰는 동안에는 연동이 꺼져 있음 — 예전에는 '새로 등록했습니다'라고 잘못 알렸음(11/2) */
+  if(NOWOFF&&true) return `<div class="acct"><p><b>지금은 미리 보기 날짜(${esc(sessionStorage.getItem("cbsr-now")||"")})로 보고 있어 연동이 꺼져 있습니다.</b></p><p class="lead">미리 보기 중에 남긴 기록은 이 기기의 임시 사본에만 있고 다른 기기로 넘어가지 않습니다. 연동하려면 미리 보기를 끄고 다시 여세요.</p><div class="row"><button class="btn small" id="acctNowOff">미리 보기 끄기</button></div></div>`;
+  /* 11-20 목사님: 기록은 구글 계정으로 잇습니다. 예전 '이름+숫자 4자리'는 구글로 옮겨 오는 데만 씀 */
+/* ---- template3.html 3617–3635줄 ---- */
+    cs.forEach(b=>b.onclick=e=>{ if(!ready||busy) return; e.stopPropagation(); busy=true; const v=yvPick(); if(!v){ busy=false; return; }
+      b.classList.add("pick"); cs.forEach(x=>{ if(x!==b) x.classList.add("away"); }); mixB.style.visibility="hidden"; try{ navigator.vibrate&&navigator.vibrate(20); }catch(e){} setTimeout(()=>{ close(); yvReveal(v,ret); },750); }); }
+
+/* ===== 한 해 결산(12월 31일부터 1월 10일까지 기록 탭 배너) ===== */
+const yrOpenNow=()=>{ const n=NOW(), m=n.getMonth(), d=n.getDate(); return (m===11&&d===31)||(m===0&&d<=10); };
+const yrYear=()=>{ const n=NOW(); return n.getMonth()===0?n.getFullYear()-1:n.getFullYear(); };
+function yrStats26(){ const H=(mem.hist||{})[2026]||{}, dn=H.done||{}, qt=H.qt||{}, P=k=>{ const [w,d]=k.split("-").map(Number); return (PLAN26[w-1]||[])[d]; }, D=k=>{ const [w,d]=k.split("-").map(Number); return new Date(2026,0,1+(w-1)*7+d); };
+  const all=[]; PLAN26.forEach((W,wi)=>(W||[]).forEach((p,d)=>{ if(p&&p.ch) all.push(keyOf(wi+1,d)); }));
+  const keys=all.filter(k=>dn[k]), qtK=all.filter(k=>qt[k]&&qt[k].done), mon=Array(12).fill(0); let ch=0, run=0, best=0;
+  keys.forEach(k=>{ ch+=P(k).ch.length; mon[D(k).getMonth()]++; }); all.forEach(k=>{ run=dn[k]?run+1:0; best=Math.max(best,run); });
+  const AM={}, C={}, KV=[]; [...new Set([...qtK,...keys])].forEach(k=>{ const q=qt[k]||{}; Object.keys(q.amen||{}).forEach(t=>AM[t]=(AM[t]||0)+1); Object.values(q.samen||{}).forEach(x=>{ const e=rxOf((x&&x.r)||"amen")[1]; C[e]=(C[e]||0)+1; }); if(q.done&&q.kv){ const v=String(q.kv).split(":").map(Number); if(vtxt(v)) KV.push([q.doneAt||"",v]); } });
+  KV.sort((a,b)=>a[0].localeCompare(b[0]));
+  const bk={}; all.forEach(k=>P(k).ch.forEach(([b])=>{ bk[b]=(bk[b]===undefined?true:bk[b])&&!!dn[k]; }));
+  return {Y:2026,days:keys.length,ch,mon,best,qt:qtK.length,am:Object.entries(AM).sort((a,b)=>b[1]-a[1]).slice(0,3),rx:C,kv:KV.map(x=>x[1]),books:Object.keys(bk).filter(b=>bk[b]).map(Number).sort((a,b)=>a-b),total:all.length}; }
+function yrStats(Y){ if(Y===2026&&Y27) return yrStats26(); const keys=Object.keys(mem.done).filter(k=>{ const [w,d]=k.split("-").map(Number); return PLAN.plan[w-1]&&PLAN.plan[w-1][d]&&dateOf(w,d).getFullYear()===Y; });
+  let ch=0; const mon=Array(12).fill(0); keys.forEach(k=>{ const [w,d]=k.split("-").map(Number); ch+=dayPlan(w,d).ch.length; mon[dateOf(w,d).getMonth()]++; });
+  const all=[]; PLAN.plan.forEach((W,wi)=>(W||[]).forEach((P,di)=>{ if(P&&dateOf(wi+1,di).getFullYear()===Y) all.push(keyOf(wi+1,di)); })); let run=0,best=0; all.forEach(k=>{ if(mem.done[k]){ run++; best=Math.max(best,run); } else run=0; });
+  const qtK=Object.keys(mem.qt).filter(k=>{ const q=mem.qt[k]; if(!q||!q.done) return false; const [w,d]=k.split("-").map(Number); return PLAN.plan[w-1]&&PLAN.plan[w-1][d]&&dateOf(w,d).getFullYear()===Y; });
+  const AM={}, C={}; const KV=[]; qtK.concat(keys).filter((k,i,a)=>a.indexOf(k)===i).forEach(k=>{ const q=mem.qt[k]||{}; Object.keys(q.amen||{}).forEach(t=>AM[t]=(AM[t]||0)+1); Object.values(q.samen||{}).forEach(x=>{ const e=rxOf((x&&x.r)||"amen")[1]; C[e]=(C[e]||0)+1; }); if(q.done&&q.kv){ const v=String(q.kv).split(":").map(Number); if(vtxt(v)) KV.push([q.doneAt||"",v]); } });
+/* ---- template3.html 10091–10308줄 ---- */
+  if(view.tab===t){ if(t==="record"&&view.recD){ if(BM_OV) try{ BM_OV.close(true); }catch(e){} try{ ovDone(recBackOv); }catch(e){} view.recD=null; view.bmFrom=null; render(); window.scrollTo({top:0}); return; } /* 11/9 목사님: 나 탭 안 세부 화면에서 '나'를 누르면 나 첫 화면으로 */ window.scrollTo({top:0,behavior:"smooth"}); return; } view.rgOpen=false;
+  /* 기록 탭에서 연 지도·책장 같은 세부 화면은 다른 탭으로 가면 닫음(목사님 2026-11-02) */
+  if(view.tab==="record"&&t!=="record"&&view.recD){ if(BM_OV) try{ BM_OV.close(true); }catch(e){} try{ ovDone(recBackOv); }catch(e){} view.recD=null; }
+  TAB_Y[tabPosKey(view.tab)]=window.scrollY; if(t==="study"&&typeof studyIntro==="function") studyIntro(); else if(view.tab==="study"&&t!=="study"&&typeof studyOutro==="function") studyOutro(t); view.tab=t; HSEL.clear(); render();
+  const y=TAB_Y[tabPosKey(t)]; window.scrollTo({top:y||0}); if(y) requestAnimationFrame(()=>window.scrollTo({top:y})); }
+applyPV();
+/* 그림 목록(웹)에서 관리자가 뺀 그림은 다음 빌드 전이라도 바로 쓰지 않습니다 */
+function phHideApply(m){ if(typeof PHOTOS==="undefined"||!m) return 0; let n=0; for(let i=PHOTOS.length-1;i>=0;i--){ const a=m[PHOTOS[i].id]; if(a==="keep"||a==="del"){ PHOTOS.splice(i,1); n++; } } return n; }
+try{ phHideApply(JSON.parse(localStorage.getItem("cbsr-phhide")||"{}")); }catch(e){}
+if(window.SYNC&&SYNC.available&&SYNC.photos) setTimeout(()=>SYNC.photos.get().then(m=>{ const s=JSON.stringify(m||{}); let old=""; try{ old=localStorage.getItem("cbsr-phhide")||""; localStorage.setItem("cbsr-phhide",s); }catch(e){} if(s!==old&&phHideApply(m)){ SV.cache={}; if(!document.getElementById("storyRoot")) render(); } }).catch(()=>{}),1200);
+/* 탭을 열어 둔 채 해가 바뀌면(365 통독) 지금 기록을 저장하고 새 회차로 다시 엽니다 */
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible"&&true&&Math.max(2026,NOW().getFullYear())>ED_Y){ try{ localStorage.setItem(KEY,JSON.stringify(mem)); }catch(e){} location.reload(); } });
+/* 12-26: 화면을 켜 둔 채 12월 31일 자정이 지나도 1월 1일로 넘어감. 글을 쓰는 중이거나 스토리를 보는 중이면 마칠 때까지 기다림 */
+setInterval(()=>{ if(document.visibilityState!=="visible"||NOW().getFullYear()<=ED_Y) return; const a=document.activeElement; if(a&&/^(TEXTAREA|INPUT)$/.test(a.tagName)||document.getElementById("storyRoot")) return; try{ localStorage.setItem(KEY,JSON.stringify(mem)); }catch(e){} location.reload(); },20000);
+/* 2027년부터 v2는 365 통독만 둡니다(목사님 결정 2026-10-28). 리딩지저스 마지막 주(2027-01-03)가 지나면 365로 옮기고 메뉴에서 감춥니다. 지난 기록은 ?p=rj 로 볼 수 있습니다 */
+/* 11/4 목사님: 2027 통독은 1/1(금)부터 — 앱도 그날 바꿈 */
+/* 2026-11-10 목사님: 리딩지저스 삭제 — 365 통독만 둠(원고 파일도 지움) */
+/* 11/4 목사님: 1/1 정식 출시부터 리딩지저스·옛 365판은 없앰(최신 통독표만). 기기에 저장된 기록은 지우지 않음 */
+
+v2Nav(); setTimeout(()=>{ switchNotice(); welcomeTour(); },1200);
+if(/[?&]admin=1/.test(location.search)){ try{ localStorage.setItem("cbsr-admin","1"); }catch(e){} view.tab="admin"; view.admBoot=true; render(); setTimeout(()=>{ view.admBoot=false; if(view.tab==="admin") render(); },1500); }
+/* 검토용: v2.html?day=80 → 그날 이야기 바로 열기(통독 완료 여부와 상관없이) */
+/* 스토리 작업실(story_edit.html, 2026-11-11): 같은 출처의 창이 보낸 그날 원고를 STORYC에 넣고 다시 그립니다. 2027판이면 새 번호(n27)를 씁니다 */
+window.addEventListener("message",e=>{ try{ if(e.origin!==location.origin||!e.data||!e.data.cbsrStory||typeof STORYC==="undefined") return; const no=String((typeof Y27!=="undefined"&&Y27&&e.data.n27)?e.data.n27:e.data.n26); if(!(+no>=1)) return;
+  if(e.data.draft) STORYC[no]=e.data.draft; else delete STORYC[no]; if(typeof SV!=="undefined") SV.cache={}; if(typeof applyPV==="function") applyPV();
+  const n=+no; view.w=Math.floor((n-1)/7)+1; view.d=(n-1)%7; view.tab="today"; const r=document.getElementById("storyRoot"), i=(typeof e.data.card==="number")?e.data.card:(r&&SV?SV.i:0);
+  /* 이미 스토리가 열려 있으면 닫지 않고(닫으면 history.back()이 부모 창까지 되돌림) 그 자리에서 다시 그림 */
+  const go=()=>whenBible(()=>{ view.allowFut=true; if(r){ render(); SV.i=Math.min(i||0,Math.max(0,(storySlides(view.w,view.d)||[]).length-1)); storyShow(); } else { render(); storyOpen(i||0); } }); go(); }catch(x){ console.warn("story preview",x); } });
+{ const sd=+(new URLSearchParams(location.search).get("day")||0); if(sd>=1&&sd<=(365)&&true){ view.w=Math.floor((sd-1)/7)+1; view.d=(sd-1)%7; view.tab="today"; const ci=+(new URLSearchParams(location.search).get("card")||0); setTimeout(()=>whenBible(()=>{ render(); storyOpen(Math.max(0,ci)); }),300); } }
+/* 11-20: 넘겨받은 소그룹 기록 링크(?ldrin=) */
+{ const lc=new URLSearchParams(location.search).get("ldrin"); if(lc){ try{ const u=new URL(location.href); u.searchParams.delete("ldrin"); history.replaceState(history.state,"",u.pathname+(u.search||"")+u.hash); }catch(e){} setTimeout(()=>{ try{ toast("소그룹 기록을 주고받는 기능은 없어졌습니다."); }catch(e){} },800); } }
+/* 11-20: 가이드북 주일 지면의 QR(?ldr=날 번호) → 그날 소그룹 인도자용 한 장을 바로 엶 */
+try{ if(sessionStorage.getItem("cbsr-goend")){ sessionStorage.removeItem("cbsr-goend"); if(ED===2026){ [view.w,view.d]=dayWD(TOTAL_DAYS); view.tab="today"; setTimeout(()=>render(),0); } } }catch(e){}
+/* 11-21: 체험판 가이드북 주일 QR(?ldr26=날) — 2026판 인도자 화면. 2027년에 열면 그냥 앱으로 */
+{ const l6=+(new URLSearchParams(location.search).get("ldr26")||0); if(l6>=1&&l6<=365&&!Y27){ try{ const [w,d]=dayWD(l6); view.w=w; view.d=d; }catch(e){} view.tab="today"; setTimeout(()=>whenBible(()=>{ render(); }),300); } }
+/* 11-27 세라핌 청년 기도회 스토리(STORY_SERA["sera-1201"] …): 365일 스토리 화면(카드·그림·인용 상자·생각거리)을 그대로 쓰되
+   날 번호에 묶인 것(통독표 날·지도·묵상 탭·'오늘 다시 안 보기')은 쓰지 않음. 닫으면 그 회 묵상지(season.html)로 */
+var SERA_CUR=null;
+function seraPh(id){ if(!id||typeof PHOTOS==="undefined") return null; return PHOTOS.find(p=>p.id===id)||PHOTOS.find(p=>String(p.u||"").includes("/"+id+"."))||null; }
+function seraStoryOpen(k){ const C=(typeof STORY_SERA!=="undefined"&&STORY_SERA)?STORY_SERA["sera-"+k]:null, A=C&&(C.A||C); if(!A||!Array.isArray(A.cards)) return;
+  try{ if(typeof useKRV==="function") useKRV(true); }catch(e){} storyFont();
+  SERA_CUR={k,A,i:0,ch:A.ch||[],label:A.label||"세라핌 청년 기도회",S:[...A.cards.map((c,i)=>Object.assign({_ci:i},c)),{k:"my"}]};
+  let r=document.getElementById("storyRoot"); if(!r){ r=document.createElement("div"); r.id="storyRoot"; document.body.appendChild(r); ovOpen(seraClose); }
+  r.style.touchAction="pan-y"; document.body.style.overflow="hidden"; document.documentElement.classList.add("story-on");
+  let x0=null,y0=0; r.addEventListener("touchstart",e=>{ if(e.touches.length!==1||e.target.closest("button,a,textarea,input")){ x0=null; return; } x0=e.touches[0].clientX; y0=e.touches[0].clientY; },{passive:true});
+  r.addEventListener("touchend",e=>{ if(x0==null) return; const t=e.changedTouches[0], dx=t.clientX-x0, dy=t.clientY-y0; x0=null; if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.3){ SERA_CUR.swiped=Date.now(); seraGo(SERA_CUR.i+(dx<0?1:-1)); } });
+  document.addEventListener("keydown",seraKey); seraShow(); }
+function seraKey(e){ if(!SERA_CUR) return; if(e.key==="ArrowRight") seraGo(SERA_CUR.i+1); else if(e.key==="ArrowLeft") seraGo(SERA_CUR.i-1); else if(e.key==="Escape") seraClose(); }
+function seraGo(i){ const X=SERA_CUR; if(!X) return; if(i<0||i>=X.S.length) return; X.i=i; seraShow(); }
+function seraMemo(v){ try{ if(v===undefined) return localStorage.getItem("cbsr-sera-"+SERA_CUR.k)||""; localStorage.setItem("cbsr-sera-"+SERA_CUR.k,v); }catch(e){ return ""; } }
+function seraEndHTML(X){ const K=X.A.kwq||{}, T=String(K.q||"").split(/(?<=니다\.)\s+/), god=T.length>1?T[0]:"", q=T.length>1?T.slice(1).join(" "):T[0]||"";
+  return `<div class="sqt"><span class="slab">나의 생각거리</span>${god?`<p class="sq small">${esc(god)}</p>`:""}<p class="sq">${esc(q)}</p><textarea id="seraMemo" rows="3" placeholder="한 줄로 적어 보세요 (적지 않아도 됩니다)">${esc(seraMemo())}</textarea><p class="shint">묵상지에서 찾기·잇기와 성품, 적용을 이어서 씁니다.</p></div><div class="snav2"><button class="btn ghost" id="sPrev2">‹ 이전</button><button class="btn" id="sEnd">묵상지 열기 ›</button></div>`; }
+function seraShow(){ const X=SERA_CUR, r=document.getElementById("storyRoot"); if(!X||!r) return; const S=X.S, s=S[X.i];
+  let ph=null; for(let j=X.i;j>=0&&!ph;j--) ph=seraPh(S[j].img);
+  const kind=s.k==="my"?"qt":s.k, showPh=!!ph&&kind!=="table"&&kind!=="qt", qk=matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+  r.className="story-root"; r.style.setProperty("--sg1","#2c2340"); r.style.setProperty("--sg2","#100c18"); r.style.setProperty("--sbg",ph?`url("${String(ph.u).replace(/"/g,"%22")}")`:"none");
+  r.innerHTML=`<div class="sfr k-${kind} sfirst">${kind==="table"||kind==="qt"?`<div class="spaper"></div>`:""}${showPh?`<div class="sph v${X.i%3}"><img alt="" src="${esc(ph.u)}" style="object-position:${esc(phPos(ph.fx,0))}" referrerpolicy="no-referrer"></div>`:""}${kind==="split"?`<div class="sbase"></div>`:""}
+   <div class="sbars2">${S.map((x,i)=>`<span class="${i<=X.i?"done":""}"><i></i></span>`).join("")}</div>
+   <div class="stop"><span class="sdot"><img alt="" src="icons/icon-192.png?v=3"></span><b>${esc(X.label)}</b><span></span><button class="sx" id="sClose" aria-label="닫기">✕</button></div>
+   <div class="sstage" id="sStage">${s.k==="my"?seraEndHTML(X):storyCardHTML(s)}</div>
+   ${X.i===0?`<p class="stapnote">왼쪽을 누르면 이전 · 오른쪽은 다음</p>`:""}</div><button class="snavw l" aria-label="앞 장면"${X.i<=0?" disabled":""}>‹</button><button class="snavw r" aria-label="다음 장면">›</button>`;
+  const nf=r.querySelector(".sfr"); if(nf&&s.k!=="my"&&s.k!=="table"){ sFit(nf); setTimeout(()=>sFit(nf),400); } /* 글이 길면 글 상자를 화면 안으로 */
+  const ni=r.querySelector(".sph img"); if(ni){ ni.onerror=()=>ni.remove(); if(!qk){ const v=SKB[X.i%3]||SKB[0]; try{ ni.animate([{transform:v[0]},{transform:v[1]}],{duration:12000,easing:"ease-out",fill:"forwards"}); }catch(e){} } }
+  r.querySelector("#sClose").onclick=()=>seraClose();
+  r.querySelector(".snavw.l").onclick=e=>{ e.stopPropagation(); seraGo(X.i-1); }; r.querySelector(".snavw.r").onclick=e=>{ e.stopPropagation(); seraGo(X.i+1); };
+  r.querySelectorAll("[data-sv]").forEach(a=>a.onclick=e=>{ e.preventDefault(); e.stopPropagation(); sVerseSheet(a.dataset.sv,()=>{}); });
+  const rvb=r.querySelector("[data-reveal]"); if(rvb) rvb.onclick=e=>{ e.stopPropagation(); const bx=rvb.closest(".sbox"); bx.querySelectorAll(".hide-hl,.hide-u").forEach(x=>x.classList.remove("hide-hl","hide-u")); bx.querySelectorAll(".rvhide").forEach(x=>x.classList.remove("rvhide")); rvb.remove(); };
+  const pv=r.querySelector("#sPrev2"), en=r.querySelector("#sEnd"), mm=r.querySelector("#seraMemo"); if(pv) pv.onclick=()=>seraGo(X.i-1); if(en) en.onclick=()=>seraClose(); if(mm) mm.oninput=()=>seraMemo(mm.value);
+  const st=r.querySelector("#sStage"); if(s.k!=="my"&&st) st.onclick=e=>{ if(e.target.closest("button,a,summary,label,input,textarea")) return; if(Date.now()-(X.swiped||0)<400) return; const W=st.getBoundingClientRect(); seraGo(X.i+((e.clientX-W.left)<W.width*0.3?-1:1)); };
+  const nx=S[X.i+1]; const np=nx&&seraPh(nx.img); if(np){ const im=new Image(); im.referrerPolicy="no-referrer"; im.src=np.u; } }
+function seraClose(pop){ const X=SERA_CUR; if(pop!==true) ovDone(seraClose); document.removeEventListener("keydown",seraKey); const r=document.getElementById("storyRoot"); if(r) r.remove(); document.body.style.overflow=""; document.documentElement.classList.remove("story-on"); SERA_CUR=null;
+  if(X) seraQtOpen(X.k,X.ch); }
+/* 12-01 목사님 "묵상으로 넘어가면 season.html(A4 인쇄 화면)이라 휴대폰에서 보기 어렵다": 휴대폰용 묵상지를 앱 안에 띄움.
+   원고는 season.json(묵상지와 같은 원고)을 그대로 읽고 고치지 않음. 쓴 답은 이 기기에만 저장. 아래에 A4 인쇄용 묵상지 링크 */
+var SERA_QT=null;
+async function seraQtOpen(k,ch){ let W=null; try{ const r=await fetch("season.json",{cache:"no-store"}); const J=await r.json(); const st=(J.sets||[]).find(x=>x.id==="sera-2026-advent"); W=st&&st.weeks.find(w=>w.key===k); }catch(e){}
+  const A4="season.html?view=sera-2026-advent&w="+encodeURIComponent(k); if(!W){ location.href=A4; return; }
+  if(!ch||!ch.length){ const C=(typeof STORY_SERA!=="undefined"&&STORY_SERA)?STORY_SERA["sera-"+k]:null; ch=(C&&(C.A||C).ch)||[]; } SERA_QT={k,ch};
+  const LK="cbsr-seraqt-"+k, get=()=>{ try{ return JSON.parse(localStorage.getItem(LK)||"{}"); }catch(e){ return {}; } }, put=o=>{ try{ localStorage.setItem(LK,JSON.stringify(o)); }catch(e){} };
+  const md=t=>esc(t||"").replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/\{([^}]+)\}/g,"<b>$1</b>");
+  const P=t=>String(t||"").split(/\n+/).filter(Boolean).map(x=>`<p>${md(x)}</p>`).join("");
+  const box=(id,ph,rows)=>`<textarea data-k="${id}" rows="${rows||3}" placeholder="${esc(ph||"")}"></textarea>`;
+  const row=t=>{ const m=String(t).match(/^(★|✓)?\s*([^|]+?)\s*\|\s*(.*)$/); return m?`<li><span class="qtool">${esc(m[2])}</span>${md(m[3])}</li>`:`<li>${md(t)}</li>`; };
+  const lines=t=>String(t||"").split(/\n+/).filter(Boolean);
+  const st=lines(W.struct).map(l=>{ const [a,b,c]=l.split("|").map(x=>x.trim()); return `<li><b>${esc(a)}</b> ${esc(b||"")} <span>${esc(c||"")}</span></li>`; }).join("");
+  const wh=lines(W.whole).map(l=>{ const [a,b,c]=l.split("|").map(x=>x.trim()); return `<div class="qwh"><span class="qtool">${esc(a)}</span> <b>${esc(b||"")}</b><p>${md(c||"")}</p></div>`; }).join("");
+  const god=String(W.god||"").replace(/^[\d:–,; ]+\s/,""), gref=(String(W.god||"").match(/^([\d:–,; ]+)\s/)||[])[1]||"";
+  const dt=new Date((W.ymd||"2026-12-01")+"T00:00:00");
+  let r=document.getElementById("seraQt"); if(!r){ r=document.createElement("div"); r.id="seraQt"; document.body.appendChild(r); ovOpen(seraQtClose); }
+  document.body.style.overflow="hidden"; r.style.setProperty("--qc",W.color||"#5B3E8A"); r.style.setProperty("--ql",W.light||"#EEE9F5");
+  r.innerHTML=`<style>#seraQt{position:fixed;inset:0;z-index:9800;background:#FBFAF7;color:#2a2622;overflow:auto;-webkit-overflow-scrolling:touch;font-size:16.5px;line-height:1.7}
+#seraQt .qin{max-width:640px;margin:0 auto;padding:12px 16px 60px}#seraQt .qtop{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;background:#FBFAF7;padding:10px 0;border-bottom:1px solid #e6e1d8}
+#seraQt .qtop b{flex:1;font-size:15px;color:var(--qc)}#seraQt .qx{border:0;background:none;font-size:22px;padding:4px 8px;color:#555}
+#seraQt h1{font-size:25px;margin:16px 0 2px}#seraQt .qsub{color:#6b6359;margin:0 0 4px}#seraQt .qdate{color:var(--qc);font-weight:700;font-size:14px;margin-top:14px}
+#seraQt h2{font-size:18px;margin:26px 0 8px;display:flex;align-items:center;gap:8px}#seraQt h2 i{font-style:normal;display:inline-grid;place-items:center;width:26px;height:26px;border-radius:7px;background:var(--ql);color:var(--qc);font-size:14px}
+#seraQt h3{font-size:15.5px;margin:18px 0 4px;color:var(--qc)}#seraQt p{margin:6px 0;word-break:keep-all}#seraQt ul{padding-left:0;list-style:none;margin:6px 0}#seraQt li{margin:6px 0;word-break:keep-all}
+#seraQt .qcard{background:#fff;border:1px solid #e6e1d8;border-radius:12px;padding:12px 14px;margin:10px 0}#seraQt .qword{background:var(--ql);border-radius:10px;padding:10px 12px;margin:12px 0}
+#seraQt .qtool{display:inline-block;font-size:12.5px;border:1px solid var(--qc);color:var(--qc);border-radius:6px;padding:0 6px;margin-right:6px;line-height:1.6}
+#seraQt .qst li span{color:#7a7166;font-size:14px}#seraQt textarea{width:100%;box-sizing:border-box;border:1px solid #d9d2c6;border-radius:10px;padding:10px;font:inherit;font-size:16px;background:#fff;margin:6px 0 2px;resize:vertical}
+#seraQt details{margin:10px 0;border:1px solid #e6e1d8;border-radius:12px;background:#fff;padding:8px 14px}#seraQt summary{font-weight:700;cursor:pointer;color:var(--qc);padding:4px 0}
+#seraQt .qwh{margin:10px 0}#seraQt .qfoot{margin-top:28px;display:grid;gap:10px}#seraQt .qfoot a,#seraQt .qfoot button{display:block;text-align:center;padding:12px;border-radius:12px;border:1px solid var(--qc);color:var(--qc);background:#fff;font:inherit;font-weight:700;text-decoration:none}
+#seraQt .qfoot .qmain{background:var(--qc);color:#fff}#seraQt .qsaved{font-size:12.5px;color:#8a8175;text-align:right;min-height:1em}#seraQt a.sv{color:var(--qc)}
+@media (prefers-color-scheme:dark){#seraQt{background:#1b1917;color:#ece6dc}#seraQt .qtop{background:#1b1917;border-color:#3a352f}#seraQt .qcard,#seraQt details,#seraQt textarea,#seraQt .qfoot a,#seraQt .qfoot button{background:#26231f;border-color:#3a352f;color:#ece6dc}#seraQt .qword{background:#2e2a35}#seraQt .qsub,#seraQt .qst li span{color:#a79e92}#seraQt .qfoot .qmain{background:var(--qc);color:#fff}}</style>
+<div class="qin"><div class="qtop"><b>${esc(W.label||"세라핌 청년 기도회")} · ${esc(W.season||"")}</b><button class="qx" id="qtX" aria-label="닫기">✕</button></div>
+<div class="qdate">${dt.getMonth()+1}월 ${dt.getDate()}일</div><h1>${esc(W.title||"")}</h1><p class="qsub">${esc(W.sub||"")}</p>
+<h2><i>1</i>오늘의 흐름</h2>${sLinkRefs(P(W.flow))}
+${st?`<details><summary>본문 구조</summary><ul class="qst">${st}</ul></details>`:""}
+${W.word?`<div class="qword"><b>말뜻</b> ${sLinkRefs("<p style='display:inline'>"+md(W.word)+"</p>")}</div>`:""}
+<h2><i>2</i>성경 읽기</h2><p>성경책을 펴서 읽으며 펜으로 표시합니다.</p><ul>${lines(W.marks).map(row).join("")}</ul>
+${W.looks?`<details><summary>눈여겨볼 것 (읽은 뒤에 열어 보세요)</summary><ul>${lines(W.looks).map(row).join("")}</ul></details>`:""}
+<h2><i>3</i>묵상</h2>
+<div class="qcard"><h3>본문 관찰</h3>${sLinkRefs(P(W.obs))}<p><b>찾기</b> ${sLinkRefs("<span>"+md(W.obs_find)+"</span>")}</p>${box("find","본문에서 찾은 답을 적어 보세요")}<p><b>잇기</b> ${md(W.obs_link)}</p>${box("link","생각한 것을 적어 보세요")}</div>
+<div class="qcard"><h3>하나님의 성품</h3><p>${esc(god)}${gref?` <small>(${esc(gref.trim())})</small>`:""}</p><p><b>${md(W.god_q)}</b></p>${box("god","")}</div>
+<div class="qcard"><h3>적용</h3><p>${md(W.ap_lead)}</p>${box("ap","")}<p>→ ${md(W.ap_fu)}</p>${box("fu","",2)}</div>
+${W.note?`<details><summary>해설</summary>${sLinkRefs(P(W.note))}</details>`:""}
+${wh?`<details><summary>성경 전체로</summary>${wh}</details>`:""}
+<h2><i>4</i>함께 드리는 기도</h2>${box("pray","기도제목을 적어 보세요",4)}<div class="qsaved" id="qtSaved"></div>
+<div class="qfoot"><button class="qmain" id="qtStory">스토리 다시 보기</button><a href="${A4}">인쇄용 묵상지(A4) 열기</a><a href="./">CBSR 앱으로</a></div></div>`;
+  r.scrollTop=0; const v=get(); r.querySelectorAll("textarea[data-k]").forEach(t=>{ t.value=v[t.dataset.k]||""; t.oninput=()=>{ const o=get(); o[t.dataset.k]=t.value; put(o); const s2=r.querySelector("#qtSaved"); if(s2) s2.textContent="이 기기에 저장됨"; }; });
+  r.querySelectorAll("a.sv[data-sv]").forEach(a=>a.onclick=e=>{ e.preventDefault(); sVerseSheet(a.dataset.sv,()=>{}); });
+  r.querySelector("#qtX").onclick=()=>seraQtClose(); r.querySelector("#qtStory").onclick=()=>{ seraQtClose(); seraStoryOpen(k); }; }
+function seraQtClose(pop){ if(pop!==true) ovDone(seraQtClose); const r=document.getElementById("seraQt"); if(r) r.remove(); document.body.style.overflow=""; SERA_QT=null; }
+/* 11-27 목사님: 체험판 부록 세라핌 묵상지 머리의 '스토리 보기' QR(?sera=회 키: 1201 1208 1215 1222 1225 1229).
+   그 회 스토리(STORY_SERA["sera-키"])와 여는 함수(seraStoryOpen)가 있으면 스토리를, 아직 없으면 그 회 묵상지(season.html)를 엽니다. 스토리 세션이 채울 자리 */
+{ const sk=(new URLSearchParams(location.search).get("sera")||"").replace(/[^0-9a-z-]/gi,""); if(sk){ const has=typeof STORY_SERA!=="undefined"&&STORY_SERA&&STORY_SERA["sera-"+sk]; if(has&&typeof seraStoryOpen==="function") setTimeout(()=>whenBible(()=>seraStoryOpen(sk)),300); else location.replace("season.html?view=sera-2026-advent&w="+encodeURIComponent(sk)); } }
+/* 시험 입구(11-21): ?earth=1 이면 성경 지구를 바로 엶. 앱의 지도 단추 연결은 다음 단계 */
+if(new URLSearchParams(location.search).get("earth")) setTimeout(()=>earthOpen(),600);
+if(new URLSearchParams(location.search).get("shelf")) setTimeout(()=>shelfOpen(),600);
+{ const ln=+(new URLSearchParams(location.search).get("ldr")||0); if(ln>=1&&ln<=365){ view.w=Math.floor((ln-1)/7)+1; view.d=(ln-1)%7; view.tab="today"; setTimeout(()=>whenBible(()=>{ render(); }),300); } }
+/* 11-23 목사님: 아래(왼쪽) 탭에서 '묵상'을 누르면 먼저 그날 스토리를 띄우고, 끝까지 보거나 ✕로 닫으면 묵상 본문이 나옴.
+   마지막 카드에서 '오늘 다시 안 보기'를 고른 날은 바로 묵상으로 */
+/* 11-23 목사님: 마지막 스토리 카드의 '오늘 다시 안 보기'를 고른 날만 묵상 탭에서 스토리를 건너뜀 */
+function sOffDay(k){ const P=(mem.sp||{})[k]; return !!(P&&P.off); }
+function qtStoryFirst(){ const {w,d}=view; if(view.tab!=="qt"||!BIBLE||view.pre||view.revW||document.getElementById("storyRoot")) return; try{ if(futLock(w,d)) return; }catch(e){ return; }
+  const k=keyOf(w,d); if(sOffDay(k)) return; storyOpen(null); }
+document.querySelectorAll(".bnav .tab").forEach(t=>t.onclick=()=>{ const was=view.tab; switchTab(t.dataset.tab); if(t.dataset.tab==="qt"&&was!=="qt") qtStoryFirst(); });
+/* 11-21: 스토리를 자판으로 — ← → 장면, 띄어쓰기 멈춤/이어 보기(글 쓰는 칸에서는 움직이지 않음) */
+document.addEventListener("keydown",e=>{ const r=document.getElementById("storyRoot"); if(!r||e.altKey||e.ctrlKey||e.metaKey) return; const t=e.target; if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return; const sr=document.getElementById("sheetRoot"); if(sr&&sr.innerHTML) return;
+  if(e.key==="ArrowRight"){ e.preventDefault(); storyGo(SV.i+1); } else if(e.key==="ArrowLeft"){ e.preventDefault(); storyGo(SV.i-1); } else if(e.key===" "){ const b=document.getElementById("sPause"); if(b){ e.preventDefault(); b.click(); } } });
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){ const sr=document.getElementById("sheetRoot"); if(sr&&sr.innerHTML){ const cb=document.getElementById("sheetClose"); if(cb) cb.click(); else sr.innerHTML=""; return; } /* 3차 R3-12: Esc도 닫기 단추와 같은 길로(멈춤 복원) */ if(OVS.length){ try{ history.back(); }catch(x){} return; } closeMenu();}});
+try{ if(hasPre()&&dayDiff(cellOf(1,0).dt,today0())===0) view.pre=true; }catch(e){}
+studyTabSync(); applySize(); render(); loadBible();
+
+if(NOWOFF&&true){ try{ const s=sessionStorage.getItem("cbsr-now"); const bd=document.createElement("div"); bd.id="nowBadge"; bd.style.cssText="position:fixed;left:8px;bottom:72px;z-index:9999;background:#5a3d12;color:#fff;font:600 12px system-ui;padding:6px 10px;border-radius:14px;opacity:.9"; bd.textContent=LDRPRE?"2027년 소그룹 준비 · 적은 기록은 1월 1일부터 이 기기 앱으로 이어짐 · 끄기":(Y27&&new Date()<new Date(2027,0,1)?"2027년 미리 보기 · 여기서 쓴 것은 이어지지 않습니다 · 돌아가기":"미리 보기 날짜 "+s+" · 기록은 따로 보관 · 끄기"); bd.onclick=()=>{ location.search="?now=0"; }; document.body.appendChild(bd); }catch(e){} }
+(function(){ const el=document.getElementById("appBoot"); if(!el) return; const quick=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches; let done=false; const close=()=>{ if(done) return; done=true; el.classList.add("out"); setTimeout(()=>el.remove(),320); };
+  el.onclick=close; setTimeout(close,quick?300:Math.max(700,1200-performance.now())); })();
+/* ===== 여러 기기 기록 잇기(11-20부터 구글 계정, 예전엔 이름+숫자 4자리 열쇠) 하나에 두 통독표·형광펜·프로필을 함께 저장 ===== */
+const LKEYS={rj:"rjnote:v2",y365:"rjnote:y365"};
+function localBundle(){ const g=k=>{ try{ return JSON.parse(localStorage.getItem(k)||"null"); }catch(e){ return null; } };
+  return {v:2,rj:g(LKEYS.rj),y365:mem,hl:HL,hld:HLDEL,prof:PROF,wcs:WCS}; }
+function mergeBundle(L,R){ if(!R||!Object.keys(R).length) return L; if(!R.v) R={v:2,rj:R};
+  const o={v:2};
+  { const to=Math.max(ED_Y,(L.y365&&L.y365.ed)||0,(R.y365&&R.y365.ed)||0); if(L.y365) L.y365=rollY(L.y365,to); if(R.y365) R.y365=rollY(R.y365,to); }
+  for(const k of ["rj","y365"]) o[k]=L[k]&&R[k]?mergeMem(L[k],R[k]):((L[k]||R[k]));
+  /* 형광펜: 절마다 칠한 시각과 지운 시각 가운데 나중 것을 따릅니다 */
+  { const a=L.hl||{}, b=R.hl||{}, da=L.hld||{}, db=R.hld||{}; o.hl={}; o.hld={};
+    for(const id of new Set([...Object.keys(a),...Object.keys(b),...Object.keys(da),...Object.keys(db)])){
+      const x=a[id], y=b[id], tx=x?(x[1]||0):-1, ty=y?(y[1]||0):-1, td=Math.max(da[id]||0,db[id]||0);
+      const best=tx>=ty?x:y, tb=Math.max(tx,ty);
+      if(td&&td>=tb) o.hld[id]=td; else if(best) o.hl[id]=best; } }
+  const a=L.prof||{}, b=R.prof||{}; o.prof=Object.assign({},b,a);
+  /* 11/16 목사님(태블릿 연동 뒤 휴대폰 프로필 사진이 안 보임): 예전에는 늘 '이 기기 것'이 이겨서 다른 기기에서 바꾼 사진·별명이 넘어오지 않았음
+     → 사진·별명은 바꾼 시각(photoAt·nickAt)이 늦은 쪽을 따름. 시각이 없는 옛 기록끼리는 다른 기기(연동 저장소) 쪽을 따름(새 기기를 이을 때 기존 사진이 보이게) */
+  for(const f of ["photo","nick"]){ const ta=a[f+"At"]||0, tb=b[f+"At"]||0; let w;
+    if(ta||tb) w=ta>=tb?a:b; else w=(b[f]!=null&&b[f]!=="")?b:a;
+    if(w[f]!=null&&w[f]!=="") o.prof[f]=w[f]; else delete o.prof[f];
+    if(ta||tb) o.prof[f+"At"]=Math.max(ta,tb); }
+  if(a.since&&b.since) o.prof.since=a.since<b.since?a.since:b.since;
+  { const x=L.wcs||{}, y=R.wcs||{}; o.wcs={}; for(const id of new Set([...Object.keys(x),...Object.keys(y)])){ const p=x[id], q=y[id]; o.wcs[id]=!p?q:!q?p:((q.at||0)>(p.at||0)?q:p); } }
+  return o; }
+function applyBundle(B){ const before=JSON.stringify([mem,HL,PROF]);
+  for(const k of ["rj","y365"]) if(B[k]){ try{ localStorage.setItem(LKEYS[k],JSON.stringify(B[k])); }catch(e){} }
+  const gb0=mem.gb; if(B[MODE]) mem=Object.assign(mem,B[MODE]);
+  /* 11/9 목사님 태블릿 영상: 동기화가 mem.gb를 새 객체로 바꾸면, 열린 골든벨은 옛 객체에 답을 적어 '첫 누름이 사라지는' 일이 생김 → 바뀌었으면 골든벨을 새 객체로 다시 그림 */
+  if(mem.gb!==gb0&&typeof GBV!=="undefined"&&GBV&&document.getElementById("gbPlay")) setTimeout(()=>{ if(GBV&&document.getElementById("gbPlay")){ const y=document.querySelector("#gbPlay .gbbody")?.scrollTop||0; gbDraw(); const b=document.querySelector("#gbPlay .gbbody"); if(b) b.scrollTop=y; } },0);
+  /* 다른 기기가 이미 새 회차라면 이 탭도 새 회차로 다시 엽니다 */
+  if(mem.ed&&mem.ed>ED_Y){ try{ localStorage.setItem(KEY,JSON.stringify(mem)); }catch(e){} setTimeout(()=>location.reload(),300); }
+  HL=B.hl||HL; HLDEL=B.hld||HLDEL; PROF=B.prof||PROF; if(B.wcs){ WCS=B.wcs; try{ localStorage.setItem("cbsr-wcs",JSON.stringify(WCS)); }catch(e){} }
+  try{ localStorage.setItem(HLKEY,JSON.stringify(HL)); localStorage.setItem("cbsr-hl-del",JSON.stringify(HLDEL)); localStorage.setItem(PROFKEY,JSON.stringify(PROF)); }catch(e){}
+  return before!==JSON.stringify([mem,HL,PROF]); }
+/* 11-20 GPT 2차 검토(P0): 한 기기에서 A가 나가고 B가 구글로 들어오면, A의 기록이 B 계정에 합쳐지던 문제.
+   이 기기 기록의 주인(cbsr-owner)을 적어 두고, 다른 계정이 들어오면 합치지 않고 그 계정의 기록으로 바꿔 엽니다.
+   (A의 기록은 나갈 때 서버에 먼저 올려 두므로 A가 다시 들어오면 그대로 돌아옵니다.) 처음 로그인(주인 없음)과 예전 이름·숫자 → 구글 옮기기는 합칩니다. */
+const OWNK="cbsr-owner";
+async function ownerGuard(){ if(window.__ownSwitch) return true; const me=SYNC.uid?SYNC.uid():""; if(!me) return false; let ow=""; try{ ow=localStorage.getItem(OWNK)||""; }catch(e){}
+  if(!ow||ow===me||(ow.startsWith("k:")&&me.startsWith("g:"))){ try{ localStorage.setItem(OWNK,me); }catch(e){} return false; }
+  window.__ownSwitch=true; let R={};
+  try{ R=(await SYNC.pull())||{}; }catch(e){ window.__ownSwitch=false; throw e; }
+  if(Object.keys(R).length&&!R.v) R={v:2,rj:R};
+  const put=(k,v)=>{ try{ if(v==null) localStorage.removeItem(k); else localStorage.setItem(k,JSON.stringify(v)); }catch(e){} };
+  put(LKEYS.rj,R.rj); put(LKEYS.y365,R.y365); put(HLKEY,R.hl); put("cbsr-hl-del",R.hld); put(PROFKEY,R.prof); put("cbsr-wcs",R.wcs);
+  try{ localStorage.setItem(OWNK,me); sessionStorage.setItem("cbsr-ownmsg","1"); }catch(e){}
+  location.reload(); return true; }
+try{ if(sessionStorage.getItem("cbsr-ownmsg")){ sessionStorage.removeItem("cbsr-ownmsg"); setTimeout(()=>toast("이 계정의 기록으로 바꿔 열었습니다. 앞서 쓰던 분의 기록은 섞지 않았습니다."),900); } }catch(e){}
+let syncT=null, syncBusy=false;
+function syncSoon(ms){ if(NOWOFF||!(window.SYNC&&SYNC.loggedIn())) return; clearTimeout(syncT); syncT=setTimeout(syncNow,ms==null?2500:ms); }
+async function syncNow(){ if(NOWOFF||!(window.SYNC&&SYNC.loggedIn())||syncBusy) return; syncBusy=true;
+  try{ if(await ownerGuard()) return; const remote=await SYNC.pull(); let B=mergeBundle(localBundle(),remote||{});
+    /* 11-20: 이 기기가 예전 이름·숫자로 잇던 기록은 구글 계정으로 처음 들어올 때 한 번 합쳐 옮김 */
+    if(SYNC.legacyPending&&SYNC.legacyPending()){ try{ const old=await SYNC.legacyPull(); if(old) B=mergeBundle(B,old); SYNC.legacyDone(); }catch(e){ console.warn("legacy",e); } }
+    const changed=applyBundle(B);
+    SYNC.push(B,0);
+    if(changed){ Object.assign(here,posOfToday()); const a=document.activeElement; if(!(a&&/INPUT|TEXTAREA/.test(a.tagName))&&!document.getElementById("sheetRoot").innerHTML) render(); }
+  }catch(e){ console.warn("sync",e); } finally{ syncBusy=false; } }
+if(window.SYNC&&SYNC.loggedIn()) syncSoon(0);
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") syncSoon(300); });
+if(window.SYNC){ let li0=SYNC.loggedIn(), g0=!!(SYNC.google&&SYNC.google()); SYNC.onChange(()=>{ const li=SYNC.loggedIn(), g=!!(SYNC.google&&SYNC.google()); if((li&&!li0)||(g&&!g0)||(SYNC.legacyPending&&SYNC.legacyPending())) syncSoon(0); li0=li; g0=g; if(view.tab==="record"&&document.getElementById("sheetRoot").querySelector(".acct")){ try{ openAcct(); }catch(e){} } }); } /* 11-20: 구글 로그인(페이지를 다녀온 경우 포함) 직후 바로 기록 합치기 */
+if(window.SYNC) SYNC.onChange(()=>{ if(view.tab==="record"){ const a=document.activeElement; if(!(a&&a.tagName==="INPUT")) render(); } });
+})();
+
+</script>
+<script>
+(function(){const b=document.createElement("button");b.className="totop";b.type="button";b.setAttribute("aria-label","맨 위로");b.title="맨 위로";
+b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
+b.onclick=()=>window.scrollTo({top:0,behavior:"smooth"});document.body.appendChild(b);
+const upd=()=>b.classList.toggle("show",window.scrollY>Math.min(400,window.innerHeight*0.5));window.addEventListener("scroll",upd,{passive:true});upd();})();
+</script>
+
+
+===== sync.js =====
+/* 이야기통독 — 독립 웹앱용 기록 동기화 (Firebase + Firestore)
+   2026-11-20 목사님: 기록은 구글 계정으로 잇습니다(users/{구글 uid}, 본인만 읽고 씀).
+   예전의 이름 + 숫자 4자리 기록(readers/{열쇠})은 구글로 들어갈 때 한 번 옮겨 오고, 새로 쓰지 않습니다. */
+(function(){
+  "use strict";
+  const cfg=window.CBSR_FIREBASE_CONFIG;
+  const LOGIN="cbsr-login-v1", LEGACY="cbsr-login-legacy";
+  const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}},del(k){try{localStorage.removeItem(k);}catch(e){}}};
+  const LOGIN_ON=window.CBSR_LOGIN!==false;
+  let fs=null,ready=null,login=LOGIN_ON?ls.get(LOGIN,null):null,pushT=null,lastSaved=null,lastErr=null,listeners=[];
+  const inc=n=>firebase.firestore.FieldValue.increment(n);
+  function init(){ if(ready) return ready;
+    ready=(async()=>{
+      if(!cfg||!cfg.apiKey||!window.firebase) throw new Error("firebase-config");
+      firebase.initializeApp(cfg); const auth=firebase.auth(); fs=firebase.firestore();
+      if(cfg.emulator){ auth.useEmulator("http://127.0.0.1:9099"); fs.useEmulator("127.0.0.1",8080); }
+      try{ await fs.enablePersistence({synchronizeTabs:true}); }catch(e){}
+      try{ await auth.getRedirectResult(); }catch(e){ console.warn("redirect",e); }
+      await new Promise((res,rej)=>{ let first=true; const off=auth.onAuthStateChanged(u=>{ if(u){off();res();} else if(first){ first=false; auth.signInAnonymously().catch(rej); } }); });
+      await adopt();
+      auth.onAuthStateChanged(()=>{ adopt().catch(()=>{}); });
+    })(); return ready; }
+  /* 구글로 들어와 있으면 그 계정을 기록 주인으로. 예전 이름·숫자 기록이 이 기기에 있었으면 옮길 것으로 남겨 둠 */
+  const isG=u=>!!(u&&!u.isAnonymous&&(u.providerData||[]).some(p=>p&&p.providerId==="google.com"));
+  async function adopt(){ const u=firebase.auth().currentUser;
+    if(isG(u)){ if(!login||!login.g||login.uid!==u.uid){ if(login&&login.key&&!login.g) ls.set(LEGACY,{name:login.name,key:login.key});
+        login={g:1,uid:u.uid,name:u.displayName||(u.email||"").split("@")[0]||"",email:u.email||""}; ls.set(LOGIN,login);
+        try{ const ref=fs.doc(`users/${u.uid}`); const s=await ref.get(); if(!s.exists){ await ref.set({name:login.name.slice(0,40),data:"{}",createdAt:Date.now(),updatedAt:Date.now()}); fs.doc("stats/church").set({readers:inc(1)},{merge:true}).catch(()=>{}); } }catch(e){ lastErr={at:new Date(),code:e&&e.code||""}; console.warn("users",e); }
+        notify(); } }
+    else if(login&&login.g){ login=null; ls.del(LOGIN); notify(); } }
+  const docOf=()=>login&&login.g?fs.doc(`users/${login.uid}`):login&&login.key?fs.doc(`readers/${login.key}`):null;
+  async function keyOf(name,pin){
+    const s=`cbsr|${name.replace(/\s+/g,"")}|${pin}`;
+    const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));
+    return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("");
+  }
+  const notify=()=>listeners.forEach(f=>{try{f();}catch(e){}});
+  /* 저장(11-20 GPT 2차 검토): ① 바이트로 크기를 재고 ② 크면 조각으로 나눠 한 번에(batch) 쓰고 ③ 고쳐지지 않는 오류(권한·형식·너무 큼)는 되풀이하지 않음 */
+  let pend=null, partsN=0; const INLINE_MAX=700000, PART=200000, LEGACY_MAX=850000;
+  const bytes=s=>new TextEncoder().encode(s).length;
+  async function write(mem){ await init(); const r=docOf(); if(!r) return; const s=JSON.stringify(mem), b=bytes(s), name=String(login.name||"").slice(0,40);
+    if(!login.g){ if(b>LEGACY_MAX){ const e=new Error("too-big"); e.code="too-big"; throw e; } await r.set({name,data:s,updatedAt:Date.now()},{merge:true}); return; }
+    const B=fs.batch();
+    if(b<=INLINE_MAX){ const doc={name,data:s,updatedAt:Date.now()}; if(partsN>0) doc.n=0; /* 조각을 쓴 적 없으면 n 칸을 만들지 않음(예전 규칙에서도 저장되게) */ B.set(r,doc,{merge:true}); for(let i=0;i<partsN;i++) B.delete(r.collection("c").doc(String(i))); await B.commit(); partsN=0; return; }
+    const P=[]; for(let i=0;i<s.length;){ let j=Math.min(s.length,i+PART); const c=s.charCodeAt(j-1); if(j<s.length&&c>=0xD800&&c<=0xDBFF) j--; /* 이모지 반쪽으로 자르지 않게 */ P.push(s.slice(i,j)); i=j; } if(P.length>60){ const e=new Error("too-big"); e.code="too-big"; throw e; }
+    P.forEach((t,i)=>B.set(r.collection("c").doc(String(i)),{s:t})); for(let i=P.length;i<partsN;i++) B.delete(r.collection("c").doc(String(i)));
+    B.set(r,{name,data:"",n:P.length,updatedAt:Date.now()},{merge:true}); await B.commit(); partsN=P.length; }
+  const PERM=/permission-denied|invalid-argument|too-big|unauthenticated|failed-precondition|out-of-range/;
+  async function run(now){ const m=pend; if(!m||!login) return; pend=null;
+    try{ await Promise.race([write(m),new Promise((_,rej)=>setTimeout(()=>{ const e=new Error("timeout"); e.code="timeout"; rej(e); },20000))]); lastSaved=new Date(); lastErr=null; notify(); }
+    catch(e){ console.warn("sync",e); const c=e&&e.code||""; lastErr={at:new Date(),code:c}; notify();
+      if(!PERM.test(c)){ if(!pend) pend=m; clearTimeout(pushT); pushT=setTimeout(run,/resource-exhausted/.test(c)?300000:30000); }
+      if(now) throw e; } }
+  window.SYNC={
+    available:!!(cfg&&cfg.apiKey),
+    loginEnabled:LOGIN_ON,
+    loggedIn:()=>!!login,
+    google:()=>!!(login&&login.g), /* 구글 계정으로 잇는 중 */
+    legacyOnly:()=>!!(login&&login.key&&!login.g), /* 예전 이름·숫자로만 잇는 중(구글로 옮겨야 함) */
+    email:()=>login&&login.email||"",
+    /* 이 기기 기록의 주인 표시(계정을 바꿀 때 앞사람 기록이 뒷사람 계정에 섞이지 않게) */
+    uid:()=>login&&login.g?"g:"+login.uid:login&&login.key?"k:"+login.key:"",
+    name:()=>login?login.name:"",
+    lastSaved:()=>lastSaved,
+    lastError:()=>lastErr, /* 11-20 GPT 감사: 저장 실패를 화면에 알리기 위해 */
+    pending:()=>!!pend,
+    onChange(f){listeners.push(f);},
+    /* 구글 계정으로 들어가기(휴대폰에서 창이 막히면 페이지를 옮겨 다녀옴 — 돌아오면 init()이 마저 처리) */
+    async loginGoogle(){ await init(); const pv=new firebase.auth.GoogleAuthProvider(); pv.setCustomParameters({prompt:"select_account"});
+      /* 11-20 GPT 2차: 사용자가 창을 닫은 것(popup-closed-by-user·cancelled-popup-request)은 취소로 끝냄. 창이 막혔거나 지원하지 않을 때만 페이지를 다녀옴 */
+      try{ await firebase.auth().signInWithPopup(pv); }
+      catch(e){ const c=e&&e.code||""; if(/popup-closed-by-user|cancelled-popup-request|user-cancelled/.test(c)) return "cancel";
+        if(/popup-blocked|operation-not-supported|web-storage-unsupported/.test(c)){ await firebase.auth().signInWithRedirect(pv); return "redirect"; } throw e; }
+      await adopt(); return login&&login.g?"ok":"fail"; },
+    /* 예전 이름·숫자 기록: 옮길 것이 있는지, 가져오기, 다 옮겼다고 표시 */
+    legacyPending:()=>!!(login&&login.g&&ls.get(LEGACY,null)),
+    async legacyPull(){ const L=ls.get(LEGACY,null); if(!L) return null; await init(); const s=await fs.doc(`readers/${L.key}`).get(); if(!s.exists) return {}; try{ return JSON.parse(s.data().data||"{}"); }catch(e){ return {}; } },
+    legacyDone(){ ls.del(LEGACY); },
+    async importOld(name,pin){ name=String(name||"").trim(); pin=String(pin||"").trim();
+      if(!name) throw new Error("이름을 넣어 주세요."); if(!/^\d{4}$/.test(pin)) throw new Error("숫자 4자리를 넣어 주세요.");
+      await init(); const s=await fs.doc(`readers/${await keyOf(name,pin)}`).get(); if(!s.exists) throw new Error("그 이름과 숫자로 남긴 기록을 찾지 못했습니다.");
+      try{ return JSON.parse(s.data().data||"{}"); }catch(e){ return {}; } },
+    /* 예전 방식 들어가기(이제 새로 쓰지 않음 — 옮겨 오기에만) */
+    async login(name,pin){
+      name=String(name||"").trim(); pin=String(pin||"").trim();
+      if(!name) throw new Error("이름을 넣어 주세요.");
+      if(!/^\d{4}$/.test(pin)) throw new Error("숫자 4자리를 넣어 주세요.");
+      await init(); const key=await keyOf(name,pin);
+      const ref=fs.doc(`readers/${key}`); const snap=await ref.get();
+      let remote=null;
+      if(snap.exists){ try{ remote=JSON.parse(snap.data().data||"{}"); }catch(e){ remote={}; } }
+      else { await ref.set({name,data:"{}",createdAt:Date.now(),updatedAt:Date.now()});
+        fs.doc("stats/church").set({readers:inc(1)},{merge:true}).catch(()=>{}); }
+      login={name,key}; ls.set(LOGIN,login); notify();
+      return remote;
+    },
+    /* 나가기 전에 아직 못 올린 기록을 먼저 올림. 못 올리면 false(앱이 알리고 나가지 않음) */
+    async logout(force){ if(!force){ try{ await window.SYNC.flush(); }catch(e){ return false; } if(pend) return false; }
+      const g=login&&login.g; login=null; ls.del(LOGIN); notify(); if(g){ try{ await init(); await firebase.auth().signOut(); await firebase.auth().signInAnonymously(); }catch(e){} } return true; },
+    async pull(){ if(!login) return null; await init(); const r=docOf(); if(!r) return null; const s=await r.get(); if(!s.exists) return null; const x=s.data();
+      /* 11-20 GPT 2차: 기록이 커지면(문서 한 개 1MiB 한도) users/{uid}/c/{0..n-1} 조각에 나눠 둠 */
+      if(x.n>0){ const P=await Promise.all([...Array(x.n).keys()].map(i=>r.collection("c").doc(String(i)).get())); partsN=x.n;
+        const t=P.map(p=>p.exists?String(p.data().s||""):null); if(t.includes(null)) throw new Error("parts-missing");
+        return JSON.parse(t.join("")); /* 조각이 어긋나면(다른 기기가 쓰는 중) 던져서 이번 합치기를 건너뜀 — 빈 것으로 덮지 않게 */ }
+      try{ return JSON.parse(x.data||"{}"); }catch(e){ return null; } },
+    push(mem,wait){ if(!login) return; pend=mem; clearTimeout(pushT); pushT=setTimeout(run,wait==null?1500:wait); },
+    /* 기다리는 저장을 지금 올림(로그아웃 직전 등) */
+    async flush(){ clearTimeout(pushT); if(pend) await run(true); },
+    /* 관리자: 구글 계정으로 로그인 → admins/{uid} 문서가 있으면 관리자 */
+    admin:{
+      async state(){ await init(); const u=firebase.auth().currentUser; if(!u||u.isAnonymous) return {in:false};
+        let ok=false, err=""; try{ ok=(await fs.doc(`admins/${u.uid}`).get({source:"server"})).exists; }catch(e){ err=e.code||String(e); }
+        return {in:true,ok,err,uid:u.uid,email:u.email||""}; },
+      /* 지금은 관리자 비밀번호(이메일/비밀번호 계정의 비밀번호만 입력) */
+      async login(pw){ await init(); const em=window.CBSR_ADMIN_EMAIL; if(!em) throw new Error("관리자 계정이 설정되지 않았습니다.");
+        await firebase.auth().signInWithEmailAndPassword(em,String(pw||"")); },
+      /* 나중에 구글 로그인으로 바꿀 때 쓰는 함수 */
+      async loginGoogle(){ await init(); const pv=new firebase.auth.GoogleAuthProvider(); pv.setCustomParameters({prompt:"select_account"});
+        try{ await firebase.auth().signInWithPopup(pv); }
+        catch(e){ if(/popup-blocked|operation-not-supported/.test(e.code||"")) return firebase.auth().signInWithRedirect(pv); throw e; } },
+      async logout(){ await init(); await firebase.auth().signOut(); await firebase.auth().signInAnonymously(); },
+      async list(){ await init(); const q=await fs.collection("feedback").orderBy("at","desc").limit(300).get(); return q.docs.map(d=>({id:d.id,...d.data()})); },
+      async remove(id){ await init(); await fs.doc(`feedback/${id}`).delete(); }
+    },
+    /* 개발자 모드: 화면 글자 바꾸기표 (모두에게 적용, 쓰기는 관리자만) */
+    /* 새 소식 가운데 관리자가 지운 것 */
+    news:{
+      async get(){ await init(); const d=await fs.doc("config/news").get(); return d.exists?(d.data().hidden||[]):[]; },
+      async set(hidden){ await init(); await fs.doc("config/news").set({hidden,at:Date.now()}); }
+    },
+    /* 그림 목록에서 관리자가 고른 그림 빼기(keep: 빼서 보관, del: 삭제, back: 되살리기) */
+    photos:{
+      async get(){ await init(); const d=await fs.doc("config/photos").get(); return d.exists?(d.data().map||{}):{}; },
+      async set(id,act){ await init(); const ref=fs.doc("config/photos"); const up={at:Date.now()}; up["map."+id]=act?act:firebase.firestore.FieldValue.delete();
+        try{ await ref.update(up); }catch(e){ if(/not-found/.test(e.code||"")){ const m={}; if(act) m[id]=act; await ref.set({map:m,at:Date.now()}); } else throw e; } }
+    },
+    texts:{
+      async get(){ await init(); const d=await fs.doc("config/texts").get(); return d.exists?(d.data().map||{}):{}; },
+      async set(map){ await init(); await fs.doc("config/texts").set({map,at:Date.now()}); }
+    },
+    /* 피드백 보내기 */
+    async feedback(o){ try{ await init();
+      const t=String(o.text||"").slice(0,3000); if(!t) return false;
+      const w=fs.collection("feedback").add({text:t,name:String(o.name||"").slice(0,20),plan:String(o.plan||"").slice(0,10),day:String(o.day||"").slice(0,60),ua:String(o.ua||"").slice(0,200),at:Date.now()});
+      await Promise.race([w,new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),12000))]); return true; }catch(e){ console.warn("feedback",e); return false; } },
+    /* 함께 읽기(이름 공개를 켠 사람만): together/{날}/p/{공개 번호} 에 별명·작은 사진·아멘한 성품·붙잡은 구절 */
+    together:{
+      async who(){ if(!login) return null; if(login.g) return login.uid; /* 구글: 문서 이름이 곧 내 계정 번호(남이 고치거나 지울 수 없게 규칙에서 확인) */ if(login.pub) return login.pub; const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("together|"+login.key)); login.pub=[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("").slice(0,24); ls.set(LOGIN,login); return login.pub; },
+      async put(day,doc){ const w=await this.who(); if(!w) return false; await init(); const d=Object.assign({},doc); if(d.ph===undefined||d.ph==="") d.ph=null; /* 사진이 없을 때 undefined는 Firebase가 거절함 */ await fs.doc(`together/${day}/p/${w}`).set(d); return true; },
+      async del(day){ const w=await this.who(); if(!w) throw new Error("no-login"); await init(); /* 연결이 없으면 지우기 약속이 끝나지 않으므로 12초에 실패로 봄 */ await Promise.race([fs.doc(`together/${day}/p/${w}`).delete(),new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),12000))]); },
+      async list(day){ await init(); const q=await fs.collection(`together/${day}/p`).limit(300).get(); return q.docs.map(d=>({who:d.id,...d.data()})); }
+    },
+    /* 소그룹 기록 넘겨주기(2026-11-20): 내용은 서버에 두고 링크에는 추측할 수 없는 번호만. 14일이 지나거나 받은 사람이 담으면 사라짐 */
+    handoff:{
+      async put(obj){ await init(); const b=crypto.getRandomValues(new Uint8Array(18)); const code=btoa(String.fromCharCode(...b)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+        const u=firebase.auth().currentUser; await fs.doc(`handoff/${code}`).set({d:JSON.stringify(obj),by:u?u.uid:"",at:Date.now(),exp:firebase.firestore.Timestamp.fromMillis(Date.now()+14*864e5)}); return code; },
+      async get(code){ await init(); const s=await fs.doc(`handoff/${code}`).get(); if(!s.exists) return null; const x=s.data(); if(x.exp&&x.exp.toMillis&&x.exp.toMillis()<Date.now()) return null; try{ return JSON.parse(x.d); }catch(e){ return null; } },
+      async del(code){ try{ await init(); await fs.doc(`handoff/${code}`).delete(); }catch(e){} }
+    },
+    /* 함께 읽기 숫자(2026-10-30 고침): 예전에는 숫자를 1씩 더해서, 한 기기가 여러 번 더하면 숫자가 부풀었습니다(누가복음 14–16장 하루에 194).
+       이제는 그 날 문서에 '읽은 사람 표시(기기 번호)'를 하나씩 남기고 그 개수를 셉니다. 같은 기기는 몇 번을 눌러도 한 번입니다. */
+    async markDone(dayKey,dateStr){ try{ await init(); const u=firebase.auth().currentUser; if(!u) return; const m={u:{[u.uid]:true}};
+      await Promise.all([fs.doc(`days2/${dayKey}`).set(m,{merge:true}),fs.doc(`dates2/${dateStr}`).set(m,{merge:true})]); }catch(e){ console.warn("count",e); } },
+    async counts(dayKey,dateStr){ try{ await init(); const me=(firebase.auth().currentUser||{}).uid;
+      const [a,b,c]=await Promise.all([fs.doc(`days2/${dayKey}`).get(),fs.doc(`dates2/${dateStr}`).get(),fs.doc("stats/church").get()]);
+      const n=x=>x.exists?Object.keys(x.data().u||{}).length:0;
+      return {day:n(a),date:n(b),mine:!!(a.exists&&me&&(a.data().u||{})[me]),readers:c.exists?(c.data().readers||0):0}; }catch(e){ return null; } }
+  };
+  if(window.SYNC.available) init().catch(e=>console.warn("firebase",e));
+  if("serviceWorker" in navigator&&location.protocol==="https:"){ window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+    /* 11-20 GPT 2차: 새 판을 받았으면 알림(쓰던 글을 끊지 않도록 바로 새로 고치지 않음) */
+    const had=!!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener("controllerchange",()=>{ if(!had) return; setTimeout(()=>{ try{ if(typeof window.toast==="function") window.toast("앱의 새 판을 받았습니다. 다음에 열 때 적용됩니다."); }catch(e){} },500); }); }
+})();
+
+
+===== config.js =====
+/* Firebase 설정값 (웹 앱용 공개 설정 — 보안은 firestore.rules가 지킵니다) */
+window.CBSR_FIREBASE_CONFIG = {
+  apiKey: "…",
+  authDomain: "cbsr-21238.firebaseapp.com",
+  projectId: "cbsr-21238",
+  storageBucket: "cbsr-21238.firebasestorage.app",
+  messagingSenderId: "…",
+  appId: "…"
+};
+
+/* 이름 + 숫자 4자리로 여러 기기의 기록 잇기: 켬(true). 끄려면 false. */
+window.CBSR_LOGIN = true;
+
+/* 관리자 계정(이메일/비밀번호 로그인). 앱에서는 비밀번호만 입력합니다. Firebase 콘솔 Authentication > 사용자에 이 이메일로 계정을 만들어 두세요. */
+window.CBSR_ADMIN_EMAIL = "admin@cbsr-21238.firebaseapp.com";
+
+/* 청년부 주보 ← CBWP(기드온 주일 말씀) 연동(2026-12-14): 로그인 없이 읽는 문서 주소 틀. {date} 자리에 주일 날짜(YYYY-MM-DD).
+   주보 편집 화면이 그 날짜 문서의 passage(본문)·sermonTitle(제목)로 빈 칸을 채웁니다. 문서가 없거나 받지 못하면 조용히 넘어갑니다. */
+window.CBSR_CBWP_DOC = "https://firestore.googleapis.com/v1/projects/cbwp-9b169/databases/(default)/documents/bulletin/gideon_{date}";
+
+
+===== firestore.rules =====
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isGoogle() { return signedIn() && request.auth.token.firebase.sign_in_provider == 'google.com'; }
+    function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+
+    // 관리자 명단: 콘솔에서만 추가합니다. 앱은 자기 문서가 있는지만 확인합니다.
+    match /admins/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+
+    // 개인 기록(2026-11-20~): 구글 계정 주인만 자기 문서를 읽고 씁니다.
+    match /users/{uid} {
+      allow get, delete: if isGoogle() && request.auth.uid == uid;
+      allow list: if false;
+      allow create, update: if isGoogle() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'data', 'n', 'createdAt', 'updatedAt'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40
+        && request.resource.data.data is string && request.resource.data.data.size() < 900000
+        && (!('n' in request.resource.data) || (request.resource.data.n is int && request.resource.data.n >= 0 && request.resource.data.n <= 60));
+    }
+    // 기록이 커졌을 때 나눠 두는 조각(2026-11-20 GPT 2차): 주인만 읽고 씁니다. 조각 하나는 20만 자 이하.
+    match /users/{uid}/c/{part} {
+      allow get, delete: if isGoogle() && request.auth.uid == uid;
+      allow list: if false;
+      allow create, update: if isGoogle() && request.auth.uid == uid && part.size() <= 2
+        && request.resource.data.keys().hasOnly(['s'])
+        && request.resource.data.s is string && request.resource.data.s.size() <= 200000;
+    }
+    // 예전 개인 기록(이름+숫자 4자리 열쇠): 구글 계정으로 옮겨 오는 동안만 읽기. 새로 쓰거나 고칠 수 없습니다. 2027-03-01부터는 읽기도 닫힙니다.
+    match /readers/{key} {
+      allow get: if signedIn() && key.size() == 64 && request.time < timestamp.date(2027, 3, 1);
+      allow list, create, update, delete: if false;
+    }
+    // 소그룹 기록 넘겨주기: 링크의 번호(24자, 추측 불가)를 아는 사람만 열고, 14일 뒤에는 열리지 않습니다. 받은 사람이 담으면 지웁니다.
+    match /handoff/{code} {
+      allow get: if signedIn() && code.size() >= 22 && request.time < resource.data.exp;
+      allow list, update: if false;
+      allow create: if signedIn() && code.size() >= 22
+        && request.resource.data.keys().hasOnly(['d', 'by', 'at', 'exp'])
+        && request.resource.data.d is string && request.resource.data.d.size() < 30000
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.exp is timestamp && request.resource.data.exp < request.time + duration.value(15, 'd');
+      allow delete: if signedIn() && code.size() >= 22;
+    }
+
+    // 함께 읽기 숫자(예전 방식): 2026-10-30부터 쓰지 않습니다. 읽기만 남겨 둡니다.
+    match /days/{id} { allow read: if signedIn(); allow write: if false; }
+    match /dates/{id} { allow read: if signedIn(); allow write: if false; }
+    // 함께 읽기 숫자(새 방식): 문서 안 u 지도에 '내 기기 번호: true' 하나만 더할 수 있습니다. 남의 표시는 바꾸거나 지울 수 없습니다.
+    function myNewMark() {
+      return request.resource.data.keys().hasOnly(['u'])
+        && request.resource.data.u.keys().hasOnly([request.auth.uid])
+        && request.resource.data.u[request.auth.uid] == true;
+    }
+    function myAddedMark() {
+      return request.resource.data.keys().hasOnly(['u'])
+        && request.resource.data.u.diff(resource.data.u).affectedKeys().hasOnly([request.auth.uid])
+        && request.resource.data.u[request.auth.uid] == true;
+    }
+    match /days2/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && myNewMark();
+      allow update: if signedIn() && myAddedMark();
+      allow delete: if false;
+    }
+    match /dates2/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && myNewMark();
+      allow update: if signedIn() && myAddedMark();
+      allow delete: if false;
+    }
+    // 피드백: 앱의 '의견 보내기'를 뺐으므로(11-17) 새로 쓰기는 닫음. 남은 것은 관리자만 읽고 지움.
+    match /feedback/{id} {
+      allow create: if false;
+      allow read, delete: if isAdmin();
+      allow update: if false;
+    }
+    // 체험판 점검표(2026-11-23, check.html): 누구나 한 번에 한 장씩 보낼 수 있고, 고치거나 남의 것을 읽을 수 없습니다. 관리자만 읽고 지웁니다.
+    match /trialcheck/{id} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['name', 'a', 'v', 'at'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 30
+        && request.resource.data.a is string && request.resource.data.a.size() < 60000
+        && request.resource.data.v is int
+        && request.resource.data.at == request.time;
+      allow read, delete: if isAdmin();
+      allow update: if false;
+    }
+    // 개발자 모드 글자 바꾸기표: 누구나 읽고, 관리자만 고칩니다.
+    match /config/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+    // 함께 읽기(이름 공개를 켠 사람만): 별명·작은 사진·아멘한 성품·붙잡은 구절. 문서 이름은 내 구글 계정 번호 — 자기 문서만 쓰고 지움
+    match /together/{day}/p/{who} {
+      allow read: if signedIn();
+      allow create, update: if isGoogle() && who == request.auth.uid && day.size() <= 20
+        && request.resource.data.keys().hasOnly(['nick', 'ph', 'amen', 'kv', 'read', 'at'])
+        && request.resource.data.nick is string && request.resource.data.nick.size() > 0 && request.resource.data.nick.size() <= 20
+        && (request.resource.data.ph == null || (request.resource.data.ph is string && request.resource.data.ph.size() < 20000))
+        && request.resource.data.amen is list && request.resource.data.amen.size() <= 60
+        && request.resource.data.kv is string && request.resource.data.kv.size() <= 20
+        && request.resource.data.read is bool && request.resource.data.at is number;
+      allow delete: if isGoogle() && who == request.auth.uid;
+    }
+    // 청년부 주보(2026-12-14): 편집자 = CBSR 관리자이거나 juboEditors/{구글 주소}에 적힌 사람(관리자가 편집 화면에서 더하고 뺌)
+    function juboEditor() {
+      return isAdmin() || (isGoogle() && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/juboEditors/$(request.auth.token.email)));
+    }
+    function juboDay(id) { return id.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'); }
+    // 열람용 주보: 누구나 읽음(로그인 없이). 생일 명단은 여기 넣지 않고, 소식 속 이름·헌금계좌는 편집 화면 설정대로 걸러서 올림
+    match /jubo/{day} {
+      allow read: if true;
+      allow create, update: if juboEditor() && juboDay(day)
+        && request.resource.data.keys().hasOnly(['d', 'at'])
+        && request.resource.data.d is string && request.resource.data.d.size() < 900000;
+      allow delete: if juboEditor();
+    }
+    // 편집용 주보 전체(날짜별): 편집자만 읽고 씀
+    match /juboEdit/{day} {
+      allow read, delete: if juboEditor();
+      allow create, update: if juboEditor() && juboDay(day)
+        && request.resource.data.keys().hasOnly(['d', 'at', 'by', 'pubAt', 'pubHash'])
+        && request.resource.data.d is string && request.resource.data.d.size() < 900000;
+    }
+    // 주마다 같은 것(생일 명단, 이름 단추, 열람 화면 설정): 편집자만
+    match /juboConf/{id} {
+      allow read: if juboEditor();
+      allow write: if juboEditor() && id == 'common'
+        && request.resource.data.keys().hasOnly(['d', 'at'])
+        && request.resource.data.d is string && request.resource.data.d.size() < 400000;
+    }
+    // 주보 편집자 명단: 관리자만 보고 고침. 본인은 자기 문서가 있는지만 확인 가능
+    match /juboEditors/{email} {
+      allow get: if isAdmin() || (signedIn() && request.auth.token.email == email);
+      allow list, delete: if isAdmin();
+      allow create, update: if isAdmin() && request.resource.data.keys().hasOnly(['name', 'at'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40;
+    }
+    match /stats/church {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.keys().hasOnly(['readers']) && request.resource.data.readers == 1;
+      allow update: if signedIn() && request.resource.data.keys().hasOnly(['readers']) && request.resource.data.readers == resource.data.readers + 1;
+      allow delete: if false;
+    }
+  }
+}
+
+
+===== sw.js(만들어진 것) =====
+/* 오프라인 지원: 앱 화면은 인터넷이 되면 늘 새로 받고(network first),
+   성경 본문·지형도·아이콘·글꼴·라이브러리는 처음 받은 뒤 보관해 둡니다(cache first). 기록은 Firestore가 따로 보관합니다. */
+const V="cbsr-9fe86a0d", D="cbsr-data-1", KEEP=["bible.js?v=e9aea56a","bible_snb.js?v=da6552bc","bible_shg.js?v=da6552bc"];
+/* 11-20 GPT 2차: 새 판마다 본문·지형도·그림까지 모두 지우던 것을 고침 — 앱 화면(V)만 판마다 바꾸고, 한 번 받은 자료(D)는 남김. 본문 파일은 지금 판이 아닌 것만 정리 */
+const SHELL=["./","index.html","config.js","sync.js","manifest.webmanifest","icons/icon-192.png","icons/icon-512.png"];
+self.addEventListener("install",e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()));});
+self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>/^cbsr-/.test(k)&&k!==V&&k!==D).map(k=>caches.delete(k))))
+  .then(()=>caches.open(D)).then(c=>c.keys().then(rs=>Promise.all(rs.filter(q=>{const u=new URL(q.url);return /\/bible(_[a-z]+)?\.js$/.test(u.pathname)&&!KEEP.includes(u.pathname.split("/").pop()+u.search);}).map(q=>c.delete(q))))).then(()=>caches.open(D)).then(c=>c.keys().then(rs=>Promise.all(rs.filter(q=>/ibasemaps-api|maps\.eox\.at|gibs\.earthdata|elevation-tiles-prod/.test(q.url)).map(q=>c.delete(q))))).then(()=>self.clients.claim()));});
+self.addEventListener("fetch",e=>{const r=e.request;if(r.method!=="GET")return;const u=new URL(r.url);
+  if(/firestore\.googleapis\.com|identitytoolkit|securetoken|firebaseinstallations/.test(u.hostname))return;
+  /* 11-21 목사님(데이터·저장 공간): 성경 지구의 위성사진·높이 조각은 보관함에 넣지 않음(브라우저가 알아서 잠깐 보관). 넣으면 돌려 볼 때마다 휴대폰 저장 공간이 끝없이 참 */
+  if(/ibasemaps-api\.arcgis\.com|maps\.eox\.at|gibs\.earthdata\.nasa\.gov/.test(u.hostname)||/elevation-tiles-prod/.test(u.pathname))return;
+  if(/\.pdf$/.test(u.pathname))return; /* 12-22: 내려받는 PDF(가이드북 13MB)는 보관함에 넣지 않음 */
+  const shell=u.origin===location.origin&&!/bible\.js|\/terrain\/|\/terr[hwm]i?\/|\/icons\/|\/img\//.test(u.pathname);
+  /* 11-13: 앱 화면을 다시 열 때(탭이 지워졌다 돌아올 때 등) 망이 1.5초 안에 안 오면 보관본을 먼저 보여 주고, 새 판은 뒤에서 받아 둠(다음에 열 때 반영) */
+  if(shell&&r.mode==="navigate"){const net=fetch(r).then(res=>{const cp=res.clone();caches.open(V).then(c=>c.put(r,cp));return res;});
+    const appPage=/(^|\/)(index\.html|v2\.html)?$/.test(u.pathname);
+    e.respondWith(caches.match(r,{ignoreSearch:true}).then(m=>m||(appPage?caches.match("index.html"):null)).then(m=>{ if(!m) return net; let done=false; return Promise.race([net.then(x=>{done=true;return x;}).catch(()=>m),new Promise(ok=>setTimeout(()=>ok(m),1500))]); }));return;}
+  /* 11-20 GPT 감사 P1-7: 망이 끊겼을 때 앱 화면 대신 index.html을 돌려주는 것은 앱 화면을 열 때만. 자료(json 등)·다른 쪽은 보관본이 없으면 분명한 오류로 */
+  if(shell){e.respondWith(fetch(r).then(res=>{if(res.ok){const cp=res.clone();caches.open(V).then(c=>c.put(r,cp));}return res;}).catch(()=>caches.match(r,{ignoreSearch:true}).then(m=>m||new Response("오프라인: 아직 받아 두지 않은 자료입니다.",{status:503,headers:{"Content-Type":"text/plain; charset=utf-8"}}))));return;}
+  e.respondWith(caches.match(r).then(m=>m||fetch(r).then(res=>{if(res.ok||res.type==="opaque"){const cp=res.clone();caches.open(D).then(c=>c.put(r,cp));}return res;})));});

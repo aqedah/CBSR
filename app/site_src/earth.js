@@ -29,6 +29,8 @@ html.eovopen,html.eovopen body{overflow:hidden!important;overscroll-behavior:non
 #eov .ephd button{border:0;background:rgba(255,255,255,.1);color:#f7f1e6;border-radius:9px;height:34px;min-width:34px;padding:0 10px;font:600 13px "Noto Sans KR";cursor:pointer}
 #eov .epb{overflow:auto;padding:4px 12px 12px;-webkit-overflow-scrolling:touch}
 #eov .esec{font:700 12px "Noto Sans KR";color:#e9c38a;margin:10px 0 6px;letter-spacing:.04em}
+#eov .erow.etd{border-color:rgba(233,195,138,.65);background:rgba(233,195,138,.14)}
+#eov .etdp{display:flex;flex-wrap:wrap;gap:7px}#eov .etdp button,#eov .etdp span{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#f7f1e6;border-radius:99px;padding:8px 13px;font:inherit;font-size:14px;min-height:38px}
 #eov .erow{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.06);color:#f7f1e6;border-radius:11px;padding:10px 12px;margin-bottom:6px;cursor:pointer;font-family:"Noto Sans KR"}
 #eov .erow:hover{background:rgba(255,255,255,.12)}
 #eov .erow .ic{color:#e9c38a;font-size:13px;margin-top:2px;flex:none}
@@ -251,7 +253,7 @@ const bKey=()=>[...BHIDE].sort().join(","), bSave=()=>{ try{ localStorage.setIte
 function bSel(show){ const box=root&&root.querySelector(".ebsel"); if(!box) return; if(show!==undefined) box.hidden=!show; if(box.hidden) return;
   const seen=new Set(), L=BITEMS.filter(it=>!seen.has(it.n)&&seen.add(it.n)), any=L.some(it=>BHIDE.has(it.n));
   box.innerHTML=L.map(it=>`<button class="ebn" data-bn="${esc(it.n)}" aria-pressed="${!BHIDE.has(it.n)}"><i style="background:${it.c}"></i>${esc(it.n)}</button>`).join("")+(L.length>1?`<button class="ebn all" data-ball="1">${any?"모두 켜기":"모두 끄기"}</button>`:""); }
-function bLoad(){ return BDATA||(BDATA=fetch("borders.json").then(r=>r.json()).catch(()=>({eras:[]}))); }
+function bLoad(){ return BDATA||(BDATA=fetch("borders.json").then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); }).catch(()=>{ BDATA=null; return {fail:1,eras:[]}; })); } /* 12-27: 받지 못했으면 다음에 다시 받음 */
 let BCV=null, BPRO=false; const BTC=new Map();
 /* 11-27 GPT 감사 1번(엔진 코드로 확인함): MapLibre 5.6.0은 입체 지형을 켜면, 아직 안 온 조각 자리에 '더 자세한 조각 네 장이 만들어졌는지'만 보고
    이미 받아 둔 덜 자세한 조각을 숨김 → 네 장이 아직 오는 중이면 그 자리가 비거나 맨 아래 6배율 사진이 드러남(움직일 때 깨짐·흐린 네모).
@@ -280,7 +282,7 @@ function bClear(){ BLAB.forEach(m=>m.remove()); BLAB=[]; if(M&&M.getLayer("bord"
 function bChip(t){ const c=root&&root.querySelector(".ebchip"); if(!c) return; c.textContent=t||""; c.hidden=!t; if(!t) bSel(false); }
 function bDraw(){ const btn=root&&root.querySelector(".ebord"); if(btn) btn.setAttribute("aria-pressed",BON?"true":"false");
   if(!BON){ bClear(); bChip(""); return; } if(!BERA){ bClear(); BITEMS=[]; bChip("이 본문 시대의 나라 경계는 아직 없습니다"); bSel(false); return; } const hk=bKey(), dk=BERA+"|"+hk; if(BDRAWN===dk) return;
-  const want=BERA; bLoad().then(D=>{ if(!M||!BON||BERA!==want||bKey()!==hk) return; const E=(D.eras||[]).find(e=>e.id===want); bClear(); if(!E){ BITEMS=[]; bChip("이 본문 시대의 나라 경계는 아직 없습니다"); bSel(false); return; }
+  const want=BERA; bLoad().then(D=>{ if(!M||!BON||BERA!==want||bKey()!==hk) return; const E=(D.eras||[]).find(e=>e.id===want); bClear(); if(!E){ BITEMS=[]; bChip(D.fail?"나라 경계를 받지 못했습니다. 인터넷 연결을 확인하고 나라 단추를 다시 눌러 주세요":"이 본문 시대의 나라 경계는 아직 없습니다"); bSel(false); return; }
     BITEMS=E.items; const SH=E.items.filter(it=>!BHIDE.has(it.n));
     let w=180,e=-180,sN=-90,sS=90; E.items.forEach(it=>it.p.forEach(([lo,la])=>{ w=Math.min(w,lo); e=Math.max(e,lo); sS=Math.min(sS,la); sN=Math.max(sN,la); })); w-=1.2; e+=1.2; sS-=1.2; sN+=1.2;
     const my=l=>Math.log(Math.tan(Math.PI/4+l*Math.PI/360)), Y0=my(sN), Y1=my(sS), W=Math.min(2048,Math.max(900,Math.round((e-w)*90))), H=Math.max(64,Math.round(W*(Y0-Y1)/((e-w)*Math.PI/180)));
@@ -302,7 +304,7 @@ function home(keepView){ stack=[]; cur=null; step=-1; fxClear(); tplSet(""); { c
     const run=()=>{ const v=q.value.trim(); const L=(O.places||[]).map((p,i)=>[p,i]).filter(([p])=>!v||p.n.includes(v)).slice(0,60); res.innerHTML=L.map(([p,i])=>`<button class="erow" data-place="${i}"><span class="ic">●</span><span><b>${esc(p.n)}</b><small>${esc([p.k,p.est?"위치 추정":""].filter(Boolean).join(" · "))}</small></span></button>`).join("")||`<p class="ed">찾는 곳이 없습니다.</p>`; };
     q.addEventListener("input",run); run(); return; }
   if(T.length) h+=`<p class="esec">오늘 본문이 들어 있는 큰 여정</p>`+T.map(x=>`<button class="erow" data-tour="${esc(x.id)}" data-from="${x.from||0}"><span class="ic">▶</span><span><b>${esc(x.n)}</b><small>${esc(x.note||x.sub||"")}</small></span></button>`).join("");
-  if(pl.length) h+=`<p class="esec">오늘 나오는 곳 ${pl.length}곳</p><div class="ed">${pl.map(p=>esc(p.n)).join(" · ")}</div>`;
+  if(pl.length) h+=`<p class="esec">오늘 나오는 곳 ${pl.length}곳</p><div class="ed etdp">${pl.map(p=>{ const i=(O.places||[]).findIndex(x=>x.n===p.n); return i<0?`<span>${esc(p.n)}</span>`:`<button data-place="${i}">${esc(p.n)}</button>`; }).join("")}</div>`;
   if(!T.length&&!pl.length) h+=`<p class="ed">오늘 본문에는 지도에 나오는 곳이 없습니다. 주인공·시대·전쟁·지명으로 찾아 보세요.</p>`;
   panel(O.title||"성경 지도",h);
   if(pl.length&&!keepView){ addPins(pl.map(p=>({...p,big:true}))); const b=new maplibregl.LngLatBounds(); pl.forEach(p=>b.extend([p.lng,p.lat])); M.fitBounds(b,{padding:pad(),pitch:PITCH,bearing:0,maxZoom:8.5,duration:RM()?0:6500,curve:1.6,essential:true}); }
@@ -335,10 +337,11 @@ function place(i){ const p=O.places[i]; if(!p) return; addPins([{n:p.n+(p.est&&!
 function tourSegs(t){ const S=[]; let c=t.start?[[t.start[2],t.start[1]]]:[]; t.steps.forEach(s=>{ if(s.from){ if(c.length) S.push(c); c=[[s.from[2],s.from[1]]]; } (s.p||[]).forEach(p=>c.push([p[2],p[1]])); }); if(c.length) S.push(c); return S; }
 function tourAll(t){ const c=[t.start?[t.start[2],t.start[1]]:null]; t.steps.forEach(s=>(s.p||[]).forEach(p=>c.push([p[2],p[1]]))); return c.filter(Boolean); }
 function tourPlaces(t){ const L=[]; if(t.start&&t.start[0]) L.push({n:t.start[0],lat:t.start[1],lng:t.start[2],big:true}); t.steps.forEach(s=>{ if(s.from&&s.from[0]&&!L.some(x=>x.n===s.from[0])) L.push({n:s.from[0],lat:s.from[1],lng:s.from[2],sm:true}); const e=(s.p||[])[(s.p||[]).length-1]; if(e&&e[0]&&!L.some(x=>x.n===e[0])) L.push({n:e[0],lat:e[1],lng:e[2],sm:true}); }); return L; }
+const isToday=s=>[s.r,s.pre].some(r=>r&&(O.todayCh||[]).some(c=>c[0]===r[0]&&c[1]===r[1]));
 function tour(id,from){ const t=O.tours.find(x=>x.id===id); if(!t) return; cur=t; step=-1; fxClear(); { const [tp,tn]=tplAt(t,0,true); tplSet(tp,tn); } { const r0=(t.steps.find(x=>x.r)||{}).r; setEra(r0?eraOf(r0[0],r0[1]):null); } const all=tourAll(t);
   addPins(tourPlaces(t)); setLine("eroute",null); setLine("efull",tourSegs(t)); noWalker(); const c0=cast(t,0); walker(c0.lead,all[0],c0.nm); crew(c0.co,all[0]);
   t._b=jbear(all); const b=new maplibregl.LngLatBounds(); all.forEach(c=>b.extend(c)); M.fitBounds(b,{padding:pad(),pitch:PITCH,bearing:t._b,duration:RM()?0:4200,curve:1.5,essential:true});
-  panel(t.n,`<p class="ed">${esc(t.d||t.sub||"")}</p><button class="ebig" data-follow="${from||0}">▶ ${from?`${from+1}번째 장면부터 `:""}따라가기 · ${t.steps.length}장면</button>`+t.steps.map((s,k)=>`<button class="erow" data-follow="${k}"><span class="ic">${k+1}</span><span><b>${esc(s.t)}</b><small>${esc([s.ref,s.s].filter(Boolean).join(" · "))}</small></span></button>`).join(""));
+  panel(t.n,`<p class="ed">${esc(t.d||t.sub||"")}</p><button class="ebig" data-follow="${from||0}">▶ ${from?`${from+1}번째 장면부터 `:""}따라가기 · ${t.steps.length}장면</button>`+t.steps.map((s,k)=>`<button class="erow${isToday(s)?" etd":""}" data-follow="${k}"><span class="ic">${k+1}</span><span><b>${esc(s.t)}</b><small>${esc([isToday(s)?"오늘 본문":"",s.ref,s.s].filter(Boolean).join(" · "))}</small></span></button>`).join(""));
   const e0=tourAll(t)[0]; if(e0) prefetch(e0,(t.steps[0]&&t.steps[0].z)||8); }
 /* 11-21: 휴대폰에서 짧은 길은 "맞출 수 없다"며 오류가 나 다음 장면으로 안 넘어가던 문제 → 실패하면 여백을 줄여 다시, 그래도 안 되면 null(도착지로 날아감) */
 function fitCam(b,o){ for(const sc of [1,.5,0]){ try{ const P=o.padding, q=Object.assign({},o,{padding:{top:P.top*sc,bottom:P.bottom*sc,left:P.left*sc,right:P.right*sc}}); const c=M.cameraForBounds(b,q); if(c&&c.center) return c; }catch(e){} } return null; }
@@ -369,7 +372,7 @@ async function fxPart(seg,key,walkP){ const a=seg[0], b=seg[seg.length-1], mid=[
   if(W) fxEmo(W,"😮"); if(!(await fxWait(1700,key))) return; await walkP(4600);
   if(key!==FXK) return; const sol=[0,1,2,3].map(()=>fxFig(a,"foe")); const t0=performance.now();
   await new Promise(r=>{ const f=ts=>{ if(key!==FXK) return r(); const q=Math.min(1,(ts-t0)/1300); sol.forEach((x,j)=>{ const g=Math.max(0,q-j*.08)*.45; x.setLngLat([a[0]+(b[0]-a[0])*g,a[1]+(b[1]-a[1])*g]); }); q<1?requestAnimationFrame(f):r(); }; requestAnimationFrame(f); });
-  m._in.classList.add("off","close"); M.getContainer().classList.add("mvsplash"); sol.forEach(x=>x._in.style.cssText+=";transition:opacity 1.2s;opacity:0");
+  if(key!==FXK||!M) return; /* 장면을 넘기거나 닫았으면 물 효과를 남기지 않음 */ m._in.classList.add("off","close"); M.getContainer().classList.add("mvsplash"); sol.forEach(x=>x._in.style.cssText+=";transition:opacity 1.2s;opacity:0");
   if(!(await fxWait(1300,key))) return; M.getContainer().classList.remove("mvsplash"); if(W) fxEmo(W,"🎉🙌"); }
 /* 요단(수 3:16): 위쪽 아담 성읍에서 물이 멈춰 쌓이고 아래는 마른 바닥 */
 async function fxJordan(key){ const m=fxMk([35.55,32.1],"mvjor","<i></i><b></b>",1); requestAnimationFrame(()=>m._in.classList.add("on")); setTimeout(()=>m._in.classList.add("off"),RM()?0:5200); if(W) fxEmo(W,"😮🙏"); return fxWait(1200,key); }
@@ -378,8 +381,8 @@ async function fxBattle(at,w,key){ const nm=Array.isArray(w)?w[0]:typeof w==="st
   const mk=(dx,dy,id,n)=>{ const m=fxFig(unscr(P0.x+dx,P0.y+dy),id,n); m.getElement().querySelector(".chm")?.classList.add("walk"); return m; };
   const E=Array.from({length:6},(_,k)=>({m:mk(150+R()*60,(k-2.5)*20,"soldier",k===0?nm:""),to:[24+R()*20,(k-2.5)*11]})), Aa=Array.from({length:4},(_,k)=>({m:mk(-110-R()*40,(k-1.5)*20,"soldier",""),to:[-22-R()*14,(k-1.5)*12]}));
   E.forEach(e=>e.m.getElement().querySelector(".chm")?.classList.add("flip")); const all=[...E,...Aa]; all.forEach(x=>{ const q=scr(x.m.getLngLat()); x.f=[q.x-P0.x,q.y-P0.y]; });
-  let t0=performance.now(); await new Promise(r=>{ const f=ts=>{ if(key!==FXK) return r(); const k=Math.min(1,(ts-t0)/1500), e=k*k*(3-2*k); all.forEach(x=>x.m.setLngLat(unscr(P0.x+x.f[0]+(x.to[0]-x.f[0])*e,P0.y+x.f[1]+(x.to[1]-x.f[1])*e))); k<1?requestAnimationFrame(f):r(); }; requestAnimationFrame(f); });
-  t0=performance.now(); let nx=0; await new Promise(r=>{ const f=ts=>{ if(key!==FXK) return r(); all.forEach(x=>x.m.setLngLat(unscr(P0.x+x.to[0]+(R()-.5)*7,P0.y+x.to[1]+(R()-.5)*5))); if(ts>nx){ nx=ts+180; fxEmo(all[Math.floor(R()*all.length)].m,R()<.6?"⚔️":"💥"); } ts-t0<2400?requestAnimationFrame(f):r(); }; requestAnimationFrame(f); });
+  let t0=performance.now(); await new Promise(r=>{ const f=ts=>{ if(key!==FXK) return r(); const k=Math.min(1,(ts-t0)/1500), e=k*k*(3-2*k); all.forEach(x=>x.m.setLngLat(unscr(P0.x+x.f[0]+(x.to[0]-x.f[0])*e,P0.y+x.f[1]+(x.to[1]-x.f[1])*e))); k<1?requestAnimationFrame(f):r(); }; requestAnimationFrame(f); }); if(key!==FXK||!M) return false;
+  t0=performance.now(); let nx=0; await new Promise(r=>{ const f=ts=>{ if(key!==FXK) return r(); all.forEach(x=>x.m.setLngLat(unscr(P0.x+x.to[0]+(R()-.5)*7,P0.y+x.to[1]+(R()-.5)*5))); if(ts>nx){ nx=ts+180; fxEmo(all[Math.floor(R()*all.length)].m,R()<.6?"⚔️":"💥"); } ts-t0<2400?requestAnimationFrame(f):r(); }; requestAnimationFrame(f); }); if(key!==FXK||!M) return false;
   (lose?Aa:E).forEach(x=>{ x.m._in.style.cssText+=";transition:opacity 1s;opacity:0"; });
   /* 11-28 목사님("언약궤 여정에서 이스라엘이 이기네요?"): 진 싸움은 우리 편만 사라지고 끝나 누가 이겼는지 흐렸음
      → 이긴 쪽이 달려와 이쪽 자리를 차지하고(언약궤는 빼앗김, 삼상 4:11) 환호 · 지면 이쪽 사람에게 😭 */
@@ -462,7 +465,7 @@ const FXE={
     if(!(await fxWait(900,key))) return false; if(h) h.classList.add("dip"); if(!(await fxWait(1600,key))) return false; if(h) h.classList.remove("dip"); if(!(await fxWait(1800,key))) return false;
     if(h) h.classList.add("vanish","slow"); fxEmo(C,"😮"); if(!(await fxWait(1600,key))) return false; cartRun(C,true); fxEmo(C,"😊");
     return tween(3400,key,f=>{ C.setLngLat(at(-40-240*f,-4+50*f)); C._in.style.opacity=String(1-Math.max(0,(f-.6)/.4)); }); } };
-function follow(k){ const t=cur; if(!t) return; try{ M.setPaintProperty("eroute","line-dasharray",[1,0]); }catch(e){} if(k>=t.steps.length){ tour(t.id); return; } step=k; const s=t.steps[k]; { let e=s.r?eraOf(s.r[0],s.r[1]):null; for(let d=1;!e&&d<t.steps.length;d++){ const x=t.steps[k-d]||t.steps[k+d]; if(x&&x.r) e=eraOf(x.r[0],x.r[1]); } setEra(e); } /* 12-02: 족보 장(대상 5:26 등)처럼 시대가 안 정해진 장면은 가까운 장면의 시대로 */
+function follow(k){ const t=cur; if(!t) return; try{ M.setPaintProperty("eroute","line-dasharray",[1,0]); }catch(e){} if(k>=t.steps.length){ if(step>=0&&stack.length) stack.pop(); /* 장면 목록으로 돌아감: 뒤로 갈 길이 쌓이지 않게 */ tour(t.id); return; } if(!pins.length) addPins(tourPlaces(t)); /* [지구]를 본 뒤에도 지명이 다시 보이게 */ step=k; const s=t.steps[k]; { let e=s.r?eraOf(s.r[0],s.r[1]):null; for(let d=1;!e&&d<t.steps.length;d++){ const x=t.steps[k-d]||t.steps[k+d]; if(x&&x.r) e=eraOf(x.r[0],x.r[1]); } setEra(e); } /* 12-02: 족보 장(대상 5:26 등)처럼 시대가 안 정해진 장면은 가까운 장면의 시대로 */
   /* 11-22 목사님("에스라가 예루살렘에서 페르시아로 이동하는 장면은 왜?"): 장면에 from(다른 곳에서 새 인물로 시작)이 있으면 앞 장면 끝에서 걸어가지 않고 그곳에서 시작 */
   /* 11-24 dash: 성경이 길을 말하지 않는 장면(민 33 광야 38년 등)의 길은 점선 토막(DS)으로 따로 */
   const base=[], DS=[]; let c0=t.start?[[t.start[2],t.start[1]]]:[]; t.steps.slice(0,k).forEach(x=>{ if(x.from){ if(c0.length) base.push(c0); c0=[[x.from[2],x.from[1]]]; } const P=(x.p||[]).map(p=>[p[2],p[1]]);
@@ -506,8 +509,8 @@ function follow(k){ const t=cur; if(!t) return; try{ M.setPaintProperty("eroute"
   pins.forEach((m,i)=>m.getElement().classList.toggle("seen",i<=k+1));
   if(t._b==null) t._b=jbear(tourAll(t)); const z=s.z||8, mz=Math.min(11.5,z+1.5);
   showSeg(s.focus?[[s.focus[2],s.focus[1]]]:seg,t._b,mz,go); /* 11-27 GPT 감사 26번: focus — 무리는 그 자리에 두고 이야기의 눈만 그곳으로(왕하 19:14 성전의 히스기야) */
-  const nx=t.steps[k+1]; if(nx&&nx.p&&nx.p.length){ const e=nx.p[nx.p.length-1]; setTimeout(()=>prefetch([e[2],e[1]],nx.z||8),1500); }
-  panel(t.n,`<div class="dots">${t.steps.map((_,i)=>`<i class="${i<=k?"on":""}"></i>`).join("")}</div><div class="k">${k+1} / ${t.steps.length}${s.mood?` · ${esc(s.mood)}`:""}</div><h2>${esc(s.t)}</h2>${s.s?`<p class="es">${esc(s.s)}</p>`:""}<p class="n">${esc(s.n||"")}</p>${s.verse?`<p class="v">${esc(s.verse)}</p><p class="r">${esc(s.ref||"")}</p>`:s.ref?`<p class="r">${esc(s.ref)}</p>`:""}${s.r&&O.passage?`<button class="elink" data-pas="1">본문 앞뒤 더 보기 ›</button><div class="epas" hidden></div>`:""}${s.r?landBtn(s.r[0],s.r[1]):""}<div class="row"><button data-follow="${Math.max(0,k-1)}"${k?"":" disabled"}>‹ 앞</button><button class="p" data-follow="${k+1}">${k===t.steps.length-1?"여정 처음으로":"다음 ›"}</button></div>`,{card:true}); }
+  const nx=t.steps[k+1]; if(nx&&nx.p&&nx.p.length){ const e=nx.p[nx.p.length-1]; setTimeout(()=>{ if(key===FXK&&M&&O) prefetch([e[2],e[1]],nx.z||8); },1500); }
+  panel(t.n,`<div class="dots">${t.steps.map((_,i)=>`<i class="${i<=k?"on":""}"></i>`).join("")}</div><div class="k">${k+1} / ${t.steps.length}${s.mood?` · ${esc(s.mood)}`:""}</div><h2>${esc(s.t)}</h2>${s.s?`<p class="es">${esc(s.s)}</p>`:""}<p class="n">${esc(s.n||"")}</p>${s.verse?`<p class="v">${esc(s.verse)}</p><p class="r">${esc(s.ref||"")}</p>`:s.ref?`<p class="r">${esc(s.ref)}</p>`:""}${s.r&&O.passage?`<button class="elink" data-pas="1">본문 앞뒤 더 보기 ›</button><div class="epas" hidden></div>`:""}${s.r?landBtn(s.r[0],s.r[1]):""}<div class="row"><button data-follow="${Math.max(0,k-1)}"${k?"":" disabled"}>‹ 이전 장면</button><button class="p" data-follow="${k+1}">${k===t.steps.length-1?"장면 목록":"다음 장면 ›"}</button></div>`,{card:true}); }
 
 function onClick(e){ const t=e.target.closest("button"); if(!t||!root.contains(t)) return;
   if(t.dataset.grp!=null){ push(()=>home(true)); group(+t.dataset.grp); return; }
@@ -532,13 +535,14 @@ function onClick(e){ const t=e.target.closest("button"); if(!t||!root.contains(t
   if(t.classList.contains("ego")){ enter(); return; } }
 /* 11-22: 맨 아래 깔리는 6배율 사진을 성경 땅 전체(이탈리아~메소보다미아, 75장)만큼 — 작은 배율부터 줄 세워 들어갈 때 미리 받아 둠 */
 function preBase(){ [[3,4,5,2,3],[4,8,10,5,6],[5,16,20,11,13],[6,32,41,23,27]].forEach(([z,x0,x1,y0,y1])=>{ for(let x=x0;x<=x1;x++) for(let y=y0;y<=y1;y++){ pq(`https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}?token=${O.esriKey}`); } }); }
-function enter(){ spinOn=false; preBase(); $(".eintro").classList.add("off"); setTimeout(perfWatch,1500); if(O.startTour) { push(()=>home(true)); tour(O.startTour,O.startFrom||0); } else if(O.startRoute!=null){ push(()=>home(true)); route(O.startRoute); } else home(); }
+let LOADED=false, ENTW=false;
+function enter(){ spinOn=false; if(!LOADED){ ENTW=true; $(".eintro").classList.add("off"); return; } /* 지도가 준비되기 전에 눌렀으면 준비되는 대로 들어감 */ ENTW=false; preBase(); $(".eintro").classList.add("off"); setTimeout(perfWatch,1500); if(O.startTour) { push(()=>home(true)); tour(O.startTour,O.startFrom||0); } else if(O.startRoute!=null){ push(()=>home(true)); route(O.startRoute); } else home(); }
 function toEarth(){ clearPins(); noWalker(); fxClear(); tplSet(""); setLine("eroute",null); setLine("efull",null); fold(true); M.flyTo({center:[38,24],zoom:1.3,pitch:0,bearing:0,duration:RM()?0:5500,essential:true}); }
 function key(e){ if(!root) return; const tg=e.target; if(tg&&/^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName)) return;
   /* Esc는 앱이 처리(뒤로 가기와 같은 길) */ if(cur&&step>=0&&e.key==="ArrowRight") follow(step+1); else if(cur&&step>0&&e.key==="ArrowLeft") follow(step-1); }
 
 let EOVY=0;
-function open(opts){ if(root) close(true); GEN++; O=opts||{}; stack=[]; cur=null; step=-1;
+function open(opts){ if(root) close(true); LOADED=ENTW=false; GEN++; O=opts||{}; stack=[]; cur=null; step=-1;
   if(!document.getElementById("eovcss")){ const s=document.createElement("style"); s.id="eovcss"; s.textContent=CSS; document.head.appendChild(s); }
   root=document.createElement("div"); root.id="eov"; root.setAttribute("role","dialog"); root.setAttribute("aria-label","성경 지구 지도");
   root.innerHTML=`<div class="estars"></div><div class="emap"></div>
@@ -557,7 +561,7 @@ function open(opts){ if(root) close(true); GEN++; O=opts||{}; stack=[]; cur=null
     M.addLayer({id:"eroute",type:"line",source:"eroute",paint:{"line-color":"#fff2d6","line-width":3},layout:{"line-cap":"round","line-join":"round"}});
     M.addSource("eroutd",{type:"geojson",data:{type:"FeatureCollection",features:[]}}); M.addLayer({id:"eroutd",type:"line",source:"eroutd",filter:["==",["get","k"],"est"],paint:{"line-color":"#fff2d6","line-width":3,"line-dasharray":[2,1.6]},layout:{"line-join":"round"}});
     M.addLayer({id:"erouta",type:"line",source:"eroutd",filter:["==",["get","k"],"army"],paint:{"line-color":"#c4473a","line-width":4},layout:{"line-cap":"round","line-join":"round"}}); M.addLayer({id:"eroutc",type:"line",source:"eroutd",filter:["==",["get","k"],"captive"],paint:{"line-color":"#d8d2c4","line-width":3.5,"line-dasharray":[0.2,2.2]},layout:{"line-cap":"round","line-join":"round"}});
-    if(O.skipIntro) enter(); else { spinOn=true; M.on("moveend",()=>{ if(spinOn) spin(); }); spin(); } });
+    LOADED=true; if(O.skipIntro||ENTW) enter(); else { spinOn=true; M.on("moveend",()=>{ if(spinOn) spin(); }); spin(); } });
   ["mousedown","touchstart","wheel"].forEach(ev=>M.on(ev,()=>{ if(spinOn&&$(".eintro").classList.contains("off")) spinOn=false; }));
   M.on("error",e=>{ if(O.onTileError) O.onTileError(e); });
   return true; }

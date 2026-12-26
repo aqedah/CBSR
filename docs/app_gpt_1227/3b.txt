@@ -1,0 +1,704 @@
+당신은 웹 앱을 오래 만들어 온 선임 개발자입니다. 성경통독 앱(순수 자바스크립트 한 쪽짜리 앱, GitHub Pages, Firebase 익명·구글 로그인과 Firestore로 기록 동기화)의 완성도를 감수해 주세요. 2027년 1월 1일에 한 교회 성도들이 쓰기 시작합니다. 휴대폰(아이폰 사파리, 안드로이드 크롬, 홈 화면에 추가한 앱, 카카오톡 안 브라우저)과 태블릿에서 씁니다.
+
+[살필 것]
+1. 버그: 실제로 일어나는 잘못. 기록이 사라지거나 되살아나거나 덮이는 경우, 날짜와 시간대, 해가 바뀔 때(2026 → 2027), 뒤로 가기, 두 기기 동기화, 오프라인, 저장 공간이 찼을 때.
+2. 코드 꼬임: 같은 일을 두 곳에서 다르게 하는 곳, 이제 쓰지 않는데 동작에 끼어드는 코드, 순서에 기대어 깨지기 쉬운 곳.
+3. 불필요한 접근 차단: 사용자가 들어갈 수 있어야 하는데 막히는 곳. 다음은 일부러 막은 것이라 문제로 세지 마세요: 내일 뒤 날의 스토리·묵상·도전(그날 열림, 본문은 열림), 2–12월 가이드북 PDF '준비중', 미리 보기 날짜(?now=)에서 동기화 끔, 관리자 화면.
+4. 안전: 남의 기록을 읽거나 쓸 수 있는 규칙, 입력한 글이 그대로 화면에 HTML로 들어가는 곳.
+
+[지킬 것]
+- 아래 코드에 실제로 있는 줄만 근거로 삼으세요. 코드에 없는 함수의 동작을 짐작해 문제로 적지 마세요. 확인이 더 필요하면 "확인 필요: 무엇을"이라고 쓰세요.
+- 일어나는 차례(재현 순서)를 쓸 수 없는 것은 버그가 아니라 [살펴볼 것]으로 나누세요.
+- 모양, 이름 짓기, 파일 나누기, 프레임워크로 바꾸기 같은 취향 제안은 쓰지 마세요.
+- 주석의 날짜와 '목사님' 말씀은 정한 까닭입니다. 그것을 뒤집는 제안은 하지 마세요.
+
+[답하는 꼴]
+칭찬과 요약 없이, 심한 것부터.
+번호 · [심각 / 보통 / 가벼움 / 살펴볼 것] · 함수 이름
+- 근거: 코드 한두 줄 인용
+- 일어나는 차례: 1) 2) 3)
+- 고칠 안: 바꿀 코드 몇 줄
+열다섯 가지까지만 쓰세요. 문제가 없으면 없다고 쓰세요.
+
+
+===== 코드 묶음 2: 화면 옮기기, 뒤로 가기, 열림과 막힘, 오늘·본문·묵상 =====
+/* ---- template3.html 3894–3916줄 ---- */
+/* 휴대폰 '뒤로 가기'로 열린 화면(본문 보기·스토리 QT·놀이·아래 창)만 닫고 페이지는 떠나지 않게 합니다 (v2) */
+const OVS=[]; let OVskip=0;
+try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch(e){}
+/* 11-20 목사님: 메뉴에서 [소그룹 인도자용 한 장]을 열고 ✕를 누르면 앱을 떠남 — 메뉴를 닫는 '뒤로'(늦게 끝남)가 새 화면의 기록을 지워 버려서.
+   닫는 '뒤로'가 아직 안 끝났으면 새 화면의 기록은 그것이 끝난 뒤에 넣음(메뉴에서 여는 모든 화면에 해당) */
+let OVpend=0, OVpT=0;
+const ovPush=()=>{ try{ history.pushState({cbsrOv:OVS.length},""); }catch(e){} };
+const ovFlush=()=>{ clearTimeout(OVpT); while(OVpend>0){ OVpend--; ovPush(); } };
+function ovOpen(f){ if(OVS.includes(f)) return; OVS.push(f); if(OVskip>0){ OVpend++; clearTimeout(OVpT); OVpT=setTimeout(()=>{ OVskip=0; ovFlush(); },600); return; } ovPush(); }
+function ovDone(f){ const i=OVS.lastIndexOf(f); if(i<0) return; OVS.splice(i,1); if(OVpend>0){ OVpend--; return; } OVskip++; try{ history.back(); }catch(e){ OVskip--; } }
+window.addEventListener("popstate",()=>{ if(OVskip>0){ OVskip--; if(!OVskip&&OVpend) ovFlush(); return; } const f=OVS.pop(); if(f) f(true); });
+function sheet(title,body,onClose){
+  const root=document.getElementById("sheetRoot");
+  root.innerHTML=`<div class="sheet-bg" id="sheetBg"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="sheet-head"><h3>${esc(title)}</h3><button class="iconbtn sheet-x" id="sheetX" aria-label="닫기">✕</button></div>${body}<div class="row sheet-foot"><button class="btn small" id="sheetClose">닫기</button></div></div></div>`;
+  const sheetOff=pop=>{ root.innerHTML=""; if(pop!==true) ovDone(sheetOff); if(onClose){ const f=onClose; onClose=null; f(); } }; const close=()=>sheetOff();
+  sheetOff.__sheet=1; { /* 11-20 GPT 감사 P1-4: 아래 창이 아래 창을 바꿀 때는 기록 한 칸을 그대로 씀(전에는 새 칸이 쌓여 뒤로 가기가 한 번 헛돎) */ const pi=OVS.findIndex(f=>f.__sheet); if(pi>=0) OVS[pi]=sheetOff; else ovOpen(sheetOff); }
+  document.getElementById("sheetClose").onclick=close;
+  const t0=Date.now(); /* 11-13: 손가락을 뗄 때 뒤따르는 클릭이 막 열린 창 바깥을 눌러 바로 닫히지 않게(가이드북 절 주소 → 잠깐 보기) */
+  document.getElementById("sheetBg").onclick=e=>{ if(e.target.id==="sheetBg"&&Date.now()-t0>450) close(); };
+  root.querySelectorAll("[data-jump]").forEach(b=>b.onclick=()=>{const [w,d]=b.dataset.jump.split("-").map(Number); close(); go(w,d);});
+  document.getElementById("sheetX").onclick=close;
+  const sh=root.querySelector(".sheet"); sh.scrollTop=0; try{ document.getElementById("sheetX").focus({preventScroll:true}); }catch(e){}
+}
+/* ---- template3.html 9046–9072줄 ---- */
+  return head+body; }
+function gfFoot(G){ if(G.st===0) return ""; if(G.st===1) return G.rv?`<button class="gpbtn" data-gfn="2">본문에서 확인하기</button>`:`<button class="gpbtn" data-gfrv="1">생각해 보았습니다 · 보기</button>`;
+  if(G.st===2) return `<button class="gpbtn" data-gfn="3">${G.seen.size?"발견 마치기":"읽지 않고 마치기"}</button>`; return ""; }
+function chSave(key,k,res){ const R=chRec(key), old=R[k]; if(!old||GSTAR(res)>=GSTAR(old)) R[k]=res; save(); }
+const chFuture=(w,d)=>dayDiff(today0(),dateOf(w,d))>0;
+/* 앞날: 본문은 미리 읽을 수 있고, 통독 완료·스토리 QT·QT·도전은 그날 열립니다(목사님 결정 2026-10-29). 검토 링크(?day=, ?review=)는 예외 */
+const FUT_OK=(()=>{ try{ const q=new URLSearchParams(location.search); return q.has("day")||q.has("ldr")||q.has("review"); }catch(e){ return false; } })();
+/* 날짜별 열림 원칙(목사님 2026-11-09 확정): 지난 날·오늘 = 본문·스토리·묵상 모두 열림(오늘은 본문 먼저 권함, 막지 않음) / 내일부터 = 본문만 열림, 스토리·묵상·도전은 그날 열림 */
+const futLock=(w,d)=>!FUT_OK&&chFuture(w,d);
+const futMsg=(w,d)=>`${fmt(dateOf(w,d),{month:"long",day:"numeric"})}에 열립니다`;
+/* 열릴 때까지 남은 시간: 플립 시계 */
+function flipHTML(w,d){ const t=dateOf(w,d).getTime(), dg=n=>`<span class="fd"><b>${n}</b></span>`, g=`<span class="fg">${dg(0)}${dg(0)}</span>`;
+  return `<div class="flipc" data-flip="${t}"><span class="fdays"></span>${g}<span class="fs">:</span>${g}<span class="fs">:</span>${g}</div><p class="flipcap">열릴 때까지 남은 시간</p>`; }
+function flipTick(){ const L=document.querySelectorAll(".flipc[data-flip]"); if(!L.length) return; let opened=false;
+  L.forEach(c=>{ let r=Math.max(0,Math.floor((+c.dataset.flip-NOW().getTime())/1000)); if(r===0) opened=true;
+    const days=Math.floor(r/86400); r%=86400; const s=[Math.floor(r/3600),Math.floor(r/60)%60,r%60].map(x=>String(x).padStart(2,"0")).join("");
+    c.querySelector(".fdays").textContent=days?days+"일":"";
+    c.querySelectorAll(".fd b").forEach((b,i)=>{ const v=s[i]; if(b.textContent===v) return; if(!c.dataset.ready){ b.textContent=v; return; } b.classList.remove("fl"); void b.offsetWidth; b.classList.add("fl"); setTimeout(()=>{ b.textContent=v; },250); setTimeout(()=>b.classList.remove("fl"),520); });
+    c.dataset.ready="1"; });
+  if(opened){ clearInterval(flipTick.h); flipTick.h=0; setTimeout(()=>render(),700); } }
+function flipStart(){ flipTick(); if(!flipTick.h&&document.querySelector(".flipc")) flipTick.h=setInterval(()=>{ if(!document.querySelector(".flipc")){ clearInterval(flipTick.h); flipTick.h=0; return; } flipTick(); },1000); }
+/* 이번 주 다시 보기: 지난 7일 동안 내가 고른 말씀, 덜 마친 발견, 남긴 한 줄 */
+function gWeekHTML(){ const hn=dayNo(here.w,here.d), items=[], notes=[]; let picks=0;
+  for(let n=hn;n>=Math.max(1,hn-6);n--){ const w=Math.floor((n-1)/7)+1, d=(n-1)%7; if(!dayPlan(w,d)) continue; const key=keyOf(w,d), q=mem.qt[key], R=(mem.ch||{})[key]||{};
+    if(q&&q.done&&q.kv) picks++; if(R.findNote) notes.push([w,d,R.findNote]);
+    }
+  if(!picks&&!items.length&&!notes.length) return "";
+/* ---- template3.html 4413–4590줄 ---- */
+}
+/* 오늘 통독 */
+function renderRead(){
+  if(view.pre) return renderPreview();
+  if(view.revW) return renderReview365(view.revW);
+  const {w,d}=view; 
+  const p=dayPlan(w,d), key=keyOf(w,d), b0=p.ch[0][0];
+  if(!BIBLE) return `<div class="loading">${bibleErr||"본문을 준비하는 중입니다…"}</div>`;
+  const A=dayA(w,d), sc=dayScore(w,d), done=!!mem.done[key];
+  const mins=Math.max(5,Math.round(A.text.length/450));
+  let h=onbCard()+installCard("read")+resumeCard();
+  
+  // 오늘 본문: 제목 → 분량·시간 → 본문 펼치기 → (접힌) 읽기 전 30초 도움
+  const dtv=dateOf(w,d), dd0=dayDiff(today0(),dtv), tag=dd0===0?["today","오늘 읽을 본문"]:dd0<0?["past","지난 본문"]:["next","미리 보기"];
+  h+=`<section class="sec daycard" id="textSec"><span class="dtag ${tag[0]}">${tag[1]}</span><div class="dhead"><div class="dtl">${`<span class="rdk">${esc(dayK(w,d))}</span>`}<h2>${esc(p.label)}</h2>${p.topic&&p.topic!==p.label?`<small class="rdt">${esc(p.topic)}</small>`:""}${placeBand(w,d)}<p class="dmeta">${`<span class="dmtag ${tag[0]}">${tag[0]==="today"?"오늘 본문":tag[1]}</span>`}<span>${p.ch.length}${b0===19?"편":"장"}</span><span>약 ${mins}분</span>${[...new Set(p.ch.filter(x=>x[1]===1).map(x=>x[0]))].filter(b=>BOOKINFO[b]).map(b=>`<button class="dmbook" data-book="${b}">${esc(PLAN.full[b-1])}${hasB(PLAN.full[b-1])?"은":"는"} 어떤 책? ›</button>`).join("")}${(()=>{ const R=false; return R&&R.core&&false?`<span>핵심 읽기 <b class="rjc">${esc(R.core)}</b></span>`:""; })()}${(()=>{ const H=FR3(w,d)&&GBD()&&(GBD()[dayNo(w,d)]||{}).h; return H?`<button class="dmbook hy27" data-no="${H[0]}" data-t="${esc(H[1])}" data-why="${esc(H[2])}">새찬송가 ${H[0]}장 ›</button>`:""; })()}${done?`<span class="okc">✓ 통독 완료</span>`:""}</p></div><div class="dicons">${ttsOK()?`<button class="cbtn" id="ttsBtn" aria-label="본문 듣기" title="본문 듣기">${ICON_SPK}</button>`:envKind()==="kakao"?`<button class="kext" id="kakaoOut" aria-label="다른 브라우저로 열어 본문 듣기">${ICON_SPK}<span>듣기 ↗</span></button>`:""}<button class="cbtn" id="shareDay" aria-label="본문 보내기" title="본문 보내기">${ICON_SHARE}</button></div></div>`;
+  const simple=SIMPLE()&&!view.tourFull;
+  const helpBox=prepHelp(p,w,key);
+  const GDd=GBD()&&GBD()[dayNo(w,d)], GTd=GBT()&&GBT()[dayNo(w,d)], TXd=PVQ.has(key)?(GTd?{q:GTd}:null):dayTools(w,d), tl=TXd?TXd.q:[]; /* 가이드북이 있는 날은 가이드북의 장치 */
+  const eyeQ=EYE[key]&&EYE[key].q?`<div class="eyeq qbox"><b>읽으며 살펴볼 질문</b><p>${esc(EYE[key].q)}</p>${tl.length?toolLine(tl,MODE+key,GDd):""}</div>`:(tl.length?`<div class="eyeq qbox">${toolLine(tl,MODE+key,GDd)}</div>`:""); /* 11-11: 질문이 없는 날도 읽기 도구는 보임 */
+  const V2R=true;
+  if(V2R&&!view.v2shut) view.open=true;
+  const aid=V2R?readAid(p,w,d,key,tl,GDd):""; /* 11-13 목사님: 읽기 도우미를 가이드북 ① 읽기 전 틀로 정리 */
+  if(!view.open){
+    h+=V2R?`${aid}<button class="openbtn" id="openText">본문 펼치기</button>`:`${helpBox}${eyeQ}<button class="openbtn" id="openText">본문 펼치기</button>`;
+  } else if(V2R){
+    const bmHere=mem.bm&&mem.bm.w===w&&mem.bm.d===d;
+    h+=aid+(bmHere?`<button class="bmjump" id="bmJump">책갈피 ${esc(bmLabel(mem.bm.v))}로 가기 ↓</button>`:"")+gmBar(w,d)+`<div class="bible" id="bible"><div class="bible-tools"><span></span><span class="grp"><button class="iconbtn" id="fm" aria-label="글자 작게">가−</button><button class="iconbtn" id="fp" aria-label="글자 크게">가+</button></span></div>`;
+    for(const [b,c] of p.ch){ const s2=new Set();
+      h+=`<div class="chap" id="ch-${b}-${c}"><h3>${esc(PLAN.full[b-1])} ${c}${b===19?"편":"장"}${FLOW[b+"-"+c]?`<small class="chsub">${esc(FLOW[b+"-"+c].t.replace(/[.。]$/,""))}</small>`:""}</h3><div class="vtext">`+chapHTML(b,c,s2)+`</div></div>`; }
+    h+=`</div>`;
+  } else {
+    const bmHere=mem.bm&&mem.bm.w===w&&mem.bm.d===d&&document?true:false;
+    h+=helpBox+eyeQ+(bmHere?`<button class="bmjump" id="bmJump">책갈피 ${esc(bmLabel(mem.bm.v))}로 가기 ↓</button>`:"")+`<div class="bible" id="bible"><div class="bible-tools"><span>절을 누르면 형광펜·책갈피·그 절부터 듣기를 고를 수 있습니다. 듣는 중에는 절을 누르면 그 절부터 다시 읽습니다. 점선 밑줄 친 말은 풀이가 나옵니다.</span><span class="grp"><button class="iconbtn" id="fm" aria-label="글자 작게">가−</button><button class="iconbtn" id="fp" aria-label="글자 크게">가+</button><button class="iconbtn" data-close="1">접기</button></span></div>`;
+    for(const [b,c] of p.ch){
+      const s2=new Set();
+      h+=`<div class="chap" id="ch-${b}-${c}"><h3>${esc(PLAN.full[b-1])} ${c}${b===19?"편":"장"}${FLOW[b+"-"+c]?`<small class="chsub">${esc(FLOW[b+"-"+c].t.replace(/[.。]$/,""))}</small>`:""}</h3><div class="vtext">`+chapHTML(b,c,s2)+`</div></div>`;
+    }
+    h+=`<div class="row" style="margin-top:14px"><button class="btn ghost" data-close="1">본문 접기</button></div></div>`;
+  }
+  h+=`</section>`;
+  /* 11-27·11-29 목사님: 가이드북처럼 ② 본문 바로 다음, ③ 읽은 뒤보다 먼저 '마음에 남은 말씀'(묵상 탭에서 옮김, 같은 기록 kv·kw) */
+  { const q=qtOf(key); h+=`<section class="sec keepsec"><div class="stage"><span>마음에 남은 말씀</span><small>읽고 나서 바로 적습니다</small></div><div class="oneline"><label for="qt-kv">말씀 · 장절</label><textarea id="qt-kv" data-qt="ks" rows="2" placeholder="말씀과 장절을 적어 보세요">${esc(q.ks||"")}</textarea></div><div class="oneline"><label for="qt-kw">이유</label><textarea id="qt-kw" data-qt="kw" rows="2" placeholder="궁금하거나 걸리는 말씀도 좋습니다">${esc(q.kw||"")}</textarea></div></section>`; if(FR3(w,d)) h+=wholeSec(w,d); }
+  /* 11-13 목사님: 본문 끝은 가이드북 ③ 읽은 뒤와 같게. 큰 여정 이어 보기·[더 알아보기](줄거리 정리, 인물·곳·말, 지도, 퀴즈)는 그 아래 */
+  { const A3=afterRead(w,d,A), TH=tourHere(w,d); const F3=FR3(w,d), GDx=GBD()&&GBD()[dayNo(w,d)], f3s=F3?["눈여겨볼 것",GDx&&GDx.m||/aidk">지도/.test(A3)?"지도":"",/aidk">성경 전체로/.test(A3)?"성경 전체로":""].filter(Boolean).join(" · "):""; /* 12-15 3단계: 종이에서 뺀 ③은 번호 없이 '더 보기'로 접어 둠 */
+    if(A3||TH) h+=`<details class="v2aid rd3${F3?" f3x":""}" id="rd3"${F3?(view.rd3Open===true?" open":""):view.rd3Open===false?"":" open"}><summary>${F3?`더 보기<small>${esc(f3s)}${TH?" · 큰 여정":""}</small>`:"③ 읽은 뒤"}</summary><div class="rd3in">${A3}${TH?`<div class="aidsec"><b class="aidk">큰 여정</b>${TH}</div>`:""}</div><button class="foldbtn" data-fold="rd3">${F3?"더 보기 접기":"③ 읽은 뒤 접기"} ▲</button></details>`; } /* 11-13 목사님: ①과 같은 상자·같은 제목 크기 */
+  // 이해가 필요할 때 (참고 자료)
+  const sm2=simple&&false; /* 11-13 목사님: 인물·곳·말은 본문의 점선 밑줄로 보니 뺌 → 퀴즈만 남아 [더 알아보기] 상자 없이 퀴즈를 바로 */
+  if(sm2){ h+=`<details class="simplemore" id="simpleMore"${view.moreOpen?" open":""}><summary>더 알아보기 · 인물·곳·말, 퀴즈</summary>`; }
+  { /* 11-13: 늘 그려 두고 접기만(펼칠 때 다시 그리면 지도·가이드북 단추가 깜빡임) */
+  
+  // 5 퀴즈
+  /* 11-23 목사님: 본문 탭 퀴즈는 뺌(퀴즈는 도전 탭에) */ if(false&&!chFuture(w,d)) h+=`<section class="sec" id="quizSec"><span class="label">오늘 본문 퀴즈</span>${renderQuiz(key,null,"day")}<button class="linkbtn" id="toChal">본문에서 찾기 · 도전에서 더 풀기 ›</button></section>`; /* 도전 탭과 같은 퀴즈(기록도 같음) */
+  }
+  if(sm2) h+=`<button class="foldbtn" data-fold="simpleMore">더 알아보기 접기 ▲</button></details>`;
+  // 완료
+  const n=chDone(), after=n+(done?0:p.ch.length);
+  h+=`<section class="sec" id="doneSec"><span class="label">통독 완료</span>`;
+  if(futLock(w,d)&&!done){ h+=`<p class="lead" style="text-align:center">본문은 미리 읽어 볼 수 있습니다.<br>통독 완료와 스토리는 <b>${esc(futMsg(w,d))}</b>.</p>${flipHTML(w,d)}`; }
+  else if(done){
+    h+=`<div class="done-card"><span class="label" style="color:var(--accent)">${view.justDone?"오늘 통독을 마쳤습니다!":"통독 완료"}</span><b>${pct1(n,TOTAL_CH)}%</b><span>성경 ${TOTAL_CH.toLocaleString()}장 가운데 ${n.toLocaleString()}장을 읽었습니다.<br>${n>=TOTAL_CH?"성경 일독을 마치셨습니다!":`남은 장은 ${(TOTAL_CH-n).toLocaleString()}장입니다.`}</span>${window.SYNC&&SYNC.available?``:""}<div class="row" style="justify-content:center"><button class="btn ghost small" id="doneBtn">완료 취소</button></div></div>`;
+    h+=`<button class="btn" id="toStory" style="width:100%;padding:15px;margin-top:10px">스토리 시작 ›</button>`;
+  } else {
+    h+=`<button class="btn" id="doneBtn" style="width:100%;padding:15px">오늘 통독 완료</button><p class="lead" style="text-align:center">진행률 ${pct1(n,TOTAL_CH)}% → ${pct1(after,TOTAL_CH)}%</p>`;
+  }
+  if(done&&dd0<0) h+=dayMeHTML(w,d);
+  h+=`</section>`;
+  h+=threadHTML(w,d);
+  if((dateOf(w,d).getDay()===6||dayNo(w,d)===READ_DAYS)) h+=`<section class="sec"><div class="qcard"><span class="k">한 주를 마무리하는 날</span><p>이번 주 읽은 본문을 돌아보고 주간 도전 문제를 풀어 보세요.</p><div class="row"><button class="btn small" id="toRev">이번 주 돌아보기 ›</button></div></div></section>`;
+  
+  view.justDone=false;
+  return h;
+}
+
+/* 자주 나오는 말·봉투 구조 */
+const vref=(x,b0)=>(x[0]!==b0?PLAN.abbr[x[0]-1]+" ":"")+x[1]+":"+x[2];
+function renderKeyWords(A,w,d){
+  const k=w+"-"+(d+1), b0=A.verses[0].b;
+  const ppl=[];
+  const lw=LEITWORT[k]||[], em=EMPH[k]||[], inc=INCL[k]||[];
+  if(!ppl.length&&!lw.length&&!em.length&&!inc.length&&!(CLUES[k]||[]).length) return "";
+  let h=`<div class="kw">`;
+  /* 11-15 목사님: "단서가 아니라 도구" — 이름표와 풀이를 읽기 도구(가이드북 기호)에 맞춤 */
+  const tl=(t,d)=>`<p><b>${tName(t)}</b> ${d||TOOL_HTML[t]||esc(TOOLS[t]||"")}`;
+  if(lw.length) h+=`<div class="kwrow">${tl("열쇠말")}</p><div class="chips">${lw.map(x=>`<button class="chip lw" data-lw="${esc(x[0])}">${esc(x[0])}<small>${x[1]}</small></button>`).join("")}</div></div>`;
+  const C=CLUES[k]||[], rows=[];
+  const by=t=>C.filter(c=>c.t===t);
+  if(inc.length) rows.push(`<div class="kwrow">${tl("틀")}</p><div class="chips">${inc.map((x,i)=>`<button class="chip inc" data-inc="${i}">${esc(vref(x.a,b0))} ↔ ${esc(vref(x.z,b0))}</button>`).join("")}</div></div>`);
+  /* 구약 인용(echo)은 '성경 전체로'에 이미 나오므로 여기서는 뺌 */
+  const ROWDEF=[["turn","전환","",c=>vref(c.r,b0)],
+    ["scene","전형장면","",c=>c.g],
+    ["pair","대조","",c=>c.a+" ↔ "+c.b],
+    ["irony","아이러니","",c=>vref(c.r,b0)],
+    ["aside","화자","이야기 중간에 글쓴이가 직접 설명을 덧붙인 곳입니다. 왜 여기서 멈추고 설명했을까요?",c=>vref(c.r,b0)]];
+  for(const [t,tool,desc,chip] of ROWDEF){
+    let list=by(t); if(t==="scene") list=list.filter(c=>c.prev.length);
+    if(list.length) rows.push(`<div class="kwrow">${tl(tool,desc)}</p><div class="chips">${list.map(c=>`<button class="chip cl cl-${t}" data-clue="${C.indexOf(c)}">${esc(chip(c))}</button>`).join("")}</div></div>`);
+  }
+  if(em.length) rows.push(`<div class="kwrow">${tl("반복")}</p><div class="chips">${em.map(x=>`<button class="chip em" data-em="${esc(x[0])}">${esc(Array(x[1]).fill(x[0]).join(" "))}</button>`).join("")}</div></div>`);
+  h+=rows.slice(0,3).join("");
+  if(h===`<div class="kw">`) return "";
+  return h+`</div>`;
+}
+function showLW(word){
+  const k=view.w+"-"+(view.d+1), x=(LEITWORT[k]||[]).find(y=>y[0]===word); if(!x) return; const b0=dayPlan(view.w,view.d).ch[0][0];
+  sheet(word,`<p>오늘 본문에 ${x[1]}번 · 평소보다 약 ${Math.round(x[2])}배 자주 나옵니다.</p><p class="src">나오는 곳: ${esc(refList(x[3],b0))}${x[1]>x[3].length?" …":""}</p>`);
+}
+function showEM(word){
+  const k=view.w+"-"+(view.d+1), x=(EMPH[k]||[]).find(y=>y[0]===word); if(!x) return; const b0=dayPlan(view.w,view.d).ch[0][0];
+  const v=BIBLE[x[2][0]-1][x[2][1]-1][x[2][2]-1];
+  sheet(Array(x[1]).fill(word).join(" "),`<p class="vq">${esc(v)}</p><p class="src">${esc(refList([x[2]],b0))}</p>`);
+}
+/* 단서 자료를 날짜별로 */
+function dayOfRef(q){ for(let w=1;w<=NW;w++) for(let d=0;d<nd(w);d++) if(PLAN.plan[w-1][d]&&PLAN.plan[w-1][d].ch.some(([b,c])=>b===q[0]&&c===q[1])) return [w,d]; return null; }
+const CLUES={};
+/* QT '성경 전체로': 오늘 본문이 직접 부르는 구약 말씀(단서의 '구약의 메아리')을 원문 그대로 함께 보입니다 */
+function echoBox(w,d){ const L=(CLUES[w+"-"+(d+1)]||[]).filter(c=>c.t==="echo"); if(!L.length||!BIBLE) return "";
+  const vt=x=>{ try{ return BIBLE[x[0]-1][x[1]-1][x[2]-1]||""; }catch(e){ return ""; } };
+  return `<div class="echobox"><span class="label">본문이 부르는 구약 말씀</span>${L.map(c=>`<div class="echo1"><b>${esc(PLAN.abbr[c.r[0]-1])} ${c.r[1]}:${c.r[2]} ← ${esc(PLAN.abbr[c.o[0]-1])} ${c.o[1]}:${c.o[2]}</b><p>${esc(vt(c.o))}</p></div>`).join("")}</div>`; }
+for(const c of CLUE_LIST){ const at=dayOfRef(c.t==="pair"?c.ra:c.r); if(!at) continue; const key=at[0]+"-"+(at[1]+1); (CLUES[key] ||= []).push(c); }
+for(const c of CLUE_LIST.filter(c=>c.t==="scene")){ const me=dayOfRef(c.r); c.prev=CLUE_LIST.filter(o=>o.t==="scene"&&o.g===c.g&&o!==c).map(o=>({o,at:dayOfRef(o.r)})).filter(x=>x.at&&(x.at[0]<me[0]||(x.at[0]===me[0]&&x.at[1]<me[1]))); }
+const GAPS={}; for(const g of GAP_LIST){ const at=dayOfRef(g.r); if(at) GAPS[at[0]+"-"+(at[1]+1)]=g; }
+const vtext=q=>BIBLE[q[0]-1][q[1]-1][q[2]-1];
+const fullRef=q=>PLAN.abbr[q[0]-1]+" "+q[1]+":"+q[2];
+const dayLink=(at,label)=>`<button class="btn ghost small" data-jump="${at[0]}-${at[1]}">${dayName(at[0],at[1])} · ${esc(label)}</button>`;
+function showClue(i){
+  const k=view.w+"-"+(view.d+1), c=(CLUES[k]||[])[i]; if(!c) return;
+  if(c.t==="turn") return sheet(tName("전환"),`<p class="vq"><b>${esc(fullRef(c.r))}</b><br>${esc(vtext(c.r))}</p><p>${esc(c.q)}</p>`);
+  if(c.t==="echo"){ const at=dayOfRef(c.o); const past=at&&(at[0]<view.w||(at[0]===view.w&&at[1]<view.d));
+    return sheet("구약 인용",`<p class="vq"><b>오늘 · ${esc(fullRef(c.r))}</b><br>${esc(vtext(c.r))}</p><p class="vq"><b>처음 나온 말씀 · ${esc(fullRef(c.o))}</b><br>${esc(vtext(c.o))}</p>${at?`<p class="src">${past?"이미 읽은 말씀입니다.":"앞으로 읽을 말씀입니다."}</p><div class="row">${dayLink(at,PLAN.plan[at[0]-1][at[1]].label)}</div>`:""}`); }
+  if(c.t==="pair") return sheet(c.a+" ↔ "+c.b,`<p class="vq"><b>${esc(c.a)} · ${esc(fullRef(c.ra))}</b><br>${esc(vtext(c.ra))}</p><p class="vq"><b>${esc(c.b)} · ${esc(fullRef(c.rb))}</b><br>${esc(vtext(c.rb))}</p><p>${esc(c.q)}</p>`);
+  if(c.t==="scene") return sheet(c.g,`<p class="vq"><b>오늘 · ${esc(c.n)} · ${esc(fullRef(c.r))}</b><br>${esc(vtext(c.r))}</p><p class="src">앞에서 읽은 같은 틀의 장면</p>${c.prev.map(p=>`<p class="vq"><b>${esc(p.o.n)} · ${esc(fullRef(p.o.r))}</b><br>${esc(vtext(p.o.r))}</p><div class="row">${dayLink(p.at,PLAN.plan[p.at[0]-1][p.at[1]].label)}</div>`).join("")}`);
+  if(c.t==="irony") return sheet(tName("아이러니"),`<p class="vq"><b>${esc(fullRef(c.r))}</b><br>${esc(vtext(c.r))}</p><p>${esc(c.d)}</p>`);
+  if(c.t==="aside") return sheet(tName("화자"),`<p class="vq"><b>${esc(fullRef(c.r))}</b><br>${esc(vtext(c.r))}</p><p>${esc(c.q)}</p>`);
+}
+function showINC(i){
+  const k=view.w+"-"+(view.d+1), x=(INCL[k]||[])[i]; if(!x) return; const b0=dayPlan(view.w,view.d).ch[0][0];
+  const t=q=>BIBLE[q[0]-1][q[1]-1][q[2]-1];
+  sheet(tName("틀"),`<p class="vq"><b>여는 말 · ${esc(vref(x.a,b0))}</b><br>${esc(t(x.a))}</p><p class="vq"><b>닫는 말 · ${esc(vref(x.z,b0))}</b><br>${esc(t(x.z))}</p><p>${esc(x.d)}</p>`);
+}
+/* QT */
+/* QT 완료 보상 */
+const QT_CHEER=["말씀 앞에 머문 이 시간이 오늘 하루를 붙들어 줄 거예요.","작은 시간이지만, 하나님 앞에 드린 진짜 시간이었습니다.","오늘 붙잡은 한 구절을 하루 동안 한 번 더 떠올려 보세요.","꾸준함이 믿음을 자라게 합니다. 오늘도 한 걸음 걸었습니다.","오늘 말씀이 마음에 심겼습니다. 천천히 열매를 기다려요.","바쁜 하루 속에서 말씀을 먼저 찾았습니다. 잘하셨어요.","내일도 이 자리에서 만나요. 이야기는 계속됩니다.","읽고, 생각하고, 기도했습니다. 오늘의 묵상이 완성되었습니다.","오늘 만난 하나님을 한 사람에게 이야기해 보면 어떨까요?"];
+const QT_GOALS=[[1,"첫 묵상을 마쳤습니다"],[3,"묵상 3일 달성"],[7,"묵상 7일 달성"],[14,"묵상 14일 달성"],[30,"묵상 30일 달성"],[50,"묵상 50일 달성"],[100,"묵상 100일 달성"],[150,"묵상 150일 달성"],[200,"묵상 200일 달성"],[300,"묵상 300일 달성"]].filter(g=>g[0]<READ_DAYS).concat([[READ_DAYS,PI.short+" 묵상 완주"]]);
+function prevDay(w,d){ d--; if(d<0){ w--; if(w<1) return null; d=nd(w)-1; } return [w,d]; }
+function streakOf(ok,w,d){ let n=0, p=[w,d]; while(p&&ok(p[0],p[1])){ n++; p=prevDay(p[0],p[1]); } return n; }
+function qtStreak(w,d){ return streakOf((a,b)=>(mem.qt[keyOf(a,b)]||{}).done,w,d); }
+/* 실제 달력 날짜 기준: 하루에 여러 본문을 QT해도 하루로 셉니다 */
+function qtDateSet(){ const S=new Set(); let noDate=0; for(const q of Object.values(mem.qt)){ if(!q.done) continue; if(q.doneAt) S.add(q.doneAt); else noDate++; } return {S,noDate}; }
+function qtDayCount(){ const {S,noDate}=qtDateSet(); return S.size+noDate; }
+function qtCalStreak(){ const {S}=qtDateSet(); const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  const d=today0(); if(!S.has(iso(d))) d.setDate(d.getDate()-1); let n=0; while(S.has(iso(d))){ n++; d.setDate(d.getDate()-1); } return n; }
+function qtDoneCard(w,d,kv,q){
+  const key=keyOf(w,d), total=Object.values(mem.qt).filter(x=>x.done).length, streak=qtCalStreak(), qdays=qtDayCount();
+  let hs=0; for(const ch of key) hs=(hs*31+ch.charCodeAt(0))>>>0;
+  const goal=QT_GOALS.find(g=>g[0]===qdays&&(g[0]>1||total===1)), next=QT_GOALS.find(g=>g[0]>qdays);
+  const stamps=Array.from({length:nd(w)},(_,i)=>i).map(i=>{const on=(mem.qt[keyOf(w,i)]||{}).done; return `<span class="stamp${on?" on":""}${i===d?" me":""}" title="${i+1}일째">${on?"✓":i+1}</span>`;}).join("");
+  /* 말씀과 내가 남긴 글을 먼저, 도장·기록은 그 아래 */
+  return `<div class="qtdone${view.qtJust?" pop":""}" id="qtDoneCard"><div class="qtd-seal" aria-hidden="true">✓</div><div class="qtd-title">오늘 묵상을 마쳤습니다</div>
+  ${q.ks?`<p class="mine"><b>마음에 남은 말씀</b>${esc(q.ks)}${q.kw?`<br><small>${esc(q.kw)}</small>`:""}</p>`:""}${q.obs?`<p class="mine"><b>오늘 내가 본문에서 본 것</b>${esc(q.obs)}</p>`:""}${q.god?`<p class="mine"><b>내가 본 하나님</b>${esc(q.god)}</p>`:""}
+  ${kv?`<div class="keyv"><small>오늘 붙잡은 말씀 · ${esc(PLAN.abbr[kv.b-1])} ${kv.c}:${kv.v}</small>${esc(kv.t)}</div>`:""}
+  ${q.med?`<p class="mine"><b>나의 묵상</b>${esc(q.med)}</p>`:""}
+  ${q.pray?`<p class="mine"><b>나의 기도</b>${esc(q.pray)}</p>`:""}
+  <div class="qtd-reward">
+  ${goal?`<span class="qtd-badge">★ ${esc(goal[1])}</span>`:""}
+  <div class="qtd-stats"><div><b>${streak}일</b><span>연속 묵상</span></div><div><b>${qdays}일</b><span>묵상 한 날${total>qdays?` · ${total}편`:""}</span></div></div>
+  <div><div class="stamps">${stamps}</div><p class="lead" style="margin:6px 0 0">이번 주 묵상 도장${next?` · 다음 목표 ${next[0]}일까지 ${next[0]-qdays}일`:""}</p></div>
+  <p class="qtd-msg">${esc(QT_CHEER[hs%QT_CHEER.length]).replace(/([.?!]) /g,"$1<br>")}</p>${`<button class="tgrw lt" data-tgr="1" hidden></button>`}</div>
+  ${nextUp(w,d)}
+  <div class="row" style="justify-content:center"><button class="btn small" id="qtToRec">나의 기록 보기</button><button class="btn ghost small" id="qtDone">완료 취소</button></div></div>`;
+}
+function confetti(){
+  return;
+  try{ if(matchMedia("(prefers-reduced-motion: reduce)").matches) return; }catch(e){}
+  const c=document.createElement("canvas"); c.className="confetti"; const W=c.width=innerWidth, H=c.height=innerHeight; document.body.appendChild(c);
+  const x=c.getContext("2d"), cs=getComputedStyle(document.documentElement), col=["--accent","--gold","--ok","--bad"].map(v=>cs.getPropertyValue(v).trim()||"#7A4528");
+  const P=Array.from({length:110},()=>({x:W/2+(Math.random()-.5)*W*.3,y:H*.55,vx:(Math.random()-.5)*11,vy:-Math.random()*15-6,r:Math.random()*6+4,a:Math.random()*6,va:(Math.random()-.5)*.4,c:col[Math.random()*4|0]}));
+  const t0=performance.now();
+  (function f(t){ const k=(t-t0)/1700; x.clearRect(0,0,W,H); if(k>=1){c.remove();return;}
+/* ---- template3.html 4774–4790줄 ---- */
+function rawLS(){ return window.__rawLS; }
+function v1Keys(){ const L=rawLS(); if(!L||false) return []; const K=[]; try{ for(let i=0;i<L.length;i++){ const k=L.key(i); if(k&&/^(cbsr-|rjnote:)/.test(k)) K.push(k); } }catch(e){} return K; }
+const v1Count=()=>v1Keys().length;
+function v1Wipe(){ const L=rawLS(), K=v1Keys(); K.forEach(k=>{ try{ L.removeItem(k); }catch(e){} }); return K.length; }
+function rgGoDay(w,d,tab){ const t=tab||view.tab; view.pre=false; view.revW=null; view.w=w; view.d=d; view.open=false; view.game=null; view.tab=t; render(); scrollTo({top:0}); }
+/* 날짜 동그라미 스토리: 그림 · 날짜 · 제목 · 한 줄 이야기 · [본문 읽기] [스토리 QT]. 왼쪽/오른쪽을 누르면 앞날/뒷날, 아래로 밀거나 ✕로 닫기 */
+let RGS=null;
+function rgDays(){ const out=[]; document.querySelectorAll("#rgScroll [data-rg]").forEach(b=>out.push(b.dataset.rg.split("-").map(Number))); return out; }
+function rgStory(w,d){ const L=rgDays(); let i=L.findIndex(([a,b])=>a===w&&b===d); if(i<0){ L.push([w,d]); i=L.length-1; }
+  let el=document.getElementById("rgStoryRoot"); if(!el){ el=document.createElement("div"); el.id="rgStoryRoot"; document.body.appendChild(el); }
+  /* 10초가 지나면 다음 날로(인스타처럼). 손가락을 대고 있는 동안은 멈춤 */
+  const AUTO=10000; let tm=null, tStart=0, left=AUTO;
+  const barB=()=>cur&&cur.querySelector(".rgsbars b");
+  const stopT=()=>{ clearTimeout(tm); tm=null; };
+  /* 오늘(과 그 뒤)에서는 자동으로 다음 날로 넘어가지 않습니다. 다음 날은 독자가 직접 넘깁니다(GPT 제안·목사님 승인 2026-10-29) */
+  const atToday=()=>{ const [ww,dd]=L[i]; return dayDiff(today0(),dateOf(ww,dd))>=0; };
+  const startT=ms=>{ stopT(); if(atToday()){ const b=barB(); if(b){ b.style.transition="none"; b.style.width="100%"; } return; } left=ms==null?AUTO:ms; tStart=Date.now(); const b=barB(); if(b){ b.style.transition="none"; b.style.width=((AUTO-left)/AUTO*100)+"%"; void b.offsetWidth; b.style.transition=`width ${left}ms linear`; b.style.width="100%"; }
+/* ---- template3.html 4832–4942줄 ---- */
+function renderQT(){
+  const {w,d}=view;
+  if(!BIBLE) return `<div class="loading">${bibleErr||"본문을 준비하는 중입니다…"}</div>`;
+  if(view.pre) return renderPreview();
+  if(view.revW) return renderQTWeek(weekDays(view.revW),dispTitle(view.revW));
+  
+  if(futLock(w,d)) return `<section class="sec glock"><span class="label">묵상</span><p class="lead">이 날의 스토리와 묵상 노트는 <b>${esc(futMsg(w,d))}</b>. 본문은 읽기 탭에서 미리 읽어 볼 수 있습니다.</p>${flipHTML(w,d)}</section>`;
+  view.qtDeep=true;
+  if(!view.qtDeep) return renderQTStory();
+  const p=dayPlan(w,d), key=keyOf(w,d), det=DETAIL[w+"-"+(d+1)], A=dayA(w,d), q=qtOf(key);
+  const ST=sceneTraits(w,d,A,godTraits(A)), traits=ST.list, R=ST.R;
+  const L=lensesFor(w,d), eye=eyeFor(w,d,L);
+  const V2Q=true;
+  let h=V2Q?`<section class="sec qthd"><div class="qthl"><span class="label">묵상 노트 · ${dayName(w,d)}</span><button class="qthelp" id="qtHelp" aria-label="묵상 노트 안내">?</button></div><h2>${esc(p.label)}</h2>${TR!=="krv"?`<p class="trnote">묵상 노트의 말씀은 개역개정입니다.</p>`:""}</section>`
+    :`<section class="sec"><span class="label">묵상 · ${dayName(w,d)}</span><h2>${esc(p.label)}</h2>${`<button class="linkbtn" id="qtStory">‹ 카드로 보기</button>`}</section>`;
+  /* 11-25 목사님: 가이드북·세라핌과 같은 순서 — 읽고 나서 바로 '마음에 남은 말씀'(번호 없음), 그다음 본문 관찰 */
+  /* 11-27 목사님: 마음에 남은 말씀은 본문 탭 본문 아래로 옮김(가이드북과 같은 자리) */
+  /* 12-26 목사님 "묵상을 가이드북과 동일하게 하세요": 3단계 날은 지면 오른쪽 쪽과 같은 네 칸 — 물음마다 바로 아래 적는 줄.
+     붙잡을 한 구절 · 이 질문이 나온 자리 · 다시 볼 구절 · 다른 부분도 살펴보기 · 더 깊이 관찰하기는 지면에 없어 뺌(장절은 눌러서 봄, 눈여겨볼 것은 본문 탭 더 보기) */
+  if(FR3(w,d)&&gqOf(w,d)&&gqOf(w,d).f) return h+qt3HTML(w,d,{key,det,A,q,traits,ST,R,p});
+  // 1 본문 관찰
+  h+=`<section class="sec"><div class="stage"><b>1</b><span>본문 관찰</span></div><div class="eye">${(()=>{ const G2=gqOf(w,d); /* 11-24 목사님: 범위가 넓은 날은 관찰·성품 가·나 두 갈래, 쓰는 칸은 하나 */ return G2&&G2.q2?`<p class="gah2">가와 나 가운데 골라 씁니다</p><p><b class="ga2">가</b>${gqH(eye.q)}</p><p><b class="ga2">나</b>${gqH(G2.q2)}</p>`:`<p>${gqH(eye.q)}</p>`; })()}${V2Q?(R&&!qtRefs(eye.q,w,d).length?`<div class="qtscope"><span class="qtscl">본문 열기</span>${R.map((r,i)=>`<button class="qsr" data-scr="${i}">${esc(sceneLabel([r]))}</button>`).join("")}</div>`:""):R?`<button class="scope scopebtn" id="scopeRead">이 질문의 본문 · ${esc(sceneLabel(R))} <b>이어 읽기 ›</b></button>`:""}${V2Q?`<div class="oneline obs"><textarea id="qt-obs" data-qt="obs" rows="2" aria-label="위 질문에 대한 나의 답" placeholder="한 줄로 적어 보세요">${esc(q.obs||"")}</textarea></div>${eye.looks.length?`<details class="lookmore"${view.lookOpen?" open":""} id="lookMore"><summary>다른 부분도 살펴보기 (${eye.looks.length})</summary><div class="looks v2l">${eye.looks.join("")}</div></details>`:""}`:eye.looks.length?`<div class="looks">${eye.looks.join("")}</div>`:`<p class="lead">본문을 다시 훑어보며 찾아보세요.</p>`}</div>${!V2Q&&eye.tools&&eye.tools.length?toolLine(eye.tools,MODE+key):""}${V2Q?"":`<div class="oneline obs"><label for="qt-obs">내가 본문에서 본 것</label><textarea id="qt-obs" data-qt="obs" rows="3" placeholder="본문을 다시 보며 찾은 것을 짧게 적어 보세요">${esc(q.obs||"")}</textarea></div>`}</section>`;
+  /* 11-30 목사님: 관찰 질문의 장절을 누르면 되니 아래 인용 칸과 본문 열기 줄은 뺌(장절 없는 질문만 본문 열기 남김) */
+  if(V2Q) h+=lnQtHTML(key);
+  // 더 깊이
+  const gap=GAPS[w+"-"+(d+1)];
+  const filled=["gap","l0","l1","l2","story"].some(f=>q[f]);
+  let dp=`<details class="deep" id="deepBox"${filled||view.deepOpen?" open":""}><summary>더 깊이 관찰하기<small>장면·인물·반복·말하지 않은 것을 더 살펴볼 수 있습니다.</small></summary>`;
+  if(gap) dp+=`<div class="qcard gapq"><span class="k"><i class="ltool">⋯ 생략</i> 말하지 않은 것</span><p>${esc(gap.q)}</p><p class="clue">${esc(fullRef(gap.r))} · 성경이 일부러 비워 둔 자리입니다. 정답은 없습니다.</p><textarea data-qt="gap" placeholder="내가 생각한 빈자리">${esc(q.gap||"")}</textarea></div>`;
+  L.forEach((l,i)=>{ if(i===0&&eye.skip0&&!q.l0) return; if(l.k==="내 자리") return; const c=clueFor(l.k,A,w,d,l.q); dp+=`<div class="qcard"><span class="k">${LENS_TOOL[l.k]?`<i class="ltool">${tName(LENS_TOOL[l.k])}</i> `:""}${esc(LENS_TOOL[l.k]&&LENS_TOOL[l.k]===l.k?"":l.k)}</span><p>${esc(l.q)}</p>${c?`<p class="clue">${esc(c)}</p>`:""}<textarea data-qt="l${i}" placeholder="떠오른 생각을 짧게 적어 보세요">${esc(q["l"+i]||"")}</textarea></div>`;});
+  if(q.story) dp+=`<div class="qcard"><span class="k">전에 적은 메모</span><textarea data-qt="story">${esc(q.story)}</textarea></div>`;
+  let moreTraits=""; if(traits.length>2) moreTraits=`<details class="mine"><summary>본문에서 찾은 하나님의 성품 더 보기</summary>`+traits.slice(2).map(t=>{const v=t.verse, on=!!((q.amen||{})[t.at.n]); return `<div class="trait"><b>${esc(t.at.n)}</b><q>${esc(v.t)}</q><div class="trait-foot"><span class="lead">${esc(PLAN.abbr[v.b-1])} ${v.c}:${v.v}${t.vs.length>1?` 외 ${t.vs.length-1}절`:""}</span><button class="amen${on?" on":""}" data-amen="${esc(t.at.n)}" aria-pressed="${on}">${on?"아멘 ✓":"아멘"}</button></div>${`<button class="tgam lt" data-tga="${esc(t.at.n)}" hidden></button>`}</div>`;}).join("")+`</details>`;
+  dp+=`</details>`;
+  if(!PVQ.has(key)) h+=`<section class="sec deepsec">${dp}</section>`;
+  // 2 하나님은 어떤 분
+  h+=`<section class="sec"><div class="stage"><b>2</b><span>하나님의 성품</span>${V2Q?"":"<small>이 본문에서 하나님은 어떤 분인가</small>"}</div>`;
+  /* 11-10 목사님: 가이드북과 같게 — 성품도 내가 먼저 쓰고(god), 해설은 맨 끝 '쓴 뒤에 읽기'에서 */
+  if(V2Q) h+=`<div class="oneline godw"><label for="qt-god">${ /* 11-20: 2027 새 틀 날은 가이드북 성품 물음 그대로 */ (gqOf(w,d)&&gqOf(w,d).god2?`<span class="gah2">관찰에서 고른 쪽과 같은 쪽을 고릅니다</span><b class="ga2">가</b>${gqH(gqOf(w,d).god)}<br><b class="ga2">나</b>${gqH(gqOf(w,d).god2)}`:"")||(gqOf(w,d)&&gqOf(w,d).god?gqH(gqOf(w,d).god):esc("하나님이 하신 말씀이나 일, 하나님에 대해 말하는 구절을 찾아보세요. 그 말씀을 하시는 하나님은 어떤 분이십니까? 규례만 나오는 날에는 그 규례를 주신 까닭을 생각해 보세요.")) }</label><textarea id="qt-god" data-qt="god" rows="2" placeholder="한 줄로 적어 보세요">${esc(q.god||"")}</textarea></div>`+(det&&det.god?(()=>{ const RR=qtRefs(det.god,w,d).slice(0,3); return RR.length?`<div class="qevs"><span class="label">다시 볼 구절</span>${RR.map(r=>qEvi(r,"",1)).join("")}</div>`:""; })():"");
+  else if(det&&det.god) h+=`<div class="qcard"><p>${esc(det.god)}</p></div>`;
+  let tH=""; /* 성품 이름+아멘: v2에서는 쓴 뒤에 읽기로 */
+  if(traits.length) traits.slice(0,det&&det.god?1:2).forEach((t,i)=>{const v=t.verse, on=!!((q.amen||{})[t.at.n]); tH+=`<div class="trait"><b>${esc(t.at.n)}</b>${i===0&&ST.why?`<p class="why">${esc(ST.why)}</p>`:""}<q>${esc(v.t)}</q><div class="trait-foot"><span class="lead">${esc(PLAN.abbr[v.b-1])} ${v.c}:${v.v}</span><button class="amen${on?" on":""}" data-amen="${esc(t.at.n)}" aria-pressed="${on}">${on?"아멘 ✓":"아멘"}</button></div>${`<button class="tgam lt" data-tga="${esc(t.at.n)}" hidden></button>`}</div>`;});
+  else if(!det&&!V2Q) h+=`<p class="lead">오늘 본문에서 하나님이 하신 말씀이나 행동을 하나 찾아보세요. 그 장면에서 하나님은 어떤 분으로 보이나요?</p>`;
+  h+=(V2Q?"":tH+moreTraits)+`</section>`;
+  // 읽다가 궁금한 점(이름·숫자 차이 등): 접어 두는 짧은 설명. 문제가 생기면 QA_ON을 false로
+  { const SDQ=(typeof dayNo==="function")?storyDay(dayNo(w,d)):null; if(QA_ON&&SDQ&&SDQ.qa&&SDQ.qa.length) h+=`<section class="sec"><details class="qa"><summary>읽다가 궁금한 점</summary>${SDQ.qa.map(x=>`<p class="qaq">${esc(x.q)}</p><p class="qaa">${esc(x.a)}</p>`).join("")}</details></section>`; }
+  // 3 그리스도께로
+  const PVK=PVQ.has(key), PCK={quote:"성경 인용",mention:"성경 사건·말씀 언급",repeat:"표현의 되풀이",phrase:"표현의 되풀이",self:"본문 스스로의 지시"};
+  if(V2Q){ /* 11-10 목사님: 성경 전체로는 참고·부록 → 본문 탭 더 보기로 옮김(christHelp) */ }
+  else if(PVK&&V2Q){ if(det&&det.christ) h+=christSecV2(w,d,det.christ,det.ck==="quote"?"인용":CHRIST_K[christKey(w,d)],det); }
+  else if(PVK){ if(det&&det.christ) h+=`<section class="sec"><div class="stage"><b>3</b><span>성경 전체로</span>${V2Q?"":"<small>성경 전체와 그리스도 안에서 보기</small>"}</div>${!V2Q&&det.ck&&PCK[det.ck]?`<span class="ckind">${PCK[det.ck]}</span>`:""}<div class="qcard"><p>${esc(det.christ)}</p></div></section>`; }
+  else h+=`<section class="sec"><div class="stage"><b>3</b><span>성경 전체로</span>${V2Q?"":"<small>성경 전체와 그리스도 안에서 보기</small>"}</div>${(()=>{const ck=CHRIST_K[christKey(w,d)]; return ck&&!V2Q?`<span class="ckind">${CK_L[ck]||ck}</span>`:"";})()}<div class="qcard"><p>${esc(det&&det.christ?det.christ:(DAYC[keyOf(w,d)]||WEEKS[w-1].christ||"오늘 본문이 예수 그리스도의 이야기와 어떻게 이어지는지 생각해 보세요."))}</p></div>${echoBox(w,d)}</section>`;
+  // 4 한 구절: 중심 범위의 후보 2~3개 + 본문에서 직접 고르기
+  const vs=qtCands(A,traits,R,w+"-"+(d+1));
+  const kv=qtKV(q,A,vs,w+"-"+(d+1));
+  const opts=kv&&!vs.includes(kv)?[kv,...vs]:vs; view.kvShown=vId(kv);
+  const GQd=gqOf(w,d), medQ=GQd&&GQd.apply?GQd.apply:PVQ.has(key)&&det&&det.apply?det.apply:kv?verseQuestion(kv):(det&&det.apply?det.apply:APPLY_Q);
+  if(V2Q){
+    h+=`<section class="sec"><div class="stage"><b>3</b><span>적용</span></div><span class="label">오늘 붙잡을 한 구절</span>${kv?`<div class="kvsel"><small>${esc(PLAN.abbr[kv.b-1])} ${kv.c}:${kv.v}</small><q>${esc(kv.t)}</q></div>`:""}<button class="qtlnk" id="qtSwapV">구절 바꾸기 ›</button>${(()=>{ const r=qtApplyBasis(medQ,w,d); return r&&!(kv&&kv.b===r[0]&&kv.c===r[1]&&kv.v===r[2])?qEvi(r,"이 질문이 나온 자리",1):""; })()}<div class="oneline med"><label for="qt-med">${gqH(medQ)}</label><textarea id="qt-med" data-qt="med" rows="2" placeholder="한 줄로 적어 보세요">${esc(q.med||"")}</textarea></div></section>`;
+    view.kvOpts=opts; view.kvCur=kv;
+  } else {
+  h+=`<section class="sec"><div class="stage"><b>${PVK&&!(det&&det.christ)?3:4}</b><span>적용</span></div><span class="label">오늘 붙잡을 한 구절</span>${V2Q?`<p class="fieldhint">하나를 고르세요. 고른 구절은 오늘의 말씀 카드에 들어갑니다.</p>`:""}`;
+    if(opts.length) h+=`<div class="vpick" role="radiogroup" aria-label="붙잡을 구절">${opts.map(v=>{const on=v===kv; return `<button class="vopt${on?" on":""}" role="radio" aria-checked="${on}" data-kv="${vId(v)}"><small>${esc(PLAN.abbr[v.b-1])} ${v.c}:${v.v}</small><span>${esc(v.t)}</span></button>`;}).join("")}</div>`;
+    h+=`<div class="row"><button class="btn ghost small" id="qtPickV">본문에서 직접 고르기</button></div>`;
+    h+=`</section>`;
+  }
+  /* 나의 자리: 예전 '더 깊이'의 '내 자리' 질문을 적용 단계로(저장 칸은 그대로 l0~l2) */
+  { const li=L.findIndex(l=>l.k==="내 자리"); if(li>=0&&!PVQ.has(key)) h+=`<section class="sec"><details class="mine"${q["l"+li]?" open":""}><summary>나의 자리</summary><p class="lead" style="margin:6px 0">${esc(L[li].q)}</p><textarea data-qt="l${li}" rows="2" placeholder="떠오른 생각을 짧게 적어 보세요">${esc(q["l"+li]||"")}</textarea></details></section>`; }
+  // 5 한 줄 묵상
+  if(!V2Q) h+=`<section class="sec"><span class="label">한 줄 묵상</span><div class="oneline"><label for="qt-med">${gqH(medQ)}</label><textarea id="qt-med" data-qt="med" rows="2" placeholder="오늘 말씀 앞에서 내가 기억할 한 가지">${esc(q.med||"")}</textarea></div></section>`;
+  // 6 기도
+  const pray=prayEnd((det&&det.pray)||makePrayer(key,vId(kv),q.pv,p.label,kv,traits));
+  if(V2Q){
+    h+=`<section class="sec"><span class="label">오늘의 기도</span>${kv?`<p class="prkv"><b>붙잡은 말씀 · ${esc(PLAN.abbr[kv.b-1])} ${kv.c}:${kv.v}</b>${esc(kv.t)}</p>`:""}<div class="oneline prw"><label for="qt-pray">오늘 본 하나님께, 내 말로 기도해 보세요</label><textarea id="qt-pray" data-qt="pray" rows="4" placeholder="나의 기도">${esc(q.pray||"")}</textarea></div>${qtPrayMine(q,key)}</section>`;
+    /* 쓴 뒤에 읽기(가이드북 ④): 성품 해설 + 기도문. 다음으로 넘어와 읽고, [오늘 묵상 마침]을 눌러 마침 */
+    const SDE=storyDay(dayNo(w,d)), GQA=gqOf(w,d), noteA=(GQA&&GQA.note)||(det&&det.god)||"", prayA=(GQA&&GQA.pray)?GQA.pray:pray; /* 11-23 GPT 출시 검토 P0(원고 한 벌): 가이드북 해설·기도가 있으면 그것을 */
+    if(FR3(w,d)) h+=`<section class="sec qtafter f3a"><p class="f3h2">함께 드리는 기도</p><div class="qcard"><p class="prayer">${esc(prayA)}</p></div>${noteA||tH||moreTraits?`<details class="f3more f3note"><summary>더 보기 · 해설<small>내가 쓴 뒤에 비교해 읽어 보세요</small></summary>${noteA?`<div class="qcard"><p style="white-space:pre-line">${godMark(noteA)}</p></div>`:""}${tH||moreTraits?`<div class="qtaftr">${tH}${moreTraits}</div>`:""}</details>`:""}${SDE&&SDE.endnote?`<p class="lead" style="text-align:center">${esc(SDE.endnote)}</p>`:""}</section>`; /* 12-15 3단계: 가이드북처럼 기도 단계 끝에 '함께 드리는 기도', 해설은 종이에서 빠졌으니 '더 보기'로 접어 둠 */
+    else h+=`<section class="sec qtafter"><span class="label">쓴 뒤에 읽기 — 해설과 기도</span><p class="lead">내가 쓴 것과 비교하며 읽어 보세요.</p>${noteA?`<div class="qcard"><span class="k">해설</span><p style="white-space:pre-line">${godMark(noteA)}</p></div>`:""}${tH||moreTraits?`<div class="qtaftr">${tH}${moreTraits}</div>`:""}<div class="qcard"><span class="k">기도</span><p class="prayer">${esc(prayA)}</p></div>${SDE&&SDE.endnote?`<p class="lead" style="text-align:center">${esc(SDE.endnote)}</p>`:""}</section>`;
+  } else {
+  h+=`<section class="sec"><span class="label">오늘의 기도</span><p class="prayer">${esc(pray)}</p><details class="mine"${q.pray?" open":""}><summary>내 기도 한 줄 더하기</summary><textarea id="qt-pray" data-qt="pray" rows="2" placeholder="나의 기도">${esc(q.pray||"")}</textarea></details></section>`;
+  { const SDE=storyDay(dayNo(w,d)); if(SDE&&SDE.endnote) h+=`<section class="sec"><p class="lead" style="text-align:center">${esc(SDE.endnote)}</p></section>`; } }
+  // QT 완료: 맨 마지막에만
+
+  h+=q.done?`<section class="sec" id="qtDoneSec">${qtDoneCard(w,d,kv,q)}</section>`:`<section class="sec"><div class="row"><button class="btn" id="qtDone" style="width:100%;padding:15px">${V2Q?"오늘 묵상 마침":"묵상 완료"}</button></div><p class="lead" id="qtSaved" style="text-align:center"></p></section>`;
+  view.qtJust=false;
+  return h;
+}
+
+function qt3HTML(w,d,o){ const {key,det,A,q,traits,ST,R,p}=o, G=gqOf(w,d), vs=qtCands(A,traits,R,w+"-"+(d+1)), kv=qtKV(q,A,vs,w+"-"+(d+1)); view.kvShown=vId(kv);
+  const box=(f,lab,n,cls,ph)=>`<div class="oneline f3w n${n} ${cls||""}"><label for="qt-${f}">${lab}</label><textarea id="qt-${f}" data-qt="${f}" rows="${n}" placeholder="${ph||"여기에 적어 보세요"}">${esc(/[12]$/.test(f)?qPart(q,f.slice(0,-1),+f.slice(-1)):q[f]||"")}</textarea></div>`;
+  const [g1,g2]=(()=>{ const m=String(G.god||"").match(/^([\s\S]*?)\s*(\*\*→[\s\S]*|→[\s\S]*)$/); return m?[m[1],m[2]]:[G.god||"",""]; })();
+  let h=`<section class="sec"><div class="stage"><b>1</b><span>본문 관찰</span></div><div class="eye">${G.o?`<p><span class="gqm">${gqH(G.o)}</span></p>`:""}${box("obs1",gqH("**{찾기} "+G.f+"**"),1)}${G.l?box("obs2",gqH("**{더 깊이} "+G.l+"**"),2):""}</div></section>`;
+  h+=lnQtHTML(key);
+  h+=`<section class="sec"><div class="stage"><b>2</b><span>오늘 만난 하나님</span></div>${box("god1",gqH(g1),1,"godw")}${g2?box("god2",gqH(g2),2,"godw"):""}</section>`;
+  h+=`<section class="sec"><div class="stage"><b>3</b><span>적용</span></div>${box("med",gqH(G.apply),4,"med")}</section>`;
+  const SDE=storyDay(dayNo(w,d)), note=G.note||(det&&det.god)||"", pray=G.pray||prayEnd((det&&det.pray)||makePrayer(key,vId(kv),q.pv,p.label,kv,traits)), QA=QA_ON&&SDE&&SDE.qa&&SDE.qa.length?SDE.qa:null;
+  const tH=traits.slice(0,3).map((t,i)=>{ const v=t.verse, on=!!((q.amen||{})[t.at.n]); return `<div class="trait"><b>${esc(t.at.n)}</b><q>${esc(v.t)}</q><div class="trait-foot"><span class="lead">${esc(PLAN.abbr[v.b-1])} ${v.c}:${v.v}</span><button class="amen${on?" on":""}" data-amen="${esc(t.at.n)}" aria-pressed="${on}">${on?"아멘 ✓":"아멘"}</button></div><button class="tgam lt" data-tga="${esc(t.at.n)}" hidden></button></div>`; }).join("");
+  h+=`<section class="sec"><span class="label">오늘의 기도</span>${box("pray1","지금 내 마음",1,"prl","하나님께 내 마음을 그대로 적어 보세요")}${box("pray2","구하는 것",2,"prl","하나님께 구하는 것을 적어 보세요")}${qtPrayMine(q,key)}</section>`;
+  h+=`<section class="sec qtafter f3a"><p class="f3h2">함께 드리는 기도</p><div class="qcard"><p class="prayer">${esc(pray)}</p></div>${note||tH||QA?`<details class="f3more f3note"><summary>더 보기 · 해설<small>다 쓴 뒤에 비교해 읽어 보세요</small></summary>${note?`<div class="qcard"><p style="white-space:pre-line">${godMark(note)}</p></div>`:""}${QA?`<div class="qcard"><span class="k">읽다가 궁금한 점</span>${QA.map(x=>`<p class="qaq">${esc(x.q)}</p><p class="qaa">${esc(x.a)}</p>`).join("")}</div>`:""}${tH?`<div class="qtaftr">${tH}</div>`:""}</details>`:""}${SDE&&SDE.endnote?`<p class="lead" style="text-align:center">${esc(SDE.endnote)}</p>`:""}</section>`;
+  h+=q.done?`<section class="sec" id="qtDoneSec">${qtDoneCard(w,d,kv,q)}</section>`:`<section class="sec"><div class="row"><button class="btn" id="qtDone" style="width:100%;padding:15px">오늘 묵상 마침</button></div><p class="lead" id="qtSaved" style="text-align:center"></p></section>`;
+  view.qtJust=false; return h; }
+
+/* ===== 본문 스토리 보기(v2): 오늘 본문을 스토리처럼 한 장씩 넘기며 읽습니다 ===== */
+const RV={pages:[],i:0,key:""};
+/* ===== QT 스토리 카드 (한 화면에 한 걸음) ===== */
+const STORY_N=["오늘 장면","하나님은","이어 읽기","내 한 줄","마침"];
+function storyPair(w,d,txt){
+  /* 오늘 본문 구절 ↔ 구약 구절: 단서의 '구약의 메아리'가 있으면 그것, 없으면 글의 첫 (장:절; 책 장:절) */
+  const E=(CLUES[w+"-"+(d+1)]||[]).find(c=>c.t==="echo"); if(E) return [E.r,E.o];
+  const b0=dayPlan(w,d).ch[0][0];
+  const m=String(txt||"").match(/\((?:([가-힣]+) )?(\d+):(\d+)[^;)]*;\s*([가-힣]+) (\d+):(\d+)/); if(!m) return null;
+  const bi=a=>PLAN.abbr.indexOf(a)+1, b1=m[1]?bi(m[1]):b0, b2=bi(m[4]); if(!b1||!b2) return null;
+/* ---- template3.html 8378–8506줄 ---- */
+    /* 글로 고를 그림이 마땅치 않으면: 같은 장에서 가장 가까운 절을 다룬 이야기 카드의 그림 */
+    let nb=null,nd=1e9; S.forEach((x,i)=>{ if(!i||!x.ph) return; for(const m of sTxt(x).matchAll(/(?:^|[^0-9:])(\d{1,3}):(\d{1,3})/g)){ if(+m[1]!==c) continue; const dd=Math.abs(+m[2]-n); if(dd<nd&&dd<=8){ nd=dd; nb=x.ph; } } }); if(nb) return nb; }
+  return cov; }
+function wordCard(w,d,q,kv,ph,big){ const dt=dateOf(w,d);
+  return `<div class="wcard${big?" big":""}">${phImg(ph,"wcbg")}<div class="wcin"><q>${esc(kv.t)}</q><small>${esc(PLAN.abbr[kv.b-1])} ${kv.c}:${kv.v} · ${esc(fmt(dt,{month:"long",day:"numeric"}))}</small>${big&&q.med?`<p>${esc(q.med)}</p>`:""}</div></div>`; }
+function tdMins(w,d){ try{ return Math.max(5,Math.round(dayA(w,d).text.length/450)); }catch(e){ return 0; } }
+function renderToday(){ const {w,d}=view, key=keyOf(w,d), p=dayPlan(w,d);
+  
+  if(!p) return `<section class="sec"><p class="lead">오늘 본문이 없습니다.</p></section>`;
+  if(!BIBLE) return `<section class="tdh"><div class="tdin"><p class="tdk" style="margin-top:auto">${esc(p.label)}</p><h1>${esc(p.topic||p.label)}</h1><p class="tdsub">본문을 불러오는 중입니다…</p></div></section>`;
+  const q=qtOf(key), read=!!mem.done[key], S=storySlides(w,d), ph=S[0]&&S[0].ph, dt=dateOf(w,d), live=isHere(w,d), kv=q.done?storyQT(w,d).kv:null, g=GUIDE[key]||{}, mins=tdMins(w,d);
+  const stage=q.done?2:read?1:0; TD.stage=stage;
+  return renderTodayV3(w,d,p,{key,q,read,S,ph,dt,live,kv,g,mins});
+  let h=`<section class="tdh" id="tdHero">${phImg(ph,"tdbg")}<div class="tdin">
+    <div class="tdtop"><span>${esc(fmt(dt,{month:"long",day:"numeric",weekday:"long"}))}</span>${live?((!Y27)?`<span>${dayNo(w,d)}일째</span>`:""):`<button class="tdtoday" id="tdGoToday">오늘로 ›</button>`}</div>
+    <div class="tdttl"><p class="tdk">${esc(p.label)}</p><h1>${esc(p.topic||p.label)}</h1></div></div>
+    ${ph&&ph.link?`<a class="tdcr" href="${esc(ph.link)}" target="_blank" rel="noopener">${esc(ph.by||"")} · ${esc(ph.lic||"")}</a>`:""}</section>
+  <section class="tdsheet">`;
+  if(stage===0){
+    if(g.today) h+=`<p class="tdstory">${esc(g.today)}</p>`;
+    if(g.find) h+=`<p class="tdfind"><span>읽으면서 찾아보세요</span>${esc(g.find)}</p>`;
+    h+=tdAid(w,d,p);
+    /* 보기와 기록을 나눔(목사님 2026-10-30): 스토리 QT를 보려고 통독 완료를 누르지 않아도 됩니다. 지난 날은 바로, 오늘은 본문을 먼저 권하되 막지 않음 */
+    const past=dayDiff(today0(),dt)<0, rd=`${p.ch.length}${p.ch[0][0]===19?"편":"장"} · 약 ${mins}분`; TD.past=past;
+    if(past) h+=`<button class="tdmain" id="tdStory0">스토리 보기<small>지난 본문 · 통독 완료를 누르지 않아도 됩니다</small></button><button class="tdmain ghost" id="tdGo">본문 읽기<small>${rd}</small></button>`;
+    else h+=`<button class="tdmain" id="tdGo">본문 읽기<small>${rd}</small></button>${futLock(w,d)?"":`<button class="tdsub2" id="tdStory0">이야기 먼저 보기 ›</button>`}`;
+  } else if(stage===1){
+    h+=`<p class="tdstate">✓ 본문을 읽었습니다</p>${g.find?`<p class="tdfind"><span>읽으면서 찾은 것을 이야기로 따라가 보세요</span>${esc(g.find)}</p>`:""}${tdAid(w,d,p)}<button class="tdmain" id="tdGo">스토리 시작</button><button class="tdsub2" id="tdNote">묵상 노트 바로 쓰기</button><button class="tdsub2" id="tdReread">본문 다시 읽기</button>`;
+  } else {
+    h+=`<p class="tdstate">✓ 오늘 본문을 읽고 묵상을 마쳤습니다</p>${kv?wordCard(w,d,q,kv,wordCardPh(w,d,q),true):""}<button class="tdmain ghost" id="tdGo">스토리 다시 보기</button><button class="tdsub2" id="tdNote">묵상 노트 보기</button>`;
+  }
+  h+=tdTrip(w,d)+`</section>`;
+  return h; }
+/* ===== 오늘 화면 v3 (목사님 2026-11-02 · 1차 UI 샘플 확정) =====
+   제목 → (통독 완료 표시) → 그림(누르면 권하는 다음 행동, 그림 위 글 한 줄) → 완료 셋(통독·스토리·묵상 노트) → 오늘의 흐름 */
+function todayNext(w,d,o){ const {key,q,read,S,mins}=o, p=dayPlan(w,d), P=(mem.sp||{})[key], n=S.length, sDone=!!(P&&(P.m||0)>=P.n-1)||!!q.done, sMid=!!(P&&P.i>0&&!sDone), nMid=!q.done&&!!(q.obs||q.god||q.med||q.pray||(FR3(w,d)?q.obs1||q.obs2||q.god1||q.god2||q.pray1||q.pray2:q.ks||q.kv)||q.ink), bm=mem.bm&&mem.bm.w===w&&mem.bm.d===d, rd=`${p.ch.length}${p.ch[0][0]===19?"편":"장"} · 약 ${mins}분`;
+  let r; if(!read) r=bm?{act:"text",e:"",t:"이어 읽기",s:"책갈피한 곳부터"}:{act:"text",e:"",t:"본문 읽기",s:rd};
+  else if(q.done) r={act:"text",e:"",t:"본문 다시 보기",s:p.label}; /* 11-16 목사님: "오늘" 빼기 */
+  else if(nMid) r={act:"note",e:"다음으로",t:"묵상 노트 이어 쓰기",s:"쓰던 곳부터"};
+  else if(FR3(w,d)&&n&&!sDone&&!(P&&P.off)) r={act:"snote",e:"다음으로",t:sMid?"스토리 이어 보기":"스토리 보기",s:`카드 ${n}장`}; /* 12-26: 2027년은 본문 → 스토리 → 묵상 차례로(통독 완료 화면의 첫 단추와 같게) */
+  else r={act:"note",e:"다음으로",t:"묵상 노트 쓰기",s:FR3(w,d)?"관찰 · 하나님 · 적용 · 기도":"관찰 · 성품 · 적용 · 기도"}; /* 11-13: 읽은 뒤에는 묵상이 먼저(스토리는 보조) */
+  r.sDone=sDone; r.sMid=sMid?`${(P.m||P.i)+1}/${n}`:""; r.nMid=nMid; return r; }
+/* 오늘 탭 그림 머리(평일·주일 같이 씀, 11/3): 앞뒤 날 그림·‹ ›·오늘/오늘로. 닫는 </div></section>은 부르는 쪽에서 */
+function yrStep(k){ try{ if(k==="p") sessionStorage.setItem("cbsr-goend","1"); }catch(e){} location.href=location.pathname+(k==="n"?"?now=2027-01-01&tab=today":"?now=0&tab=today"); }
+function td4Top(w,d,ph,live){
+  const arr=dir=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${dir<0?"m15 6-6 6 6 6":"m9 6 6 6-6 6"}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const n0=dayNo(w,d), nb=k=>{ for(let n=n0+k;n>=1&&n<=TOTAL_DAYS;n+=k){ const a=Math.floor((n-1)/7)+1, c=(n-1)%7; if(PLAN.plan[a-1]&&(dayPlan(a,c))) return [a,c]; } return null; }, PV0=nb(-1), NX=nb(1),
+    /* 12-26 목사님: "12/31에서 1/1로 넘어가게" — 2026년 마지막 날의 › 는 2027년 1월 1일로(아직 2026년이면 미리 보기), 거기서 ‹ 는 12월 31일로 돌아옴 */
+    YN=!NX&&ED===2026&&typeof P27!=="undefined", YP=!PV0&&Y27&&NOWOFF&&new Date()<new Date(2027,0,1);
+  const tag=live?`<span class="td4now">오늘</span>`:`<button class="td4now go" id="tdGoToday">오늘로 ›</button>`; /* 11/3: '오늘'과 '오늘로'를 같은 자리에 */
+  const cov=x=>{ if(!x) return null; try{  const S2=storySlides(x[0],x[1]); return S2[0]&&S2[0].ph; }catch(e){ return null; } }, nbP=cov(PV0), nbN=cov(NX);
+  /* 11/2 목사님: 위는 검은 그라데이션, 제목은 그림 위에, 아래 설명부터 바탕색으로 녹아듦 */
+  return `<section class="td4"><div class="td4hero${ph?"":" noph"}">${nbP?phImg(nbP,"td4nb p"):""}${nbN?phImg(nbN,"td4nb n"):""}${phImg(ph,"td4img")}<i class="td4top"></i><button class="td4ar l" id="tdPrev" aria-label="이전 날"${PV0?` data-go="${PV0.join("-")}"`:YP?` data-yr="p"`:" disabled"}>${arr(-1)}</button><button class="td4ar r" id="tdNext" aria-label="다음 날"${NX?` data-go="${NX.join("-")}"`:YN?` data-yr="n"`:" disabled"}>${arr(1)}</button>${ph&&ph.link?`<span class="tdcr">${esc(ph.by||"")}</span>`:""}`; }
+try{ if(localStorage.getItem("v2:tdswiped")) document.documentElement.classList.add("tdswiped"); }catch(e){}
+function renderTodayV3(w,d,p,o){ const {key,q,read,ph,dt,live,kv,g,S}=o, N=todayNext(w,d,o); TD.act=N.act; TD.stage=q.done?2:read?1:0; TD.past=dayDiff(today0(),dt)<0;
+  /* 오늘 탭 L3(목사님 2026-11-02 채택): 그날 그림이 위에서 바탕으로 녹아드는 표지 하나 + 다음 할 일 단추 하나. 날 넘기기는 그림 위 ‹ ›, 달력은 위쪽 달력 단추 */
+  let h=td4Top(w,d,ph,live)+`
+  <div class="td4head"><p class="td4k">${esc(dayName(w,d))}</p><h1>${esc(p.label)}</h1>${p.topic&&p.topic!==p.label?`<p class="td4r">${esc(p.topic)}</p>`:""}</div>
+  <div class="td4sumb">${(()=>{ const sm=(SUMMARY[w-1]||[])[d]||gbFlow(w,d)||g.today||""; /* 11-13 목사님: 오늘 탭 설명은 다시 줄거리(본문 탭에서는 뺌). 가이드북 흐름은 본문 탭 ① 읽기 전에 */ return sm?`<p class="td4sum">${esc(sm)}</p>`:""; })()}</div></div><div class="td4tx">`; /* 11-11 목사님: 본문 탭에 있던 본문 요약을 그림 아래로 */
+  const n=(S||[]).length;
+  let sec="";
+  if(q.done) sec=`<button class="td4b2" id="tdNote"><b>묵상 노트</b><small>다시 보기</small></button>`;
+  else if(read) sec=`<button class="td4b2" id="tdReread"><b>본문 다시</b><small>${p.ch.length}${p.ch[0][0]===19?"편":"장"}</small></button>`;
+  else if(!futLock(w,d)) sec=`<button class="td4b2" id="tdStory0"><b>스토리</b><small>카드 ${n}장</small></button>`;
+  h+=`<div class="td4btns${FR3(w,d)&&!read&&!coachSeen("t-read")?" cgap":""}"><button class="td4b1" id="tdHero"><b>${N.e?"다음: ":""}${esc(N.t)}</b><small>${esc(N.s)}</small></button>${N.act==="snote"?`<button class="td4b2" id="tdNote"><b>묵상 노트</b><small>바로 쓰기</small></button>`:read&&!q.done&&S.length?`<button class="td4b2" id="tdStory"><b>${FR3(w,d)?"스토리 다시 보기":"이야기로 다시 보기"}</b><small>${N.sMid?N.sMid+"장째부터":"카드 "+S.length+"장"}</small></button>`:q.done&&S.length?`<button class="td4b2" id="tdStory"><b>스토리 다시 보기</b><small>카드 ${S.length}장</small></button>`:""}</div>`; /* 11-16 목사님: 마친 날(지난 요일)에도 본문 다시 보기 옆에 스토리 다시 보기 */ /* 11/3 목사님: 단추는 하나만. 11-13: 읽은 뒤 스토리는 그 아래 작은 글 단추(묵상이 먼저) */
+  /* 11-19 목사님: 단추(본문·스토리 다시 보기)는 자리를 못 박고, 나머지 카드는 한 묶음(td4sec)으로 — 넓은 화면에서는 가운데 칸으로 */
+  const sec2=(q.done&&kv?`<div class="td4wc">${wordCard(w,d,q,kv,wordCardPh(w,d,q),true)}<button class="wcmk" data-wcmk="${w}-${d}">말씀 카드 만들어 보내기</button></div>`:"")+tdResume(w,d)+tdSun(dt)+tdLdr(w,d,dt)+tdTrip(w,d);
+  h+=(sec2?`<div class="td4sec">${sec2}</div>`:"")+`</div></section>`;
+  return h; }
+/* 그림 위쪽 밝기를 재서 머리줄 아이콘 색을 고름(11/3) */
+function tdFit(){ const S=document.querySelector(".td4"), T=S&&S.querySelector(".td4tx .td4btns"); if(!T) return; const f=()=>{ document.documentElement.style.setProperty("--txh",(T.isConnected?T.offsetHeight+22:0)+"px"); const H=S.querySelector(".td4hero"), hd=S.querySelector(".td4head"), tp=document.querySelector("header.top"); if(H&&hd&&tp){ const hr=H.getBoundingClientRect(), y1=tp.getBoundingClientRect().bottom-hr.top, y2=hd.getBoundingClientRect().top-hr.top+parseFloat(getComputedStyle(hd).paddingTop||0); const room=y2>y1+60; if(room) H.style.setProperty("--arT",Math.round((y1+y2)/2)+"px"); else H.style.removeProperty("--arT"); H.classList.toggle("noar",!room&&innerWidth<1024); /* 빈 곳이 없으면(작은 폰) 화살표를 숨김 — 밀어 넘기기는 그대로 */ } }; /* 11-11: 그림 위에는 본문 읽기 단추까지만 */ f(); if(window.ResizeObserver){ if(tdFit.ro) tdFit.ro.disconnect(); tdFit.ro=new ResizeObserver(f); tdFit.ro.observe(T); const H0=S.querySelector(".td4hero"); if(H0) tdFit.ro.observe(H0); } }
+function tdTone(){ const im=document.querySelector(".td4hero img"); const B=document.body; const set=d=>{ B.classList.toggle("hdk",d); B.classList.toggle("hlt",!d); };
+  set(true); if(!im) return; const run=()=>{ try{ const c=document.createElement("canvas"), w=40, h=16; c.width=w; c.height=h; const x=c.getContext("2d"); x.drawImage(im,0,0,im.naturalWidth,im.naturalHeight*.22,0,0,w,h); const d=x.getImageData(0,0,w,h).data; let L=0; for(let i=0;i<d.length;i+=4) L+=.2126*d[i]+.7152*d[i+1]+.0722*d[i+2]; L/=d.length/4; set(L<150); }catch(e){} };
+  if(im.complete&&im.naturalWidth) run(); else im.addEventListener("load",run,{once:true}); }
+/* 오늘의 여정: 그날 본문에 이동이 있을 때만 한 줄 → 기록 탭 성경 지도의 그 여정 */
+function tdTrip(w,d){ let R=[]; try{ R=routesFor(w,d).filter(r=>r.p.filter(q=>q[0]).length>=2); }catch(e){} if(!R.length) return "";
+  return `<button class="tdtrip" id="tdTrip"><i aria-hidden="true"></i><span><small>오늘의 여정</small><b>${esc(rmBase(R[0].n))}</b></span><em>성경 지도 ›</em></button>`; }
+/* 오늘 탭의 읽기 도우미: 지난 이야기(리딩지저스는 교재 설명)와 읽으며 살펴볼 질문 */
+function tdAid(w,d,p){ const key=keyOf(w,d), g=GUIDE[key]||{};
+  const prev=(g.prev?`<div class="qbox"><b>지난 이야기</b><p>${esc(g.prev)}</p></div>`:"");
+  const eq=EYE[key]&&EYE[key].q?`<div class="eyeq qbox"><b>읽으며 살펴볼 질문</b><p>${esc(EYE[key].q)}</p></div>`:"";
+  if(!prev&&!eq) return "";
+  return `<details class="v2aid tdaid" id="v2Aid"${view.aidOpen?" open":""}><summary>읽기 도우미<small>지난 이야기 · 살펴볼 질문</small></summary>${prev}${eq}</details>`; }
+function bindToday(){ clearInterval(TD.cd); 
+  const toText=()=>{ view.open=true; view.v2shut=false; mem.seen ||= {}; mem.seen[keyOf(view.w,view.d)]=1; save(); switchTab("read"); { const B=mem.bm&&mem.bm.v&&mem.bm.w===view.w&&mem.bm.d===view.d?mem.bm:null; /* 11/4: 이어 읽기는 책갈피 절로 */ const jump=()=>{ const el=B&&document.getElementById("v-"+B.v); if(el){ el.scrollIntoView({block:"center"}); el.classList.add("hl"); setTimeout(()=>el.classList.remove("hl"),2200); return true; } window.scrollTo({top:0}); return false; }; jump(); requestAnimationFrame(jump); return; } requestAnimationFrame(()=>{ const t=document.getElementById("textSec"); if(t) window.scrollTo({top:t.getBoundingClientRect().top+scrollY-8}); }); };
+  /* 화면에 보이는 단계(TD.stage)를 따릅니다: 0이면 본문 읽기, 그 뒤는 스토리 QT. 화면을 그린 뒤 기록이 바뀌어도(다른 기기 동기화 등) 버튼 이름과 동작이 어긋나지 않게 */
+  const go=e=>{ if(e&&e.target.closest("a,#tdGoToday")) return; if(TD.act){ if(TD.act==="text"){ toText(); return; } if(TD.act==="note"||TD.act==="snote"){ const s=TD.act==="snote"; view.tab="qt"; view.qtDeep=true; render(); scrollTo({top:0}); if(s) qtStoryFirst(); return; } storyOpen(null); return; } if(!TD.stage&&!TD.past){ toText(); return; } storyOpen(0); };
+  const s0=document.getElementById("tdStory0"); if(s0) s0.onclick=e=>{ e.stopPropagation(); storyOpen(0); };
+  const hero=document.getElementById("tdHero"); if(hero) hero.onclick=go;
+  const tst=document.getElementById("tdStory"); if(tst) tst.onclick=e=>{ e.stopPropagation(); storyOpen(TD.stage===2?0:null); };
+  const tg=document.getElementById("tdGo"); if(tg) tg.onclick=(!TD.stage&&TD.past)?(e=>{ e.stopPropagation(); toText(); }):go;
+  const va2=document.getElementById("v2Aid"); if(va2) va2.ontoggle=()=>{ view.aidOpen=va2.open; };
+  const tn=document.getElementById("tdNote"); if(tn) tn.onclick=()=>{ view.tab="qt"; view.qtDeep=true; render(); scrollTo({top:0}); };
+  const rr=document.getElementById("tdReread"); if(rr) rr.onclick=()=>toText();
+  document.querySelectorAll("[data-resume]").forEach(b=>b.onclick=()=>noteGo(b.dataset.resume));
+  const ttp=document.getElementById("tdTrip"); if(ttp) ttp.onclick=()=>{ const R=routesFor(view.w,view.d).filter(r=>r.p.filter(q=>q[0]).length>=2); if(R[0]) bmOpenRoute(R[0]); };
+  const gt=document.getElementById("tdGoToday"); if(gt) gt.onclick=()=>{ view.w=here.w; view.d=here.d; render(); };
+  const tdGo=(id,dir)=>{ const x=document.getElementById(id); if(x&&x.dataset.yr){ yrStep(x.dataset.yr); return true; } if(!x||!x.dataset.go) return false; const [a,c]=x.dataset.go.split("-").map(Number); TD.slide=dir; rgGoDay(a,c,"today"); return true; };
+  ["tdPrev","tdNext"].forEach(id=>{ const x=document.getElementById(id); if(x&&x.dataset.yr) x.onclick=()=>yrStep(x.dataset.yr); else if(x&&x.dataset.go) x.onclick=()=>{ const H=document.querySelector(".td4hero"), k=id==="tdPrev"?"p":"n", nbi=H&&H.querySelector(`:scope>img.td4nb.${k}`), im=H&&H.querySelector(":scope>img.td4img"); if(nbi&&im){ H.classList.add("anim"); nbi.style.opacity="1"; im.style.opacity="0"; H.querySelectorAll(".td4head,.td4sumb").forEach(t=>t.style.opacity="0"); setTimeout(()=>tdGo(id,"inF"),260); } else tdGo(id,id==="tdPrev"?"inL":"inR"); }; });
+  /* 그림을 좌우로 밀어 날짜 넘기기(11/3): 밀리는 그림의 가장자리는 그라데이션으로 녹고, 뒤에서 다음(이전) 날 그림이 떠오름. 놓으면 끝까지 넘어간 뒤 그날로 */
+  { const H=document.querySelector(".td4hero"); if(H&&!H._sw){ H._sw=1; let x0=0,y0=0,dx=0,on=false,lock=null; const W=()=>H.clientWidth||360, cur=()=>H.querySelector(":scope>img.td4img"), txt=()=>H.querySelectorAll(".td4head,.td4sumb"), nb=k=>H.querySelector(`:scope>img.td4nb.${k}`), can=k=>nb(k)||document.getElementById(k==="n"?"tdNext":"tdPrev")?.dataset.yr;
+      const paint=(v,anim)=>{ const im=cur(), f=Math.min(1,Math.abs(v)/W()), side=v<0?"n":"p", o=v<0?"p":"n"; H.classList.toggle("anim",!!anim);
+        if(im){ im.style.transform=`translateX(${v*.5}px)`; const g=`linear-gradient(${v<0?"90deg":"270deg"},#000 ${Math.max(0,60-f*120)}%,transparent ${Math.max(20,100-f*120)}%)`; im.style.webkitMaskImage=im.style.maskImage=v?g:""; }
+        const a=nb(side), b=nb(o); if(a) a.style.opacity=String(Math.min(1,f*1.6)); if(b) b.style.opacity="0";
+        txt().forEach(t=>{ t.style.transform=`translateX(${v*.35}px)`; t.style.opacity=String(1-Math.min(1,f*1.8)); }); };
+      const reset=()=>{ H.classList.add("anim"); paint(0,true); H.querySelectorAll(":scope>img.td4nb").forEach(x=>x.style.opacity="0"); };
+      H.addEventListener("touchstart",e=>{ if(e.touches.length!==1) return; if(e.touches[0].clientX<24||e.touches[0].clientX>innerWidth-24){ on=false; return; } /* 화면 가장자리는 브라우저 뒤로 가기 몸짓과 겹치므로 뺌 */ x0=e.touches[0].clientX; y0=e.touches[0].clientY; dx=0; on=true; lock=null; },{passive:true});
+      H.addEventListener("touchmove",e=>{ if(!on) return; const X=e.touches[0].clientX-x0, Y=e.touches[0].clientY-y0; if(lock===null&&(Math.abs(X)>10||Math.abs(Y)>10)) lock=Math.abs(X)>Math.abs(Y)*1.3?"x":"y"; if(lock!=="x") return; dx=X; if((dx<0&&!can("n"))||(dx>0&&!can("p"))) dx=X*.25; H.classList.add("drag"); paint(dx,false); },{passive:true});
+      H.addEventListener("touchend",()=>{ if(!on) return; on=false; H.classList.remove("drag"); const go=lock==="x"&&Math.abs(dx)>70&&((dx<0&&can("n"))||(dx>0&&can("p")));
+        if(!go){ reset(); return; } paint(dx<0?-W():W(),true); setTimeout(()=>{ try{ localStorage.setItem("v2:tdswiped","1"); }catch(e){} document.documentElement.classList.add("tdswiped"); if(dx<0) tdGo("tdNext","inF"); else tdGo("tdPrev","inF"); },230); }); } }
+  if(TD.slide){ const t4=document.querySelector(".td4"); if(t4){ t4.classList.add(TD.slide); setTimeout(()=>t4.classList.remove("inL","inR","inF"),400); } TD.slide=null; }
+  const gn=document.getElementById("tdGoNext"); if(gn) gn.onclick=()=>{ const N=nextWD(view.w,view.d); if(N){ view.w=N[0]; view.d=N[1]; render(); scrollTo({top:0}); } };
+  const ce=document.getElementById("tdCount"); if(ce){ const tk=()=>{ const t=cdText(); ce.textContent=t; if(t==="00:00:00"){ clearInterval(TD.cd); setTimeout(()=>location.reload(),1500); } }; tk(); TD.cd=setInterval(tk,1000); } }
+/* ===== 도전: 장면 순서 맞추기 · 누가 한 말일까 · 단서 찾기 (본문에서 자동으로 만듦) ===== */
+function rngOf(seed){ let s=phHash(String(seed))||1; return ()=>{ s^=s<<13; s>>>=0; s^=s>>>17; s^=s<<5; s>>>=0; return (s%100000)/100000; }; }
+const shuf=(a,r)=>{ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+const gcut=(t,n)=>t.length>n?t.slice(0,n).replace(/\s\S*$/,"")+" …":t;
+function gOrder(w,d,seed){ const A=dayA(w,d), V=A.verses.filter(v=>v.t.length>=18&&v.t.length<=150); if(V.length<8) return null;
+  const r=rngOf(seed), n=4, seg=V.length/n, pick=[];
+  for(let i=0;i<n;i++){ const pool=V.slice(Math.floor(i*seg),Math.floor((i+1)*seg)); const pr=pool.filter(v=>/[가-힣]+(이|가|께서)\s/.test(v.t)&&!/^(그|이|또)\s/.test(v.t)); const P=pr.length?pr:pool; pick.push(P[Math.floor(r()*P.length)]); }
+  return {items:pick, shown:shuf([0,1,2,3],r)}; }
+/* (v2) 장면 순서: 이야기 본문인 날에만, 검토한 스토리 카드(배경·긴장·전환)가 가리키는 절을 장면으로 씁니다 */
+function gOrder2(w,d,seed){ const p=dayPlan(w,d); if(!p||p.ch.some(x=>GENRE_OF(x[0])!=="narrative")) return null;
+  const A=dayA(w,d); let S=[]; try{ S=storySlides(w,d); }catch(e){ return null; }
+  const idx=new Map(A.verses.map((v,i)=>[v.b+"-"+v.c+"-"+v.v,i])), seen=new Set(), sc=[];
+  for(const s of S){ if(s.qt||!/^(배경|긴장|전환)/.test(s.lab||"")) continue; const tx=(s.b||[]).map(x=>typeof x==="string"?x:"").join(" "), m=tx.match(/\((\d+):(\d+)/); if(!m) continue;
+    const c=+m[1], ch=p.ch.find(x=>x[1]===c); if(!ch) continue; const k=ch[0]+"-"+c+"-"+(+m[2]); if(!idx.has(k)||seen.has(k)) continue; seen.add(k);
+    const v=A.verses[idx.get(k)]; if(!v||v.t.length<12) continue; sc.push({v,i:idx.get(k),ph:s.ph}); }
+  if(sc.length<3) return null; const r=rngOf(seed); const pick=(sc.length>4?shuf(sc,r).slice(0,4):sc).sort((a,b)=>a.i-b.i);
+/* ---- template3.html 9265–9340줄 ---- */
+function render(){
+  useKRV(qtTabKRV());
+  renderHead(); clearInterval(TD.cd); document.body.classList.toggle("tab-today",view.tab==="today"); document.body.dataset.tab=view.tab; document.body.classList.toggle("recsub",!!(view.tab==="record"&&view.recD)); /* 기록의 하위 화면(성경 지도·통독표 등)은 스토리 모음처럼 ‹ 제목 막대만 */ document.body.classList.toggle("tdcov",!!(view.tab==="today"&&BIBLE)); if(view.tab==="today"){ setTimeout(tdTone,0); tdFit(); setTimeout(tdFit,0); }
+  const m=document.getElementById("main");
+  if(view.tab==="guide") view.tab="read";
+  try{ m.innerHTML=view.tab==="today"?((BIBLE?topBanners("today"):"")+renderToday()):view.tab==="challenge"?(v2ChallengeHTML()):view.tab==="read"?renderRead():view.tab==="qt"?renderQT():view.tab==="study"?renderStudy():view.tab==="admin"?renderAdmin():(renderRecordV2()); }
+  catch(e){ console.error(e); m.innerHTML=`<section class="sec"><h2>화면을 그리다 문제가 생겼습니다</h2><p class="lead">다른 탭으로 갔다가 다시 와 보세요. 계속되면 이 문구를 제작자에게 알려 주세요: ${esc(String(e&&e.message||e))}</p></section>`; }
+  /* 11/5: 오늘 탭은 윗줄(날짜·버튼)이 사진 위에 떠 있어 맨 위 배너가 그 줄을 가림 → 사진 카드 아래로 옮김 */
+  if(view.tab==="today"){ const bn=m.querySelector(":scope>.sbnrs"), td=m.querySelector(":scope>.td4"); if(bn&&td){ td.after(bn); bn.classList.add("aft"); } }
+  document.querySelectorAll(".coach").forEach(c=>c.remove()); clearTimeout(window.__ct); window.__ct=setTimeout(coachTick,900);
+  if(view.tab==="record") m.querySelectorAll("[data-bdg]").forEach(b=>b.onclick=()=>badgeSheet(b.dataset.bdg,!b.classList.contains("off"))); if(view.tab==="record") m.querySelectorAll("[data-bkf]").forEach(b=>b.onclick=()=>bookCover(+b.dataset.bkf));
+  if(view.tab==="record") m.querySelectorAll("[data-rt]").forEach(b=>b.onclick=()=>{ view.recT=b.dataset.rt; const y=window.scrollY; render(); window.scrollTo({top:y}); });
+  if(view.tab==="record"){ const keep=f=>()=>{ f(); const y=window.scrollY; render(); window.scrollTo({top:y}); };
+    m.querySelectorAll("[data-tlf]").forEach(b=>b.onclick=keep(()=>{ view.tlF=b.dataset.tlf; view.tlAll=false; }));
+    m.querySelectorAll("[data-alm]").forEach(b=>b.onclick=keep(()=>{ view.alM=+b.dataset.alm; }));
+    m.querySelectorAll("[data-alk]").forEach(b=>b.onclick=keep(()=>{ view.alK=b.dataset.alk; }));
+    const ta=m.querySelector("#tlAll"); if(ta) ta.onclick=keep(()=>{ view.tlAll=!view.tlAll; });
+    const rm=m.querySelector(".rmore"); if(rm) rm.ontoggle=()=>{ view.rMore=rm.open; }; }
+  if(view.tab==="record"){ const ct=document.getElementById("ryCalT"); if(ct) ct.onclick=()=>{ view.recMon=!view.recMon; const y=scrollY; render(); scrollTo({top:y}); }; const sb=document.getElementById("rySB"); if(sb){ const cu=sb.querySelector(".rysg.cur")||[...sb.querySelectorAll(".rysg.dk")].pop(); if(cu) sb.scrollLeft=Math.max(0,cu.offsetLeft-(sb.clientWidth-cu.offsetWidth)/2); } }
+  if(view.tab==="record"){ pcBind(m,(w,d)=>{ const f=view.bmFrom, t=(f&&f.tab!=="record"?f.tab:"read"); /* 주일은 오늘 탭의 주일 화면으로 */ view.bmFrom=null; if(view.recD){ ovDone(recBackOv); view.recD=null; } rgGoDay(w,d,t); }); m.querySelectorAll("[data-plgo]").forEach(b=>b.onclick=()=>{ const [w,d]=b.dataset.plgo.split("-").map(Number); view.recD=null; rgGoDay(w,d,"read"); }); const cm=m.querySelector(".rplm[open] .rpl.me"); if(cm) setTimeout(()=>cm.scrollIntoView({block:"center"}),60); }
+  if(view.tab==="record"){ const nq=m.querySelector("#ntQ"); if(nq) nq.oninput=()=>{ view.ntQ=nq.value; const r=m.querySelector("#ntRes"); if(r){ r.innerHTML=noteFind(nq.value); r.querySelectorAll("[data-myn]").forEach(b=>b.onclick=()=>myGo(b)); ntMark(); } }; setTimeout(ntMark,0); }
+  const myGo=b=>noteGo(b.dataset.myn);
+  if(view.tab==="record") m.querySelectorAll("[data-myn]").forEach(b=>b.onclick=()=>myGo(b));
+  if(view.tab==="record"){ m.querySelectorAll("[data-recgo]").forEach(b=>b.onclick=()=>{ if(b.dataset.recgo==="story"){ libOpen(); return; } /* 11-29 목사님: 스토리 모음은 나 탭에서 */ if(b.dataset.seg) view.recSeg=b.dataset.seg; recGo(b.dataset.recgo); }); m.querySelectorAll("[data-rinfo]").forEach(b=>b.onclick=()=>recInfo(b.dataset.rinfo));
+    m.querySelectorAll("[data-recseg]").forEach(b=>b.onclick=()=>{ view.recSeg=b.dataset.recseg; const y=window.scrollY; render(); window.scrollTo({top:y}); });
+    const rb=m.querySelector("#recBack"); if(rb) rb.onclick=()=>{ ovDone(recBackOv); recBack(); };
+    lnBind(m);
+    bmBind(m);
+    m.querySelectorAll("[data-tab-go]").forEach(b=>b.onclick=()=>{ if(b.dataset.today){ view.pre=false; view.revW=null; view.w=here.w; view.d=here.d; view.open=true; } view.tab=b.dataset.tabGo; render(); window.scrollTo({top:0}); }); }
+  bind(); if(view.tab==="admin"&&true) bindDash(m); else document.documentElement.classList.remove("admwide"); if(view.tab==="study") bindStudy(m); else if(typeof bindStudyNotes==="function") bindStudyNotes(); syncHlBar(); if(typeof trackPos==="function"){ lastT=0; trackPos(); } if(TTS.on) ttsMark(false);
+  
+  if(view.tab==="read"&&true&&BIBLE&&view.mapOpen) initMap(dayA(view.w,view.d)); else destroyMap();
+  document.documentElement.dataset.tab=view.tab;
+  tbkSync();
+}
+/* ===== 태블릿 가이드북(11-10 목사님 지시, GPT 검토 반영) =====
+   - 2027 365일표 날 중 가이드북 원고(guide_qt.json, 1–93일)가 있는 날, 본문 탭에서만.
+   - 넓은 화면(1024 이상): 왼쪽 본문 · 오른쪽 가이드북. 좁은 화면: '가이드북' 단추로 가이드북만 크게.
+   - 서식은 인쇄 A5가 아니라 같은 원고를 쓰는 태블릿용 고정 서식 하나(논리 폭 600, 칸 폭에 맞춰 확대·축소). 판 이름 TBK_V.
+   - 필기: 쪽 기준 좌표로 기기 안(IndexedDB)에 저장. 펜은 쓰기, 손가락은 넘기기(손가락으로 쓰기는 직접 켬).
+   - 타이핑: 문항별로 묵상 노트 칸(obs·god·med·pray)과 같은 기록.
+   - ④ 해설은 [쓴 뒤 해설 열기]로 열고, [오늘 묵상 마침]을 따로 눌러 마침. */
+const TBK_V="tg1", TBK_W=600, TBK_BH=Math.round(600*210/148);
+const TBK={data:null,loading:false,page:"m",open:false,tool:"pen",color:"#24407a",finger:false,strokes:[],undo:[],redo:[],ikey:"",ret:null,scale:1};
+try{ TBK.finger=localStorage.getItem("cbsr-tbkfinger")==="1"; TBK.book=true; }catch(e){ TBK.book=true; } /* 11-13 목사님: 책 모양만(큰 글자 보기 없앰) */ /* 11-12 목사님: 기본은 책 모양 그대로(PDF처럼) */ setTimeout(()=>{ if(GBON&&innerWidth>=1024) tbkLoad(); },800); TBK.lw=innerWidth;
+function tbkPref(){ try{ return localStorage.getItem("cbsr-view")||"both"; }catch(e){ return "both"; } } /* both | text | guide */
+function tbkSetPref(v){ try{ localStorage.setItem("cbsr-view",v); }catch(e){} }
+function tbkLoad(){ if(TBK.data||TBK.loading||TBK.err) return; TBK.loading=true; fetch(Y27?"guide_qt.json":"trial26_qt.json").then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); }).then(j=>{ TBK.data=j; TBK.loading=false; tbkSync(); }).catch(()=>{ TBK.loading=false; TBK.err=true; tbkSync(); }); }
+function tbkDay(){ if((!GBON||view.tab!=="read"||view.pre)) return null; if(!TBK.data){ tbkLoad(); return null; }
+  const n=dayNo(view.w,view.d), qt=TBK.data.qt&&TBK.data.qt[n]; return qt?{n,qt,p:dayPlan(view.w,view.d),key:keyOf(view.w,view.d)}:null; }
+const tbkWide=()=>innerWidth>=1024;
+/* 11-11 목사님: 가이드북 있는 날 넓은 태블릿에서는 묵상 탭도 본문+가이드북(스토리는 지금처럼 통독 마친 뒤) */
+function tbkRatio(){ let r=.5; try{ r=+localStorage.getItem("cbsr-tbkr")||.5; }catch(e){} return Math.min(.65,Math.max(.35,r)); }
+function tbkGrip(g){ let on=false, last=0; const rail=()=>parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--rail"))||0;
+  g.onpointerdown=e=>{ e.preventDefault(); const now=Date.now(); if(now-last<350){ document.body.style.setProperty("--tbkr",.5); try{ localStorage.setItem("cbsr-tbkr",".5"); }catch(_){} last=0; if(TBK.fit) TBK.fit(); return; } last=now; on=true; g.classList.add("on"); g.setPointerCapture(e.pointerId); };
+  g.onpointermove=e=>{ if(!on) return; const R=rail(), r=Math.min(.65,Math.max(.35,(innerWidth-e.clientX)/(innerWidth-R))); document.body.style.setProperty("--tbkr",r.toFixed(3)); if(TBK.fit) TBK.fit(); };
+  g.onpointerup=g.onpointercancel=()=>{ if(!on) return; on=false; g.classList.remove("on"); try{ localStorage.setItem("cbsr-tbkr",getComputedStyle(document.body).getPropertyValue("--tbkr").trim()||".5"); }catch(_){} if(TBK.fit) TBK.fit(); }; }
+/* 11-11 GPT 검토 수용: 두 칸이 다 읽기 좋은 폭일 때만 나눔(가이드북 칸 560px 미만이면 글자가 너무 작아짐 → 한 칸을 크게) */
+function tbkFits(){ const rail=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--rail"))||0, a=innerWidth-rail, r=tbkRatio(); return a*r>=560&&a*(1-r)>=420; }
+function tbkSync(){
+  const D=tbkDay(), pref=tbkPref(); let pane=document.getElementById("tbkPane");
+  document.querySelectorAll(".tbkopen,.tbkldr,.tbkback").forEach(x=>x.remove());
+  const split=!!D&&tbkWide()&&pref==="both"&&!TBK.open&&tbkFits(), full=!!D&&!split&&(TBK.open||(tbkWide()&&pref==="guide"));
+  document.body.classList.toggle("tbksplit",split); document.body.classList.toggle("tbkfull",full); document.body.style.setProperty("--tbkr",tbkRatio());
+  if(!D||(!split&&!full)){ if(pane) pane.hidden=true;
+    if(D){ /* 11-12 GPT 검수 R06: 휴대폰에서도 가이드북(쓴 글·손글씨)을 열 수 있게 */ const b=document.createElement("button"); b.className="tbkopen"; b.textContent="가이드북"; if(tbkWide()&&pref==="both") b.title="화면이 좁아 한 칸씩 봅니다"; b.onclick=()=>{ /* 11-13 목사님: 본문만으로 둔 뒤 [가이드북]을 누르면, 자리가 되면 본문과 함께 */ if(tbkWide()&&tbkFits()){ tbkSetPref("both"); TBK.open=false; } else TBK.open=true; tbkSync(); }; document.body.appendChild(b); }
+    /* 11-20 GPT 2차: 가이드북 원고가 아직 없는 날(지금 1–93일 뒤)과 받지 못한 경우를 '원고 없는 날'과 구분해 알림 */
+    if(!D&&GBON&&view.tab==="read"&&!view.pre){ const n=dayNo(view.w,view.d), Q=TBK.data&&TBK.data.qt, mx=Q?Math.max(0,...Object.keys(Q).map(Number).filter(x=>x>0)):0; /* f0(책머리) 같은 숫자 아닌 열쇠는 뺌 */
+      if(TBK.err||(Q&&mx&&n>mx)){ const b=document.createElement("button"); b.className="tbkopen tbkwait"; b.textContent=TBK.err?"가이드북 다시 받기":"가이드북 준비 중";
+        b.onclick=()=>{ if(TBK.err){ TBK.err=false; tbkLoad(); toast("가이드북을 다시 받는 중입니다"); } else toast(`앱 안 가이드북은 지금 ${mx}일째(${fmt(dateOf(...dayWD(mx)),{month:"long",day:"numeric"})})까지 나와 있습니다. 그 뒤는 준비 중입니다.`); }; document.body.appendChild(b); } }
+    tbkRetBtn(); return; }
+  if(!pane){ pane=document.createElement("aside"); pane.id="tbkPane"; document.body.appendChild(pane); }
+  pane.hidden=false; { const bn=document.querySelector(".bnav"); document.body.style.setProperty("--tbknav",(bn?bn.offsetHeight:64)+"px"); } { const ae=document.activeElement; if(!(ae&&ae.classList.contains("tbkta")&&pane.contains(ae)&&TBK.drawn&&TBK.drawn.startsWith(D.key))) tbkDraw(D); } tbkRetBtn(); }
+function tbkRetBtn(){ if(TBK.ret==null||view.tab!=="read") return; const b=document.createElement("button"); b.className="tbkback"; b.textContent="‹ 읽던 곳으로"; b.onclick=()=>{ const y=TBK.ret; TBK.ret=null; b.remove(); scrollTo({top:y,behavior:"smooth"}); if(TBK.retOpen){ TBK.retOpen=false; TBK.open=true; tbkSync(); } }; document.body.appendChild(b); }
+/* 글 안의 절 주소: '마 5:23–24'처럼 책 이름이 있으면 그 책, 없으면 앞에 나온 책, 그것도 없으면 오늘 범위에서 그 장이 하나뿐일 때만(11-11 GPT 검토 수용: 짐작하지 않음).
+   오늘 범위 안이면 왼쪽 본문으로, 밖이면 잠깐 보는 창(날짜·진도는 그대로) */
+/* ---- template3.html 5877–5987줄 ---- */
+  function bind(){ list.querySelectorAll(".rgmr:not(.fix)").forEach(li=>{ const k=+li.dataset.k; let sy=0, dragging=false, pid=null, rowH=0, to=k;
+    li.onpointerdown=e=>{ if(solved) return; sy=e.clientY; dragging=false; pid=e.pointerId; li._h=!!e.target.closest("b"); if(!li._h) return; rowH=li.offsetHeight+6; to=k; try{ li.setPointerCapture(pid); }catch(x){} };
+    li.onpointermove=e=>{ if(pid===null||solved||!li._h) return; const dy=e.clientY-sy; if(!dragging&&Math.abs(dy)>6){ dragging=true; li.classList.add("drag"); if(sel>=0){ sel=-1; list.querySelectorAll(".sel").forEach(x=>x.classList.remove("sel")); } } if(!dragging) return; e.preventDefault();
+      li.style.transform=`translateY(${dy}px)`; to=Math.max(1,Math.min(ord.length,k+Math.round(dy/rowH)));
+      list.querySelectorAll(".rgmr:not(.fix)").forEach(o=>{ const j=+o.dataset.k; if(j===k) return; o.style.transform=(to>k&&j>k&&j<=to)?`translateY(${-rowH}px)`:(to<k&&j<k&&j>=to)?`translateY(${rowH}px)`:""; }); };
+    li.onpointerup=li.onpointercancel=e=>{ if(pid===null) return; pid=null; if(dragging){ dragging=false; if(to!==k){ const a=ord.splice(k-1,1)[0]; ord.splice(to-1,0,a); res.textContent=""; } rows(); return; }
+      if(solved) return; if(sel<0){ sel=k; rows(); } else if(sel===k){ sel=-1; rows(); } else { const a=ord[sel-1]; ord[sel-1]=ord[k-1]; ord[k-1]=a; sel=-1; res.textContent=""; rows(); } }; }); }
+  el.querySelector("#rgmOk").onclick=()=>{ if(solved) return; tries++; const C=cur(), wrong=C.filter((pi,k)=>P[pi][0]!==P[k][0]).length; rows(true);
+    if(!wrong){ solved=true; mem.rgm ||= {}; const kk=keyOf(w,d), o=(mem.rgm[kk] ||= {}); o.ok=Math.max(o.ok||0,1); o.t=tries; save();
+      rgmAll(); res.innerHTML=`<b>모두 맞았습니다!</b> ${tries===1?"한 번에 맞히셨어요.":tries+"번 만에 맞히셨어요."} 길을 따라가 봅니다.`; el.querySelector("#rgmOk").textContent="다시 하기"; el.querySelector("#rgmOk").onclick=()=>{ close(); rgmOpen(w,d,ri); };
+      el.scrollTo({top:0,behavior:"smooth"}); if(prev) mapObj.removeLayer(prev); labels(true); try{ mapActors(mapObj,{route:r.p.map(q=>[q[0],q[1],q[2],0,0]),extra:[],name:r.n,b:r.b},{h:""},w,d); }catch(e){ console.warn(e); } confetti&&confetti(); }
+    else { res.innerHTML=`<b>${wrong}곳</b>이 아직 제자리가 아닙니다. 빨간 칸을 다시 놓아 보세요.${tries>=2?` <button class="linkbtn" id="rgmShow">정답 보기</button>`:""}`;
+      const sb=el.querySelector("#rgmShow"); if(sb) sb.onclick=()=>{ ord=rest.slice(); rows(true); solved=true; res.innerHTML="정답대로 놓았습니다. 길을 따라가 봅니다."; rgmAll(); el.scrollTo({top:0,behavior:"smooth"}); if(prev) mapObj.removeLayer(prev); labels(true); try{ mapActors(mapObj,{route:r.p.map(q=>[q[0],q[1],q[2],0,0]),extra:[],name:r.n,b:r.b},{h:""},w,d); }catch(e){} };
+      setTimeout(()=>{ if(!solved) rows(); },1600); } };
+  function rgmAll(){ if(el.querySelector("#rgmAll")) return; const b=document.createElement("button"); b.className="btn ghost"; b.id="rgmAll"; b.textContent="이 여정 전체 보기 ›"; b.onclick=()=>{ close(); bmOpenRoute(r); }; el.querySelector(".rgmbtns").appendChild(b); }
+  let labLayer=null;
+  function labels(all){ if(labLayer) mapObj.removeLayer(labLayer); labLayer=L.layerGroup().addTo(mapObj); P.forEach((q,i)=>{ const show=all||i===0; L.marker([q[1],q[2]],{interactive:false,icon:L.divIcon({className:"",html:show?`<span class="spl">${esc(q[0])}</span>`:`<span class="rgmdot"></span>`,iconSize:[0,0],iconAnchor:show?[6,8]:[0,0]})}).addTo(labLayer); }); }
+  rows();
+  setTimeout(()=>{ const mel=el.querySelector("#rgmMap"); if(!mel||!window.L) return; mapObj=L.map(mel,{zoomControl:false,attributionControl:true,zoomSnap:.25,scrollWheelZoom:false,dragging:false,touchZoom:false,doubleClickZoom:false,boxZoom:false,keyboard:false}); mapObj.attributionControl.setPrefix(false);
+    mapBase(mapObj,"natural"); mapObj.fitBounds(L.latLngBounds(r.p.map(q=>[q[1],q[2]])),{padding:[34,34],maxZoom:10}); labels(false); drawPrev(); },60); }
+
+/* 지도 화풍(목사님 2026-10-30): 12번 자연색 지도(초록 들판·갈색 산지)로 통일 */
+function mapStyleOf(w,d){ return "natural"; }
+/* 만든 지형 조각만 요청(목사님 태블릿 확대·축소 때 빈 조각·Esri 조각이 네모로 비침, 11/2): 목록에 없는 조각은 요청하지 않고 빈 칸으로 */
+function terrHas(k,z,x,y){ const I=typeof TERRIDX!=="undefined"&&TERRIDX&&TERRIDX[k], X=I&&I[z]&&I[z][x]; if(!X) return false; for(let i=0;i<X.length;i+=2) if(y>=X[i]&&y<=X[i+1]) return true; return false; }
+/* 11/4 GPT 지도 검토: 예전에는 TileLayer에 DIV(속에 확대한 낮은 배율 그림)를 섞어 넣어서, 줌 단계가 바뀔 때 Leaflet이 '아직 안 받은 조각'(complete 없음)으로 보고
+   이미 보이던 지형을 먼저 지움 → 잠깐 바닥이 드러나며 깜빡임. 이제 GridLayer로: 그림이 실제로 그려진 뒤에만 완료, 못 받으면 완료하지 않아 옛 지형이 그대로 남음,
+   지워진 조각의 늦은 완료는 무시 */
+let TerrTL=null; function terrLayer(k,o){ if(!TerrTL) TerrTL=L.GridLayer.extend({
+    createTile(c,done0){ const ly=this, done=(e,x)=>{ if(!x._gone&&ly._map) done0(e,x); }, t=this.options.tk, U=(z,x,y)=>`${t}/${z}/${x}/${y}.webp`, d=document.createElement("div"); d.style.overflow="hidden";
+      let src=null, big=false;
+      if(terrHas(t,c.z,c.x,c.y)) src=U(c.z,c.x,c.y);
+      else if(c.z>8&&terrHas(t,c.z-1,c.x>>1,c.y>>1)){ src=U(c.z-1,c.x>>1,c.y>>1); big=true; } /* 3차 R3-16: 조각이 없는 곳은 한 단계 낮은 조각을 두 배로 키워 메움 */
+      if(!src){ setTimeout(()=>{ if(!d._gone) done(null,d); },0); return d; } /* 원래 지형 자료가 없는 곳(비워 두는 자리) */
+      const im=document.createElement("img"); im.alt=""; im.decoding="async";
+      /* 11-27 GPT 감사 2번: 못 받은 조각은 '완료'로 알리지 않아 옛(흐린) 지형이 남는 대신, 그 자리가 끝까지 흐린 채로 남았음
+         → 1.5초·4초 뒤 두 번 더 받아 보고, 그래도 안 되면 인터넷이 다시 이어질 때 한 번 더(옛 지형은 그동안 그대로) */
+      const retry=(host)=>{ const n=(im._n||0)+1; im._n=n; if(n<=2) setTimeout(()=>{ if(!host._gone&&ly._map) im.src=src+"?r="+n; },n===1?1500:4000);
+        else addEventListener("online",()=>{ if(!host._gone&&ly._map) im.src=src+"?r=on"; },{once:true}); };
+      if(!big){ /* 원래 배율 조각: 그림 한 장만(화면 요소를 늘리지 않게) */ im._im=im; im.onload=()=>{ if(!im._gone) done(null,im); }; im.onerror=()=>{ im._bad=1; retry(im); }; im.src=src; return im; }
+      d._im=im; im.style.cssText=`position:absolute;width:512px;height:512px;max-width:none;left:${-(c.x&1)*256}px;top:${-(c.y&1)*256}px`;
+      im.onload=()=>{ if(!d._gone) done(null,d); };
+      im.onerror=()=>{ d._bad=1; retry(d); }; /* 못 받음: 완료로 알리지 않음 → 그 자리의 옛 지형(부모 조각)이 지워지지 않고 남음 → 다시 받아 봄 */
+      d.appendChild(im); im.src=src; return d; } });
+  const ly=new TerrTL(Object.assign({tk:k,updateWhenIdle:false,updateInterval:120},o)); /* 태블릿(모바일로 분류)에서는 기본값이 '멈춘 뒤에만 조각 갱신'이라 카메라가 따라가는 동안 빈 네모가 오래 남음(11/2 갤럭시탭 영상) */
+  ly.on("tileunload",e=>{ const d=e.tile; d._gone=1; const im=d._im; if(im){ im.onload=im.onerror=null; } });
+  return ly; }
+/* 여정을 열 때 쓸 조각을 미리 받아 둠(서비스 워커가 보관) */
+function terrPrefetch(boxes,alive){ if(typeof TERRIDX==="undefined"||!TERRIDX) return; const U=[], seen=new Set();
+  const tile=(lat,lng,z)=>{ const n=2**z, x=Math.floor((lng+180)/360*n), r=lat*Math.PI/180, y=Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n); return [x,y]; };
+  boxes.forEach(([s,w,nn,e,z])=>{ z=Math.round(z); const ks=z<=9?["terrw"]:z<=11?["terrm"]:[]; if(z>=8) ks.push("terrhi");
+    ks.forEach(k=>{ const zz=k==="terrw"?Math.min(9,z):k==="terrm"?Math.min(11,z):Math.min(13,z); const [x0,y0]=tile(nn,w,zz), [x1,y1]=tile(s,e,zz);
+      for(let x=x0;x<=x1;x++) for(let y=y0;y<=y1;y++){ const u=`${k}/${zz}/${x}/${y}.webp`; if(!seen.has(u)&&terrHas(k,zz,x,y)){ seen.add(u); U.push(u); } } }); });
+  const L0=U.slice(0,320); let i=0; const next=()=>{ if(i>=L0.length||(alive&&!alive())) return; const u=L0[i++]; fetch(u).catch(()=>{}).finally(next); }; for(let k=0;k<4;k++) next(); }
+/* 지도 이름(11/4 목사님): 랜드마크 산 넷은 늘 보이고, '지명' 단추로 나라·땅, 성읍, 산, 광야·골짜기를 켜고 끔. 개역개정 표기, 자리는 대략.
+   [이름, 위도, 경도, 갈래(lmk 늘 보임 · r 나라·땅 · c 성읍 · m 산 · d 광야·골짜기), 보이기 시작하는 배율, 신약 이름] */
+const NMLS=[["헐몬 산",33.42,35.86,"lmk",5],["시내 산(호렙 산)",28.54,33.97,"lmk",5],["시온 산",31.772,35.229,"lmk",5],["갈멜 산",32.70,35.07,"lmk",5],
+ ["애굽",30.1,31.0,"r",5],["블레셋",31.55,34.55,"r",6.5],["유다",31.5,35.05,"r",6.5,"유대"],["사마리아",32.25,35.17,"r",7],["갈릴리",32.95,35.33,"r",7],["모압",31.35,35.82,"r",6.5],["암몬",31.98,36.02,"r",6.5],["에돔",30.6,35.6,"r",6.5],["길르앗",32.32,35.86,"r",7],["바산",32.85,36.2,"r",7],["아람",33.9,36.7,"r",5.5,"수리아"],["미디안",28.45,35.35,"r",5.5],["데가볼리",32.5,35.97,"r",7,"",1],
+ ["두로",33.27,35.2,"c",7],["시돈",33.56,35.37,"c",7],["다메섹",33.51,36.29,"c",6.5],["예루살렘",31.785,35.225,"c",6.5],["여리고",31.87,35.44,"c",8],["브엘세바",31.24,34.79,"c",7.5],["헤브론",31.53,35.1,"c",8],["가사",31.5,34.46,"c",7.5],["욥바",32.05,34.75,"c",8],["가이사랴",32.5,34.89,"c",8,"",1],["세겜",32.21,35.28,"c",8],["벧엘",31.93,35.22,"c",8.5],["실로",32.06,35.29,"c",8.5],["므깃도",32.58,35.18,"c",8.5],
+ ["다볼 산",32.69,35.39,"m",8],["길보아 산",32.47,35.43,"m",8.5],["그리심 산",32.2,35.27,"m",9],["에발 산",32.234,35.273,"m",9.5],["느보 산",31.77,35.73,"m",8],["감람 산",31.78,35.25,"m",10],
+ ["이스르엘 골짜기",32.6,35.28,"d",8],["유대 광야",31.55,35.33,"d",8],["바란 광야",30.35,34.6,"d",6],["신 광야",28.85,33.4,"d",6.5],["수르 광야",30.75,33.55,"d",6.5],["아라바",30.55,35.17,"d",7],["엘라 골짜기",31.69,34.96,"d",9.5],["소렉 골짜기",31.77,34.95,"d",9.5],["네게브",30.95,34.85,"d",7]];
+function nmPane(map){ if(!map.getPane("nmP")) map.createPane("nmP").style.zIndex=450; return "nmP"; }
+function nmMarks(map,list,nt,skip){ const g=L.layerGroup(); list.forEach(([n0,la,lo,k,z,ntn,ntOnly])=>{ if(ntOnly&&!nt) return; const n=(nt&&ntn)||n0; if(skip&&skip.has(n)) return;
+    const m=L.marker([la,lo],{pane:nmPane(map),interactive:false,keyboard:false,icon:L.divIcon({className:"nmi",html:`<span class="nml nml-${k}">${k==="lmk"||k==="m"?"<i>▲</i>":""}${esc(n)}</span>`,iconSize:[0,0]})}); m._z=z; g.addLayer(m); });
+  const vis=()=>{ const zz=map.getZoom(); g.eachLayer(m=>{ const e=m.getElement&&m.getElement(); if(e) e.style.display=zz>=m._z?"":"none"; }); };
+  g.on("add",()=>{ setTimeout(vis,0); map.on("zoomend",vis); }); g.on("remove",()=>map.off("zoomend",vis)); return g; }
+function nmOn(){ return !!(mem&&mem.nmOn); }
+function nmSet(map,on,nt,skip){ if(on){ if(!map._nmL){ map._nmL=nmMarks(map,NMLS.filter(x=>x[3]!=="lmk"),nt,skip); } map._nmL.addTo(map); } else if(map._nmL) map.removeLayer(map._nmL);
+  map.getContainer().classList.toggle("nmon",!!on); }
+function nmToggle(map,btn,nt,skip){ mem.nmOn=!nmOn(); save(); nmSet(map,nmOn(),nt,skip); if(btn) btn.setAttribute("aria-pressed",nmOn()); }
+function mapBase(map,st,water){ const el=map.getContainer(); if(st!=="terrain"&&!document.getElementById("mapFont")){ const l=document.createElement("link"); l.id="mapFont"; l.rel="stylesheet"; l.href="https://fonts.googleapis.com/css2?family=Jua&family=Gaegu:wght@700&display=swap"; document.head.appendChild(l); } MAPST.forEach(x=>el.classList.remove("mst-"+x)); el.classList.add("mst-"+st);
+  if(st==="natural"){ /* 타일을 못 받으면(오프라인) 아래의 단순한 땅 모양이 보입니다 */ if(!map.getPane("nlbase")){ map.createPane("nlbase").style.zIndex=150; } NEARLAND.forEach(r=>L.polygon(r,{pane:"nlbase",className:"nl nlfb",interactive:false}).addTo(map));
+    /* 확대·축소로 지도 조각을 새로 받는 동안 빈 곳이 파랗게 튀지 않도록, 6배율 지도를 아래에 한 겹 깔아 둠(5배율 이상에서만) */
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Physical_Map/MapServer/tile/{z}/{y}/{x}",{minNativeZoom:6,maxNativeZoom:6,minZoom:5,maxZoom:13,keepBuffer:8,zIndex:0,updateWhenZooming:false}).addTo(map);
+    const tlNet=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Physical_Map/MapServer/tile/{z}/{y}/{x}",{maxNativeZoom:8,maxZoom:13,zIndex:1,keepBuffer:map.options.keepBuf||2,updateWhenIdle:false,updateInterval:150,className:"physb",attribution:"지도: Esri, US National Park Service · 해안선: Natural Earth"}).addTo(map);
+    /* 산 그림자(목사님 2026-10-31): 몇 지역만 덧댄 지형 조각은 PC에서 네모 경계가 보여서 걷어 내고, 온 세계가 한 장으로 이어진 Esri 음영 지도를 곱하기로 겹침.
+       바탕 지도는 8배율까지만 자세하지만 음영은 13배율까지 자세해서, 확대해도 산과 골짜기가 또렷함 */
+    /* 11/12 목사님(태블릿 영상 '번쩍임'): 날아가듯 옮기거나 확대할 때 새 배율의 음영 조각이 오기 전 그 자리가 밝은 네모로 비었다가 어두워지며 번쩍임.
+       → 음영을 자기 칸(pane)에 모으고, 6배율 음영을 아래에 늘 한 겹 깔아 둠. 자세한 음영 조각이 그 위를 덮으므로 두 겹으로 진해지지 않고,
+         곱하기·흐리기는 칸 전체에 한 번만 걸어 예전과 같은 진하기. 지형 조각은 예전처럼 음영 위(별도 칸) */
+    if(!map.getPane("hsP")){ const hp=map.createPane("hsP"); hp.style.zIndex=201; hp.style.mixBlendMode="multiply"; hp.style.opacity=".55"; hp.style.pointerEvents="none"; const tp=map.createPane("terrP"); tp.style.zIndex=202; tp.style.pointerEvents="none"; }
+    const HSU="https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}";
+    L.tileLayer(HSU,{pane:"hsP",minNativeZoom:6,maxNativeZoom:6,minZoom:5,maxZoom:13,keepBuffer:8,zIndex:0,updateWhenZooming:false}).addTo(map); /* 11-27 GPT 감사 9번: 3배율까지 6배율 조각으로 채우면 같은 넓이에 64배 많은 조각 → 바탕 지도처럼 5배율부터(그 아래는 자세한 음영 층이 제 배율로 채움) */
+    /* 깔아 두는 6배율 바탕·음영은 성경 땅 전체(이탈리아~메소보다미아)가 90장 남짓이라, 처음 한 번 미리 받아 둠 → 먼 곳으로 날아가도 빈 곳이 밝게 튀지 않음 */
+    if(!window._z6pre){ window._z6pre=1; setTimeout(()=>{ const B=["https://server.arcgisonline.com/ArcGIS/rest/services/World_Physical_Map/MapServer/tile/6/","https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/6/"], U=[];
+      for(let y=23;y<=27;y++) for(let x=33;x<=41;x++) B.forEach(b=>U.push(`${b}${y}/${x}`)); let i=0; const nx=()=>{ if(i>=U.length) return; const im=new Image(); im.onload=im.onerror=nx; im.src=U[i++]; }; for(let k=0;k<4;k++) nx(); },600); }
+    L.tileLayer(HSU,{pane:"hsP",maxNativeZoom:13,maxZoom:13,zIndex:1,keepBuffer:map.options.keepBuf||3,updateWhenIdle:false,updateInterval:150,attribution:"음영: Esri, USGS, NASA 외"}).addTo(map);
+    /* 자세한 지형(목사님 2026-11-02 승인): 요단·갈릴리·사해 권역은 고도 원자료로 배율마다 만든 조각을 위에 덮음(8–13배율).
+       사해는 물이 줄기 전 물가로. 가장자리는 투명하게 바깥 Esri 바탕과 이어짐 */
+    /* 넓은 지역(이탈리아~메소보다미아 5–9배율, 레반트·시내·애굽 10–11배율)도 같은 방식의 지형 조각으로(11/2) */
+    if(typeof TERRWIDE!=="undefined"&&TERRWIDE) [["terrw",6],["terrm",7]].forEach(([k,zi])=>{ const W=TERRWIDE[k]; if(!W) return; const R=W.regs, b=L.latLngBounds([[Math.min(...R.map(r=>r[2])),Math.min(...R.map(r=>r[0]))],[Math.max(...R.map(r=>r[3])),Math.max(...R.map(r=>r[1]))]]);
+      /* 11/4: 7배율 지형을 맨 아래에 늘 깔던 것은 휴대폰에서 그림이 너무 많아 지형·지명이 그려지지 않아(목사님 영상) 뺌 */
+      /* 11/15 목사님(태블릿 영상, 아직 깜빡임): 지형 조각(짙은 황토색)이 오기 전 그 자리가 밝은 바탕 지도로 비어 네모가 번쩍임.
+         → 5배율 지형을 한 겹 늘 깔아 둠. 5배율은 성경 땅 전체가 수십 장이라 휴대폰에도 가벼움(11/4에 뺀 7배율 바닥보다 훨씬 적음). 날아가는 동안에도 계속 채움 */
+      /* 11/16 목사님(태블릿 영상 "뭔가 아주 잘못됐어요"): 위 5배율 바닥과 날아가는 동안 채우기를 넣은 뒤 태블릿에서 지도 조각이 비거나 네모로 엇갈려 그려짐(그림이 너무 많음) → 11/15 이전으로 되돌림 */
+      terrLayer(k,{pane:"terrP",minZoom:W.minZoom,minNativeZoom:W.minZoom,maxNativeZoom:W.maxZoom,maxZoom:13,bounds:b,zIndex:zi,className:"terrhi",keepBuffer:map.options.keepBuf||3}).addTo(map); });
+    if(typeof TERRHI!=="undefined"&&TERRHI) terrLayer("terrhi",{pane:"terrP",minZoom:TERRHI.minZoom,minNativeZoom:TERRHI.minZoom,maxNativeZoom:TERRHI.maxZoom,maxZoom:13,bounds:TERRHI.bounds,zIndex:8,className:"terrhi",keepBuffer:map.options.keepBuf||3,attribution:"지형: AWS Terrain Tiles(SRTM)"}).addTo(map);
+    { const inTour=!!el.closest(".bmt2"); nmMarks(map,NMLS.filter(x=>x[3]==="lmk"),false,null).addTo(map); /* 랜드마크 산 넷은 늘(11/4 목사님) */
+      if(!inTour&&map.dragging&&map.dragging.enabled()&&el.offsetHeight>220){ const C=L.Control.extend({options:{position:"topright"},onAdd(){ const b=L.DomUtil.create("button","nmbtn"); b.type="button"; b.textContent="지명"; b.setAttribute("aria-pressed",nmOn()); b.setAttribute("aria-label","지명 켜고 끄기"); L.DomEvent.disableClickPropagation(b); b.onclick=()=>nmToggle(map,b,false,null); return b; }}); new C().addTo(map); if(nmOn()) nmSet(map,true,false,null); } }
+    /* 바탕 지도를 못 받으면(인터넷 끊김) 지도 위에 알림. 지명·본문·목록은 그대로 쓸 수 있음 */
+    { let ok=0, bad=0, note=null; tlNet.on("tileload",()=>{ ok++; if(note){ note.remove(); note=null; } }); tlNet.on("tileerror",()=>{ bad++; if(!ok&&bad>=4&&!note){ note=document.createElement("div"); note.className="mapnet"; note.textContent="지도 바탕을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요. 지명과 본문은 그대로 볼 수 있습니다."; el.appendChild(note); } }); }
+    /* 바탕 지도는 8배율 원본을 늘려 쓰므로 크게 확대하면 네모 얼룩이 보임 → 그 배율에서만 바탕을 살짝 흐리게(산 그림자는 그대로 또렷) */
+    const pz=()=>{ const z=map.getZoom(); el.classList.toggle("pz9",z>=8.75&&z<9.75); el.classList.toggle("pz10",z>=9.75); }; map.on("zoomend",pz); map.whenReady(pz);
+    /* 물 이름표(11/2, GPT 지도 제안): 파란 선만으로는 무슨 강인지 모름 → 개역개정 이름을 물 위에 직접. 배율에 맞는 것만 */
+    { const WL=[["요단 강",32.28,35.585,-84,8,13],["염해",31.5,35.49,0,7,13],["갈릴리 바다",32.82,35.592,0,9,13],["대해",33.0,33.6,0,5,9],["홍해",27.2,34.3,-50,5,9],["나일 강",28.5,30.86,-82,6,10],["유브라데",35.4,39.9,-35,5,9],["힛데겔",35.1,43.38,-58,5,9]];
+      map._wl=WL;
+      const lay=WL.map(([t,a,o,r,z0,z1])=>({z0,z1,m:L.marker([a,o],{interactive:false,keyboard:false,icon:L.divIcon({className:"",html:`<span class="wlab" style="transform:translate(-50%,-50%) rotate(${r}deg)">${t}</span>`,iconSize:[0,0]})})}));
+      const wz=()=>{ const z=map.getZoom(); lay.forEach(l=>{ const on=z>=l.z0&&z<=l.z1; if(on&&!map.hasLayer(l.m)) l.m.addTo(map); else if(!on&&map.hasLayer(l.m)) map.removeLayer(l.m); }); }; map.on("zoomend",wz); map.whenReady(wz); }
+    /* 강줄기(요단·나일·유브라데·힛데겔 등, Natural Earth): 강을 건너는 장면이 보이도록 */
+    if(typeof RIVERS!=="undefined"){ const rw=()=>map.getZoom()>=8?3.6:map.getZoom()>=6?2.4:1.6, RL=RIVERS.map(([n,p])=>L.polyline(p,{color:"#3d8fcf",weight:rw(),opacity:.9,interactive:false,className:"river"}).addTo(map)); map.on("zoomend",()=>{ const w=rw(); RL.forEach(l=>l.setStyle({weight:w})); }); }
+    return; }
