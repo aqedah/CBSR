@@ -475,6 +475,7 @@ html,body,.pg,.pg *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .pg .axst .stn.axd{width:2.2mm;height:2.2mm;margin-top:1.5mm}.pg .axst b{font-size:9.6pt}.pg .axst p{margin:.4mm 0 0;font-size:9.4pt;line-height:1.6;text-align:justify}
 .pg .axgil{background:color-mix(in srgb,var(--main) 8%,#fff);border-left:.8mm solid var(--main);padding:2.4mm 3mm;font-size:9pt;line-height:1.7;text-align:justify}
 .pg table.ctoc tr.sub td{padding:.55mm 0;font-size:8.6pt;color:#555}.pg table.ctoc tr.sub td.ct span{padding-left:4mm}
+.pg.pverse .pvb{position:absolute;left:0;right:0;top:62mm;text-align:center;font-family:"Noto Serif KR",serif}.pg.pverse .pvb p{margin:0;font-size:12.6pt;line-height:2.15;color:#222;word-break:keep-all}.pg.pverse .pvb i{display:block;width:9mm;border-top:.4mm solid var(--main);margin:8mm auto 4.5mm}.pg.pverse .pvb b{font-family:"Noto Sans KR",sans-serif;font-size:9pt;font-weight:500;color:var(--main);letter-spacing:.02em} /* 12-26 3쪽 말씀 */
 .pg.pshort .fp{font-size:10.8pt;line-height:2.05;margin-top:9mm}.pg.pshort .fsig{margin-top:7mm}
 /* ── 11-20 책머리 새 틀: 도구 10–13쪽, 쓰는 법 다섯 걸음 ── */
 .howpgx .hsteps.s3,.howpgx .hsteps.s2{display:flex;gap:2.4mm}
@@ -1355,7 +1356,9 @@ function pCopy(q){ const f=F(q); return `<div class="pg fm q${q}">
 <p class="cp"><b>${esc(f.cvt.replace(/\n/g,' '))}</b> ${esc(f.cvs)}</p>
 ${paras(f.cp).map(t=>t.split('\n').map(x=>`<p class="cp">${esc(x)}</p>`).join('')+'<p class="cp">&nbsp;</p>').join('')}
 <p class="cp">펴낸 곳 ${esc(f.ch)}</p></div><div class="pn">2</div></div>`; }
-function pPreface(q){ const f=F(q); return `<div class="pg fm r q${q}${String(f.pbody||'').length<320?' pshort':''}">
+function pPreface(q){ const f=F(q);
+  if(!String(f.phead||'').trim()) return `<div class="pg fm r q${q} pverse"><div class="pvb">${lines(f.pbody).map(t=>`<p>${bold(t)}</p>`).join('')}<i></i><b>${esc(f.psig)}</b></div><div class="pn">3</div></div>`; /* 12-26 목사님: 서문 대신 말씀만 */
+  return `<div class="pg fm r q${q}${String(f.pbody||'').length<320?' pshort':''}">
 <p class="fh">${esc(f.phead)}</p>${paras(f.pbody).map(t=>`<p class="fp">${bold(t)}</p>`).join('')}
 <p class="fsig">${esc(f.psig)}</p><div class="pn">3</div></div>`; }
 function pHow1(q,sample){ const f=F(q);
@@ -1418,7 +1421,7 @@ function pBooks(q){ const f=F(q); const bl=bookList(q); const ds=qDays(q); const
   const rows=ED.trial?[[f.phead,3-k1],['통독표 — 날마다 읽을 곳',5-k1],[f.howhead,8-k2],[f.symhead,10-k2],[f.dshead,12-k2],[f.gnhead+' · '+f.whhead,14-k2],  /* 11-20 체험판도 새 책머리 차례 */
     ['통독 — '+ds[0].m+'월 '+ds[0].d+'일부터 '+last.m+'월 '+last.d+'일까지',FRONT+1],
     ...(ED.ax26?[['부록 · 대림절과 송구영신 묵상',n],...ED.ax26.rows.map((r,i)=>['   '+r[1]+' — '+r[2],ED.ax26.start+4*i])]:[['부록 · '+((typeof MEM100!=='undefined'&&MEM100.title)||'꼭 외울 말씀 100'),n]])]
-   :[[f.phead,3],['365일 통독표',5],[f.howhead,8],[f.symhead,10],[f.dshead,12],['성경의 장르와 갈래',14],  /* 11-20 새 책머리 차례, 12-26 목사님: 줄표는 빼고 가운뎃점은 콜론으로 */
+   :[...(String(f.phead||'').trim()?[[f.phead,3]]:[]),['365일 통독표',5],[f.howhead,8],[f.symhead,10],[f.dshead,12],['성경의 장르와 갈래',14],  /* 11-20 새 책머리 차례, 12-26 목사님: 줄표는 빼고 가운뎃점은 콜론으로 */
     [bookOf(ds[0].t)[0]===bookOf(last.t).slice(-1)[0]?bookOf(last.t).slice(-1)[0]:bookOf(ds[0].t)[0]+'부터 '+bookOf(last.t).slice(-1)[0]+'까지',FRONT+1],
     ...(AXD(q)||q===1?[['부록: '+(AXD(q)?AXD(q).name:'성막'),n]]:[]),...(noteK(q)?[['부록: 날마다 읽는 해설',n+AXD(q).pages.length]]:[]),[(F(q).rvhead||'이 권을 마치며'),n+axK(q)],...(MEM27?[['부록: '+((typeof MEM100!=='undefined'&&MEM100.title)||'꼭 외울 말씀 100'),n+axK(q)+1]]:[])];
   rows.sort((a,b)=>a[1]-b[1]);
@@ -1925,7 +1928,7 @@ const FSPEC=[
  ['--','저작권 (2쪽)'],
  ['cp','저작권 글 (빈 줄로 묶음)',5],
  ['--','서문 (3쪽)'],
- ['phead','서문 제목',1],['pbody','서문 본문 (빈 줄로 문단, **굵게**)',12],['psig','서명',1],
+ ['phead','서문 제목 (비우면 말씀 지면)',1],['pbody','서문 본문 또는 말씀 (한 줄씩)',12],['psig','서명 또는 장절',1],
  ['--','이 책 쓰는 법 (8–9쪽)'],
  ['howhead','제목',1],['howlead','머리글',3],['howcap','아래 덧말',3],
  ['demo','읽은 손 시범 — 한 줄에 「한 일|예」',4],
