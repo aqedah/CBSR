@@ -3020,7 +3020,7 @@ html.v2 body details.qtfold.qtj>section{padding:0 0 14px}
 
 <div class="wrap">
   <header class="top">
-    <div class="brand"><span id="brandL">이야기통독(시험판) · <span id="planName"></span></span><span class="topbtns"><span id="hdx"></span><button class="tourbtn" id="tourBtn" hidden>둘러보기</button><button class="menubtn" id="menuBtn" aria-label="메뉴 열기"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></span></div>
+    <div class="brand"><span id="brandL">이야기통독 · <span id="planName"></span></span><span class="topbtns"><span id="hdx"></span><button class="tourbtn" id="tourBtn" hidden>둘러보기</button><button class="menubtn" id="menuBtn" aria-label="메뉴 열기"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></span></div>
     <div class="date" id="dateLine"></div>
     <div class="where" id="whereLine"></div>
     <div id="noticeBox"></div>
@@ -3144,6 +3144,7 @@ mem.done ||= {}; mem.qt ||= {}; for(const k in mem.qt) fixKv(mem.qt[k]);
 /* 12월에 QR로 미리 적은 2027 인도자 기록(ldr27:)을 2027년 첫 실행 때 한 번 옮김(같은 날은 나중에 적은 것) */
 if(!NOWOFF&&ED>=2027){ try{ const s=localStorage.getItem("ldr27:"+KEY); if(s&&!localStorage.getItem("cbsr-ldr27-in")){ const P=(JSON.parse(s)||{}).ldr||{}; mem.ldr=mem.ldr||{}; for(const n in P){ const a=mem.ldr[n], b=P[n]; if(b&&(!a||(b.at||0)>(a.at||0))) mem.ldr[n]=b; } localStorage.setItem(KEY,JSON.stringify(mem)); localStorage.setItem("cbsr-ldr27-in","1"); } }catch(e){} }
 /* 2027판 통독표: 경계가 바뀐 여섯 날(69·70·235·236·262·263)을 고치고, 예전 표에 맞춘 요약·안내·퀴즈는 비웁니다 */
+const PLAN26=PLAN.plan; /* 새해 결산(1/1–1/10)이 지난해 통독표로 세도록 남겨 둠 */
 if(Y27){ mem.start=DEFAULT_START; y27Remap(); }
 else {}
 /* 예전 '주일~금 읽기' 설정을 쓰던 분은 월요일 시작으로 되돌립니다 */
@@ -3257,8 +3258,8 @@ const here=posOfToday();
 let view={w:here.w,d:here.d,tab:"today",open:false,quiz:null,wquiz:null,mapOpen:true};
 /* 11-13 목사님 "잠깐 홈에 갔다 와도 로딩창": 휴대폰 브라우저가 뒤로 간 탭을 지워 버리면 다시 열 때 처음부터 불러옴(앱이 막을 수 없음).
    그래서 ① 나갈 때 보던 탭·날짜·위치를 적어 두고 ② 30분 안에 다시 열리면 그 자리로 돌려놓음. 새 세션(30분 넘음)이면 오늘 화면부터 */
-let RESY=null; try{ const R=JSON.parse(sessionStorage.getItem("cbsr-resume")||"null"); if(R&&Date.now()-R.t<30*60*1000&&R.u===location.search){ Object.assign(view,{w:R.w,d:R.d,tab:R.tab,open:!!R.open}); RESY=R.y||0; } }catch(e){}
-const resSave=()=>{ try{ sessionStorage.setItem("cbsr-resume",JSON.stringify({t:Date.now(),u:location.search,w:view.w,d:view.d,tab:view.tab,open:view.open,y:Math.round(scrollY)})); }catch(e){} };
+let RESY=null; try{ const R=JSON.parse(sessionStorage.getItem("cbsr-resume")||"null"); if(R&&Date.now()-R.t<30*60*1000&&R.u===location.search&&(R.ed||ED_Y)===ED_Y){ /* 해가 바뀌었으면 옛 자리 대신 새해 오늘부터 */ Object.assign(view,{w:R.w,d:R.d,tab:R.tab,open:!!R.open}); RESY=R.y||0; } }catch(e){}
+const resSave=()=>{ try{ sessionStorage.setItem("cbsr-resume",JSON.stringify({t:Date.now(),u:location.search,ed:ED_Y,w:view.w,d:view.d,tab:view.tab,open:view.open,y:Math.round(scrollY)})); }catch(e){} };
 addEventListener("pagehide",resSave); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden") resSave(); });
 const TRY_DAYS=[[35,0,"요 1–4장","장면·인물 비교"],[9,3,"삼상 16–20장","성경 저자의 정보·판단"],[16,0,"욥 1–7장","독자는 알고 인물은 모름"],[17,3,"시 19–24편","시에서 도구를 억지로 쓰지 않는지"]];
 
@@ -3619,7 +3620,15 @@ function yvDeckOld(ret){ const y=yvYear(), el=document.createElement("div"); el.
 /* ===== 한 해 결산(12월 31일부터 1월 10일까지 기록 탭 배너) ===== */
 const yrOpenNow=()=>{ const n=NOW(), m=n.getMonth(), d=n.getDate(); return (m===11&&d===31)||(m===0&&d<=10); };
 const yrYear=()=>{ const n=NOW(); return n.getMonth()===0?n.getFullYear()-1:n.getFullYear(); };
-function yrStats(Y){ const keys=Object.keys(mem.done).filter(k=>{ const [w,d]=k.split("-").map(Number); return PLAN.plan[w-1]&&PLAN.plan[w-1][d]&&dateOf(w,d).getFullYear()===Y; });
+function yrStats26(){ const H=(mem.hist||{})[2026]||{}, dn=H.done||{}, qt=H.qt||{}, P=k=>{ const [w,d]=k.split("-").map(Number); return (PLAN26[w-1]||[])[d]; }, D=k=>{ const [w,d]=k.split("-").map(Number); return new Date(2026,0,1+(w-1)*7+d); };
+  const all=[]; PLAN26.forEach((W,wi)=>(W||[]).forEach((p,d)=>{ if(p&&p.ch) all.push(keyOf(wi+1,d)); }));
+  const keys=all.filter(k=>dn[k]), qtK=all.filter(k=>qt[k]&&qt[k].done), mon=Array(12).fill(0); let ch=0, run=0, best=0;
+  keys.forEach(k=>{ ch+=P(k).ch.length; mon[D(k).getMonth()]++; }); all.forEach(k=>{ run=dn[k]?run+1:0; best=Math.max(best,run); });
+  const AM={}, C={}, KV=[]; [...new Set([...qtK,...keys])].forEach(k=>{ const q=qt[k]||{}; Object.keys(q.amen||{}).forEach(t=>AM[t]=(AM[t]||0)+1); Object.values(q.samen||{}).forEach(x=>{ const e=rxOf((x&&x.r)||"amen")[1]; C[e]=(C[e]||0)+1; }); if(q.done&&q.kv){ const v=String(q.kv).split(":").map(Number); if(vtxt(v)) KV.push([q.doneAt||"",v]); } });
+  KV.sort((a,b)=>a[0].localeCompare(b[0]));
+  const bk={}; all.forEach(k=>P(k).ch.forEach(([b])=>{ bk[b]=(bk[b]===undefined?true:bk[b])&&!!dn[k]; }));
+  return {Y:2026,days:keys.length,ch,mon,best,qt:qtK.length,am:Object.entries(AM).sort((a,b)=>b[1]-a[1]).slice(0,3),rx:C,kv:KV.map(x=>x[1]),books:Object.keys(bk).filter(b=>bk[b]).map(Number).sort((a,b)=>a-b),total:all.length}; }
+function yrStats(Y){ if(Y===2026&&Y27) return yrStats26(); const keys=Object.keys(mem.done).filter(k=>{ const [w,d]=k.split("-").map(Number); return PLAN.plan[w-1]&&PLAN.plan[w-1][d]&&dateOf(w,d).getFullYear()===Y; });
   let ch=0; const mon=Array(12).fill(0); keys.forEach(k=>{ const [w,d]=k.split("-").map(Number); ch+=dayPlan(w,d).ch.length; mon[dateOf(w,d).getMonth()]++; });
   const all=[]; PLAN.plan.forEach((W,wi)=>(W||[]).forEach((P,di)=>{ if(P&&dateOf(wi+1,di).getFullYear()===Y) all.push(keyOf(wi+1,di)); })); let run=0,best=0; all.forEach(k=>{ if(mem.done[k]){ run++; best=Math.max(best,run); } else run=0; });
   const qtK=Object.keys(mem.qt).filter(k=>{ const q=mem.qt[k]; if(!q||!q.done) return false; const [w,d]=k.split("-").map(Number); return PLAN.plan[w-1]&&PLAN.plan[w-1][d]&&dateOf(w,d).getFullYear()===Y; });
@@ -4737,7 +4746,7 @@ function qtKV(q,A,cands,key){
   if(!q.kv&&(q.done||q.vi||q.med)){ const old=qtVerses(A,godTraits(A),key); const o=old[Math.min(q.vi||0,Math.max(0,old.length-1))]; if(o){ q.kv=vId(o); save(); } }
   return (vById(A,q.kv)||cands[0]); }
 /* 다음 일정과 그날의 질문 */
-function nextUp(w,d){  let nw=w, nd2=d+1; if(nd2>=nd(w)){ nw=w+1; nd2=0; } if(!PLAN.plan[nw-1]) return "";
+function nextUp(w,d){  let nw=w, nd2=d+1; if(nd2>=nd(w)){ nw=w+1; nd2=0; } if(!PLAN.plan[nw-1]) return ED===2026&&typeof P27!=="undefined"?`<div class="nextup"><span class="k">다음 본문 · 2027년 1월 1일(금)</span><b>${esc(P27[0].label)}</b>${P27[0].topic?`<p>${esc(P27[0].topic)}</p>`:""}${isHere(w,d)?`<p class="nucd"><b id="qtCount">--:--:--</b> 뒤, 자정에 열립니다</p>`:""}</div>`:"";
   const dt=dateOf(nw,nd2), when=fmt(dt,{month:"long",day:"numeric"})+"("+DAYN[dt.getDay()]+")";
   
   const e=EYE[keyOf(nw,nd2)];
@@ -5172,7 +5181,7 @@ function storyEndHTML(s,w,d){ const key=keyOf(w,d), q=qtOf(key);
   if(s.k==="fin"){ if(!q.done) return `<div class="sbox"><span class="slab">오늘의 말씀 카드</span><h2>묵상을 마치면 오늘의 말씀 카드가 만들어집니다</h2><div class="sfbtn"><button class="btn" data-sgo="-1">‹ 돌아가서 마치기</button></div></div>`;
     const kv=storyQT(w,d).kv, dt=dateOf(w,d);
     return `<div class="sbox sfin"><span class="slab">오늘의 말씀 카드 · ${esc(fmt(dt,{month:"long",day:"numeric"}))}</span>${kv?`<div class="sbigq">${esc(kv.t)}</div><div class="sref">${esc(PLAN.abbr[kv.b-1])} ${kv.c}:${kv.v}</div>`:`<h2>${esc(dayPlan(w,d).label)}</h2>`}${q.med?`<p class="smine">${esc(q.med)}<small>나의 한 줄</small></p>`:""}<button class="tgrw" data-tgr="1" hidden></button><p class="sstat">묵상 한 날 ${qtDayCount()}일 · 연속 ${qtCalStreak()}일</p><div class="sfbtn"><button class="btn ghost" id="sShare">말씀 나누기</button><button class="btn" data-sgo="1">내일 본문 ›</button></div></div>`; }
-  const N=nextWD(w,d); if(!N) return `<div class="sbox snext"><span class="slab">마지막 날</span><h1>통독을 마쳤습니다</h1><div class="sfbtn"><button class="btn" id="sEnd">닫기</button></div></div>`;
+  const N=nextWD(w,d); if(!N) return `<div class="sbox snext"><span class="slab">마지막 날</span><h1>통독을 마쳤습니다</h1>${ED===2026&&typeof P27!=="undefined"?`<p>새해 1월 1일, ${esc(P27[0].label)}부터 다시 읽습니다.</p>${isHere(w,d)?`<div class="scount" id="sCount" aria-live="off">--:--:--</div><p class="scnote">자정에 열립니다</p>`:""}`:""}<div class="sfbtn"><button class="btn" id="sEnd">닫기</button></div></div>`;
   const P2=dayPlan(N[0],N[1]), dt=dateOf(N[0],N[1]), live=isHere(w,d);
   return `<div class="sbox snext"><span class="slab">내일 본문 · ${esc(fmt(dt,{month:"long",day:"numeric"}))}(${DAYN[dt.getDay()]})</span><h1>${esc(P2.topic||P2.label)}</h1><p>${esc(P2.label)}</p>${live?`<div class="scount" id="sCount" aria-live="off">--:--:--</div><p class="scnote">자정에 열립니다</p>`:`<p class="scnote">지금 바로 열 수 있습니다</p>`}<div class="sfbtn">${`<button class="btn ghost" id="sToCh">도전 하나</button>`}<button class="btn ghost" id="sToRec">나의 기록</button><button class="btn" id="sEnd">닫기</button></div></div>`; }
 function phPos(fx,v){ const m=String(fx||"50% 50%").match(/([\d.]+)%\s+([\d.]+)%/); let x=m?+m[1]:50, y=m?+m[2]:50; /* 11/4 목사님: 같은 그림을 이어 쓸 때 좌우로 18%씩 옮기던 것은 인물을 잘라서 뺌(확대·천천히 움직임으로만 다르게) */ return x+"% "+y+"%"; }
@@ -8409,13 +8418,16 @@ function todayNext(w,d,o){ const {key,q,read,S,mins}=o, p=dayPlan(w,d), P=(mem.s
   else r={act:"note",e:"다음으로",t:"묵상 노트 쓰기",s:FR3(w,d)?"관찰 · 하나님 · 적용 · 기도":"관찰 · 성품 · 적용 · 기도"}; /* 11-13: 읽은 뒤에는 묵상이 먼저(스토리는 보조) */
   r.sDone=sDone; r.sMid=sMid?`${(P.m||P.i)+1}/${n}`:""; r.nMid=nMid; return r; }
 /* 오늘 탭 그림 머리(평일·주일 같이 씀, 11/3): 앞뒤 날 그림·‹ ›·오늘/오늘로. 닫는 </div></section>은 부르는 쪽에서 */
+function yrStep(k){ try{ if(k==="p") sessionStorage.setItem("cbsr-goend","1"); }catch(e){} location.href=location.pathname+(k==="n"?"?now=2027-01-01&tab=today":"?now=0&tab=today"); }
 function td4Top(w,d,ph,live){
   const arr=dir=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${dir<0?"m15 6-6 6 6 6":"m9 6 6 6-6 6"}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-  const n0=dayNo(w,d), nb=k=>{ for(let n=n0+k;n>=1&&n<=TOTAL_DAYS;n+=k){ const a=Math.floor((n-1)/7)+1, c=(n-1)%7; if(PLAN.plan[a-1]&&(dayPlan(a,c))) return [a,c]; } return null; }, PV0=nb(-1), NX=nb(1);
+  const n0=dayNo(w,d), nb=k=>{ for(let n=n0+k;n>=1&&n<=TOTAL_DAYS;n+=k){ const a=Math.floor((n-1)/7)+1, c=(n-1)%7; if(PLAN.plan[a-1]&&(dayPlan(a,c))) return [a,c]; } return null; }, PV0=nb(-1), NX=nb(1),
+    /* 12-26 목사님: "12/31에서 1/1로 넘어가게" — 2026년 마지막 날의 › 는 2027년 1월 1일로(아직 2026년이면 미리 보기), 거기서 ‹ 는 12월 31일로 돌아옴 */
+    YN=!NX&&ED===2026&&typeof P27!=="undefined", YP=!PV0&&Y27&&NOWOFF&&new Date()<new Date(2027,0,1);
   const tag=live?`<span class="td4now">오늘</span>`:`<button class="td4now go" id="tdGoToday">오늘로 ›</button>`; /* 11/3: '오늘'과 '오늘로'를 같은 자리에 */
   const cov=x=>{ if(!x) return null; try{  const S2=storySlides(x[0],x[1]); return S2[0]&&S2[0].ph; }catch(e){ return null; } }, nbP=cov(PV0), nbN=cov(NX);
   /* 11/2 목사님: 위는 검은 그라데이션, 제목은 그림 위에, 아래 설명부터 바탕색으로 녹아듦 */
-  return `<section class="td4"><div class="td4hero${ph?"":" noph"}">${nbP?phImg(nbP,"td4nb p"):""}${nbN?phImg(nbN,"td4nb n"):""}${phImg(ph,"td4img")}<i class="td4top"></i><button class="td4ar l" id="tdPrev" aria-label="이전 날"${PV0?` data-go="${PV0.join("-")}"`:" disabled"}>${arr(-1)}</button><button class="td4ar r" id="tdNext" aria-label="다음 날"${NX?` data-go="${NX.join("-")}"`:" disabled"}>${arr(1)}</button>${ph&&ph.link?`<span class="tdcr">${esc(ph.by||"")}</span>`:""}`; }
+  return `<section class="td4"><div class="td4hero${ph?"":" noph"}">${nbP?phImg(nbP,"td4nb p"):""}${nbN?phImg(nbN,"td4nb n"):""}${phImg(ph,"td4img")}<i class="td4top"></i><button class="td4ar l" id="tdPrev" aria-label="이전 날"${PV0?` data-go="${PV0.join("-")}"`:YP?` data-yr="p"`:" disabled"}>${arr(-1)}</button><button class="td4ar r" id="tdNext" aria-label="다음 날"${NX?` data-go="${NX.join("-")}"`:YN?` data-yr="n"`:" disabled"}>${arr(1)}</button>${ph&&ph.link?`<span class="tdcr">${esc(ph.by||"")}</span>`:""}`; }
 try{ if(localStorage.getItem("v2:tdswiped")) document.documentElement.classList.add("tdswiped"); }catch(e){}
 function renderTodayV3(w,d,p,o){ const {key,q,read,ph,dt,live,kv,g,S}=o, N=todayNext(w,d,o); TD.act=N.act; TD.stage=q.done?2:read?1:0; TD.past=dayDiff(today0(),dt)<0;
   /* 오늘 탭 L3(목사님 2026-11-02 채택): 그날 그림이 위에서 바탕으로 녹아드는 표지 하나 + 다음 할 일 단추 하나. 날 넘기기는 그림 위 ‹ ›, 달력은 위쪽 달력 단추 */
@@ -8460,18 +8472,18 @@ function bindToday(){ clearInterval(TD.cd);
   document.querySelectorAll("[data-resume]").forEach(b=>b.onclick=()=>noteGo(b.dataset.resume));
   const ttp=document.getElementById("tdTrip"); if(ttp) ttp.onclick=()=>{ const R=routesFor(view.w,view.d).filter(r=>r.p.filter(q=>q[0]).length>=2); if(R[0]) bmOpenRoute(R[0]); };
   const gt=document.getElementById("tdGoToday"); if(gt) gt.onclick=()=>{ view.w=here.w; view.d=here.d; render(); };
-  const tdGo=(id,dir)=>{ const x=document.getElementById(id); if(!x||!x.dataset.go) return false; const [a,c]=x.dataset.go.split("-").map(Number); TD.slide=dir; rgGoDay(a,c,"today"); return true; };
-  ["tdPrev","tdNext"].forEach(id=>{ const x=document.getElementById(id); if(x&&x.dataset.go) x.onclick=()=>{ const H=document.querySelector(".td4hero"), k=id==="tdPrev"?"p":"n", nbi=H&&H.querySelector(`:scope>img.td4nb.${k}`), im=H&&H.querySelector(":scope>img.td4img"); if(nbi&&im){ H.classList.add("anim"); nbi.style.opacity="1"; im.style.opacity="0"; H.querySelectorAll(".td4head,.td4sumb").forEach(t=>t.style.opacity="0"); setTimeout(()=>tdGo(id,"inF"),260); } else tdGo(id,id==="tdPrev"?"inL":"inR"); }; });
+  const tdGo=(id,dir)=>{ const x=document.getElementById(id); if(x&&x.dataset.yr){ yrStep(x.dataset.yr); return true; } if(!x||!x.dataset.go) return false; const [a,c]=x.dataset.go.split("-").map(Number); TD.slide=dir; rgGoDay(a,c,"today"); return true; };
+  ["tdPrev","tdNext"].forEach(id=>{ const x=document.getElementById(id); if(x&&x.dataset.yr) x.onclick=()=>yrStep(x.dataset.yr); else if(x&&x.dataset.go) x.onclick=()=>{ const H=document.querySelector(".td4hero"), k=id==="tdPrev"?"p":"n", nbi=H&&H.querySelector(`:scope>img.td4nb.${k}`), im=H&&H.querySelector(":scope>img.td4img"); if(nbi&&im){ H.classList.add("anim"); nbi.style.opacity="1"; im.style.opacity="0"; H.querySelectorAll(".td4head,.td4sumb").forEach(t=>t.style.opacity="0"); setTimeout(()=>tdGo(id,"inF"),260); } else tdGo(id,id==="tdPrev"?"inL":"inR"); }; });
   /* 그림을 좌우로 밀어 날짜 넘기기(11/3): 밀리는 그림의 가장자리는 그라데이션으로 녹고, 뒤에서 다음(이전) 날 그림이 떠오름. 놓으면 끝까지 넘어간 뒤 그날로 */
-  { const H=document.querySelector(".td4hero"); if(H&&!H._sw){ H._sw=1; let x0=0,y0=0,dx=0,on=false,lock=null; const W=()=>H.clientWidth||360, cur=()=>H.querySelector(":scope>img.td4img"), txt=()=>H.querySelectorAll(".td4head,.td4sumb"), nb=k=>H.querySelector(`:scope>img.td4nb.${k}`);
+  { const H=document.querySelector(".td4hero"); if(H&&!H._sw){ H._sw=1; let x0=0,y0=0,dx=0,on=false,lock=null; const W=()=>H.clientWidth||360, cur=()=>H.querySelector(":scope>img.td4img"), txt=()=>H.querySelectorAll(".td4head,.td4sumb"), nb=k=>H.querySelector(`:scope>img.td4nb.${k}`), can=k=>nb(k)||document.getElementById(k==="n"?"tdNext":"tdPrev")?.dataset.yr;
       const paint=(v,anim)=>{ const im=cur(), f=Math.min(1,Math.abs(v)/W()), side=v<0?"n":"p", o=v<0?"p":"n"; H.classList.toggle("anim",!!anim);
         if(im){ im.style.transform=`translateX(${v*.5}px)`; const g=`linear-gradient(${v<0?"90deg":"270deg"},#000 ${Math.max(0,60-f*120)}%,transparent ${Math.max(20,100-f*120)}%)`; im.style.webkitMaskImage=im.style.maskImage=v?g:""; }
         const a=nb(side), b=nb(o); if(a) a.style.opacity=String(Math.min(1,f*1.6)); if(b) b.style.opacity="0";
         txt().forEach(t=>{ t.style.transform=`translateX(${v*.35}px)`; t.style.opacity=String(1-Math.min(1,f*1.8)); }); };
       const reset=()=>{ H.classList.add("anim"); paint(0,true); H.querySelectorAll(":scope>img.td4nb").forEach(x=>x.style.opacity="0"); };
       H.addEventListener("touchstart",e=>{ if(e.touches.length!==1) return; if(e.touches[0].clientX<24||e.touches[0].clientX>innerWidth-24){ on=false; return; } /* 화면 가장자리는 브라우저 뒤로 가기 몸짓과 겹치므로 뺌 */ x0=e.touches[0].clientX; y0=e.touches[0].clientY; dx=0; on=true; lock=null; },{passive:true});
-      H.addEventListener("touchmove",e=>{ if(!on) return; const X=e.touches[0].clientX-x0, Y=e.touches[0].clientY-y0; if(lock===null&&(Math.abs(X)>10||Math.abs(Y)>10)) lock=Math.abs(X)>Math.abs(Y)*1.3?"x":"y"; if(lock!=="x") return; dx=X; if((dx<0&&!nb("n"))||(dx>0&&!nb("p"))) dx=X*.25; H.classList.add("drag"); paint(dx,false); },{passive:true});
-      H.addEventListener("touchend",()=>{ if(!on) return; on=false; H.classList.remove("drag"); const go=lock==="x"&&Math.abs(dx)>70&&((dx<0&&nb("n"))||(dx>0&&nb("p")));
+      H.addEventListener("touchmove",e=>{ if(!on) return; const X=e.touches[0].clientX-x0, Y=e.touches[0].clientY-y0; if(lock===null&&(Math.abs(X)>10||Math.abs(Y)>10)) lock=Math.abs(X)>Math.abs(Y)*1.3?"x":"y"; if(lock!=="x") return; dx=X; if((dx<0&&!can("n"))||(dx>0&&!can("p"))) dx=X*.25; H.classList.add("drag"); paint(dx,false); },{passive:true});
+      H.addEventListener("touchend",()=>{ if(!on) return; on=false; H.classList.remove("drag"); const go=lock==="x"&&Math.abs(dx)>70&&((dx<0&&can("n"))||(dx>0&&can("p")));
         if(!go){ reset(); return; } paint(dx<0?-W():W(),true); setTimeout(()=>{ try{ localStorage.setItem("v2:tdswiped","1"); }catch(e){} document.documentElement.classList.add("tdswiped"); if(dx<0) tdGo("tdNext","inF"); else tdGo("tdPrev","inF"); },230); }); } }
   if(TD.slide){ const t4=document.querySelector(".td4"); if(t4){ t4.classList.add(TD.slide); setTimeout(()=>t4.classList.remove("inL","inR","inF"),400); } TD.slide=null; }
   const gn=document.getElementById("tdGoNext"); if(gn) gn.onclick=()=>{ const N=nextWD(view.w,view.d); if(N){ view.w=N[0]; view.d=N[1]; render(); scrollTo({top:0}); } };
@@ -9857,8 +9869,7 @@ const sunDl=s=>{ const d=sunDt(s); return `${d.getMonth()+1}월 ${d.getDate()}�
 /* 11-22 목사님(인도자 진입이 어렵다): 소그룹을 한 번이라도 인도해 본 사람에게는 토요일(내일 모임 준비)·주일(오늘 모임)에 오늘 탭 카드 */
 function tdLdr(){ return ""; }   /* 12-21: 소그룹 인도 단추 없앰 */
 /* 12-15 목사님: 메인과 메뉴에서 주보 단추를 뺌 — CBSR은 주보 저장 서버로만 씀(jubo.html·jubo_edit.html은 주소로 직접 열 때만) */
-function tdSun(dt){ if(dt.getDay()!==0) return ""; const L=sunFor(dt); if(!L) return "";
-  return `<button class="tdtrip tdsun" data-sun="${L.date}"><i class="sunic" aria-hidden="true">공과</i><span><small>주일 공과 · ${esc(L.no)}</small><b>${esc(L.title)}</b></span><em>${esc(L.ref)} ›</em></button>`; }
+function tdSun(){ return ""; }   /* 12-26 목사님: 메뉴와 주일 오늘 탭에서 주일 공과를 뺌. 화면(sunOpen)과 적은 기록(mem.pd)은 남겨 둠 */
 const SV2={date:null,fromList:false};
 function sunOpen(date){ let el=document.getElementById("sunOv"); if(!el){ el=document.createElement("div"); el.id="sunOv"; el.className="libov sunov"; document.body.appendChild(el); document.documentElement.classList.add("lib-on"); ovOpen(sunClose); SV2.fromList=false; }
   if(date){ if(!SV2.date&&document.getElementById("sunOv").dataset.list==="1"){ SV2.fromList=true; ovOpen(sunToList); } SV2.date=date; } else SV2.date=null;
@@ -10089,6 +10100,8 @@ try{ phHideApply(JSON.parse(localStorage.getItem("cbsr-phhide")||"{}")); }catch(
 if(window.SYNC&&SYNC.available&&SYNC.photos) setTimeout(()=>SYNC.photos.get().then(m=>{ const s=JSON.stringify(m||{}); let old=""; try{ old=localStorage.getItem("cbsr-phhide")||""; localStorage.setItem("cbsr-phhide",s); }catch(e){} if(s!==old&&phHideApply(m)){ SV.cache={}; if(!document.getElementById("storyRoot")) render(); } }).catch(()=>{}),1200);
 /* 탭을 열어 둔 채 해가 바뀌면(365 통독) 지금 기록을 저장하고 새 회차로 다시 엽니다 */
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible"&&true&&Math.max(2026,NOW().getFullYear())>ED_Y){ try{ localStorage.setItem(KEY,JSON.stringify(mem)); }catch(e){} location.reload(); } });
+/* 12-26: 화면을 켜 둔 채 12월 31일 자정이 지나도 1월 1일로 넘어감. 글을 쓰는 중이거나 스토리를 보는 중이면 마칠 때까지 기다림 */
+setInterval(()=>{ if(document.visibilityState!=="visible"||NOW().getFullYear()<=ED_Y) return; const a=document.activeElement; if(a&&/^(TEXTAREA|INPUT)$/.test(a.tagName)||document.getElementById("storyRoot")) return; try{ localStorage.setItem(KEY,JSON.stringify(mem)); }catch(e){} location.reload(); },20000);
 /* 2027년부터 v2는 365 통독만 둡니다(목사님 결정 2026-10-28). 리딩지저스 마지막 주(2027-01-03)가 지나면 365로 옮기고 메뉴에서 감춥니다. 지난 기록은 ?p=rj 로 볼 수 있습니다 */
 /* 11/4 목사님: 2027 통독은 1/1(금)부터 — 앱도 그날 바꿈 */
 /* 2026-11-10 목사님: 리딩지저스 삭제 — 365 통독만 둠(원고 파일도 지움) */
@@ -10107,6 +10120,7 @@ window.addEventListener("message",e=>{ try{ if(e.origin!==location.origin||!e.da
 /* 11-20: 넘겨받은 소그룹 기록 링크(?ldrin=) */
 { const lc=new URLSearchParams(location.search).get("ldrin"); if(lc){ try{ const u=new URL(location.href); u.searchParams.delete("ldrin"); history.replaceState(history.state,"",u.pathname+(u.search||"")+u.hash); }catch(e){} setTimeout(()=>{ try{ toast("소그룹 기록을 주고받는 기능은 없어졌습니다."); }catch(e){} },800); } }
 /* 11-20: 가이드북 주일 지면의 QR(?ldr=날 번호) → 그날 소그룹 인도자용 한 장을 바로 엶 */
+try{ if(sessionStorage.getItem("cbsr-goend")){ sessionStorage.removeItem("cbsr-goend"); if(ED===2026){ [view.w,view.d]=dayWD(TOTAL_DAYS); view.tab="today"; setTimeout(()=>render(),0); } } }catch(e){}
 /* 11-21: 체험판 가이드북 주일 QR(?ldr26=날) — 2026판 인도자 화면. 2027년에 열면 그냥 앱으로 */
 { const l6=+(new URLSearchParams(location.search).get("ldr26")||0); if(l6>=1&&l6<=365&&!Y27){ try{ const [w,d]=dayWD(l6); view.w=w; view.d=d; }catch(e){} view.tab="today"; setTimeout(()=>whenBible(()=>{ render(); }),300); } }
 /* 11-27 세라핌 청년 기도회 스토리(STORY_SERA["sera-1201"] …): 365일 스토리 화면(카드·그림·인용 상자·생각거리)을 그대로 쓰되
@@ -10217,7 +10231,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"){ const sr=document.
 try{ if(hasPre()&&dayDiff(cellOf(1,0).dt,today0())===0) view.pre=true; }catch(e){}
 studyTabSync(); applySize(); render(); loadBible();
 
-if(NOWOFF&&true){ try{ const s=sessionStorage.getItem("cbsr-now"); const bd=document.createElement("div"); bd.id="nowBadge"; bd.style.cssText="position:fixed;left:8px;bottom:72px;z-index:9999;background:#5a3d12;color:#fff;font:600 12px system-ui;padding:6px 10px;border-radius:14px;opacity:.9"; bd.textContent=LDRPRE?"2027년 소그룹 준비 · 적은 기록은 1월 1일부터 이 기기 앱으로 이어짐 · 끄기":"미리 보기 날짜 "+s+" · 기록은 따로 보관 · 끄기"; bd.onclick=()=>{ location.search="?now=0"; }; document.body.appendChild(bd); }catch(e){} }
+if(NOWOFF&&true){ try{ const s=sessionStorage.getItem("cbsr-now"); const bd=document.createElement("div"); bd.id="nowBadge"; bd.style.cssText="position:fixed;left:8px;bottom:72px;z-index:9999;background:#5a3d12;color:#fff;font:600 12px system-ui;padding:6px 10px;border-radius:14px;opacity:.9"; bd.textContent=LDRPRE?"2027년 소그룹 준비 · 적은 기록은 1월 1일부터 이 기기 앱으로 이어짐 · 끄기":(Y27&&new Date()<new Date(2027,0,1)?"2027년 미리 보기 · 여기서 쓴 것은 이어지지 않습니다 · 돌아가기":"미리 보기 날짜 "+s+" · 기록은 따로 보관 · 끄기"); bd.onclick=()=>{ location.search="?now=0"; }; document.body.appendChild(bd); }catch(e){} }
 (function(){ const el=document.getElementById("appBoot"); if(!el) return; const quick=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches; let done=false; const close=()=>{ if(done) return; done=true; el.classList.add("out"); setTimeout(()=>el.remove(),320); };
   el.onclick=close; setTimeout(close,quick?300:Math.max(700,1200-performance.now())); })();
 /* ===== 여러 기기 기록 잇기(11-20부터 구글 계정, 예전엔 이름+숫자 4자리 열쇠) 하나에 두 통독표·형광펜·프로필을 함께 저장 ===== */
