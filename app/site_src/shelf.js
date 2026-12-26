@@ -345,10 +345,10 @@ var QS=[{f:"who",s:"누가",q:"누가 누구에게 썼습니까?",pg:"cover"},{f
 function qaAll(){ try{ if(O.store&&O.store.get) return O.store.get()||{}; return JSON.parse(localStorage.getItem("cbsr_shelf_qa")||"{}"); }catch(e){ return {}; } }
 function qaGet(id){ return qaAll()[id]||{}; }
 function qaVal(id,f){ var x=qaGet(id)[f]; return x&&x.v?x.v:""; }
-function qaSet(id,f,v){ try{ if(O.store&&O.store.set){ O.store.set(id,f,v); return; } var a=qaAll(); a[id]=a[id]||{}; a[id][f]={v:v,t:Date.now()}; localStorage.setItem("cbsr_shelf_qa",JSON.stringify(a)); }catch(e){} }
+function qaSet(id,f,v){ try{ if(O.store&&O.store.set){ if(O.store.set(id,f,v)===false&&id!=="_s") say("저장하지 못했습니다. 기기의 저장 공간을 확인해 주세요."); return; } var a=qaAll(); a[id]=a[id]||{}; a[id][f]={v:v,t:Date.now()}; localStorage.setItem("cbsr_shelf_qa",JSON.stringify(a)); }catch(e){} }
 function qaCount(id){ var g=qaGet(id),n=0; QS.forEach(function(q){ if(g[q.f]&&g[q.f].v) n++; }); return n; }
 function qaDone(){ var a=qaAll(),n=0,k; for(k in a) if(qaCount(k)===5) n++; return n; }
-function flush(){ var ta=root&&root.querySelector("#cbsrQa"), t=top(); if(!ta||!t||t.t!=="book") return; var v=ta.value.trim(); if(v!==qaVal(t.id,ta.dataset.f)) qaSet(t.id,ta.dataset.f,v); } /* 다 지우고 나가면 빈칸으로 남김(전에는 지운 글이 되살아남) */
+function flush(){ var ta=root&&root.querySelector("#cbsrQa"), t=top(); if(!ta||!t||t.t!=="book") return; var v=ta.value.trim(); if(v===ta.defaultValue.trim()) return; /* 고치지 않았으면 그대로 둠: 그사이 다른 기기에서 온 답을 덮지 않게 */ if(v!==qaVal(t.id,ta.dataset.f)) qaSet(t.id,ta.dataset.f,v); ta.defaultValue=v; } /* 다 지우고 나가면 빈칸으로 남김(전에는 지운 글이 되살아남) */
 function onHide(){ if(document.hidden) flush(); } /* 쓰다가 다른 앱으로 넘어가도 적던 글을 저장 */
 /* ---- 대화: 단계(level)마다 dg 하나. who l=사서, me=나의 혼잣말. ch=선택지, tap=말상자를 누르면, esc=빈 곳을 누르면 ---- */
 function nick(){ var n=String(O.nick||"").replace(/\s+/g," ").trim(); if(!n) return ""; return /님$/.test(n)?n:(/(목사|전도사|장로|권사|집사|사모|선교사|간사|선생|교수|형제|자매)$/.test(n)?n+"님":n+" 님"); } /* 목사님 11-24: 기본은 부르지 않음. 구글 계정에 닉네임을 정한 분만 그 호칭으로 */
@@ -395,7 +395,7 @@ function greet(){ var t=levels[0], P=O.prog||{}, td=P.today||"", last=sv("last")
   if(!sv("met")){ scene(1); return; }                                                               /* 1막: 처음 들어온 날 */
   var a=pendAct(); if(a&&scene(a)) return;                                                          /* 열렸는데 아직 안 본 막 */
   if(P.ot&&!sv("ot")){ qaSet("_s","ot",td||"1"); hello("",LINES.ot); return; }                       /* 구약을 다 읽음(한 번) */
-  if(P.nb&&sv("nb")!==td){ qaSet("_s","nb",td); load().then(function(D){ var b=D.list[P.nb-1]; if(levels[0]===t&&!t.sc) hello("",b?LINES.nb.replace("{b}",esc(b.name)):""); },function(){ hello(); }); return; }   /* 새 책을 시작하는 날(그날 한 번) */
+  if(P.nb&&sv("nb")!==td){ qaSet("_s","nb",td); draw(); load().then(function(D){ var b=D.list[P.nb-1]; if(levels[0]===t&&!t.sc) hello("",b?LINES.nb.replace("{b}",esc(b.name)):""); },function(){ hello(); }); return; }   /* 새 책을 시작하는 날(그날 한 번) */
   if(last&&td&&(Date.parse(td)-Date.parse(last))>14*864e5){ hello("",LINES.long); return; }           /* 오랜만에(며칠인지는 말하지 않음) */
   hello(); }
 function unit(b){ return b.id==="psa"?"편":"장"; }
@@ -507,7 +507,7 @@ function drawPress0(t,from){ var key=PRESS[t.g], L=ART.labels[key], sw=(key==="p
 /* ---- 책 펼침(한 번, 2초쯤) ---- */
 function openBook(id,rect){ var b=DATA&&DATA.by[id]; if(!b||busy) return; var st={t:"book",id:id,p:0};
   var rm=matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches; if(rm||!rect||!stage.animate){ push(st); return; }
-  busy=true; var lay=document.createElement("div"); lay.className="lay"; lay.style.zIndex=20;
+  busy=true; var t0=top(), lay=document.createElement("div"); lay.className="lay"; lay.style.zIndex=20;
   lay.innerHTML='<div class="veil"></div><div class="op"><div class="ob"><div class="bd"></div><div class="pg"></div><div class="cv"><div class="cf"><div><u></u><b>'+esc(b.name)+'</b><small>'+esc(b.group)+'</small></div></div><div class="cb"></div></div></div></div><div class="blm"></div>';
   stage.appendChild(lay); var ob=lay.querySelector(".ob"), cv=lay.querySelector(".cv"), veil=lay.querySelector(".veil"), blm=lay.querySelector(".blm");
   var cy=Math.round(HS*.42); lay.querySelector(".op").style.top=(cy-185)+"px"; blm.style.top=(cy-10)+"px";
@@ -516,7 +516,7 @@ function openBook(id,rect){ var b=DATA&&DATA.by[id]; if(!b||busy) return; var st
   ob.animate([{transform:"translate("+dx+"px,"+dy+"px) scale("+sc+")",opacity:0},{transform:"translate("+dx+"px,"+dy+"px) scale("+sc+")",opacity:1,offset:.06},{transform:"translate(0,0) scale(1)",opacity:1,offset:.36},{transform:"translate(0,0) scale(1)",opacity:1,offset:.42},{transform:"translate(90px,0) scale(1)",opacity:1,offset:.72},{transform:"translate(90px,0) scale(1)",opacity:1,offset:.8},{transform:"translate(90px,0) scale(1.35)",opacity:0}],{duration:D,easing:E,fill:"forwards"});
   cv.animate([{transform:"rotateY(0deg)"},{transform:"rotateY(0deg)",offset:.42},{transform:"rotateY(-166deg)",offset:.72},{transform:"rotateY(-166deg)"}],{duration:D,easing:E,fill:"forwards"});
   var a=blm.animate([{transform:"scale(0)",opacity:0},{transform:"scale(0)",opacity:0,offset:.72},{transform:"scale(6)",opacity:.85,offset:.82},{transform:"scale(90)",opacity:1}],{duration:D,easing:"ease-in",fill:"forwards"});
-  var done=function(){ if(!busy) return; busy=false; push(st); }; a.onfinish=done; setTimeout(done,D+250); }
+  var fin=false, done=function(){ if(fin) return; fin=true; if(!root||top()!==t0){ if(root) busy=false; return; } busy=false; push(st); };   /* 펼치는 사이 뒤로 갔으면 펼치지 않음 */ a.onfinish=done; setTimeout(done,D+250); }
 /* ---- 책 ---- */
 function pages(b){ var P=[],bg=(b.background||[]).filter(function(x){return x&&x.text;}),i;
   P.push({k:"cover"}); if(b.verseText) P.push({k:"verse"});
@@ -540,7 +540,7 @@ function drawBook(t){ var b=DATA.by[t.id], P=pages(b); t.n=P.length; t.p=Math.ma
     if(t.q!=null&&QS[t.q]){ var Q=QS[t.q], val=qaVal(b.id,Q.f); sheet=true;
       m='<p class="k">내 말로 적어 두기 · '+Q.s+'</p><p class="qq">'+Q.q+'</p><textarea id="cbsrQa" data-f="'+Q.f+'" maxlength="400" placeholder="내 말로 한두 줄 적어 두십시오." aria-label="'+Q.q+'">'+esc(val)+'</textarea><div class="qb"><button type="button" data-a="see" data-pg="'+Q.pg+'">책에서 다시 보기</button><button type="button" class="ans" data-a="ans">적어 두기</button></div>'; }
     else { m='<p class="k">내 말로 적어 두기</p><h2 class="fh">'+(nq===5?"내가 설명하는 "+esc(b.name):esc(b.name)+", 다섯 가지")+'</h2><p class="cd0">'+(nq===5?"도장 다섯 개를 모두 찍었습니다. 줄을 누르면 고쳐 적을 수 있습니다.":"적고 싶은 줄만 눌러서 내 말로 적어 두십시오. 적은 줄에는 도장이 찍힙니다.")+'</p><div class="cdl">'+
-        QS.map(function(q,i){ var v=qaVal(b.id,q.f); return '<button type="button" data-a="wr" data-i="'+i+'"'+(t.just===i?' class="stp"':"")+' aria-label="'+q.s+(v?", 적어 둠":", 비어 있음")+'"><i'+(v?' class="on"':"")+'>'+q.s+'</i><span'+(v?"":' class="e"')+'>'+esc(v||q.q)+'</span>'+(v?'':'<em aria-hidden="true">적기</em>')+'</button>'; }).join("")+'</div>'; t.just=null; } }
+        QS.map(function(q,i){ var v=qaVal(b.id,q.f); return '<button type="button" data-a="wr" data-i="'+i+'"'+(t.just===i?' class="stp"':"")+' aria-label="'+q.s+(v?", 적어 둠":", 비어 있음")+'"><i'+(v?' class="on"':"")+'>'+q.s+'</i><span'+(v?"":' class="e"')+'>'+esc(v||q.q)+'</span>'+(v?'':'<em aria-hidden="true">적기</em>')+'</button>'; }).join("")+'</div>'+((O.read&&(O.todays||[]).indexOf(DATA.list.indexOf(b)+1)>=0)?'<div class="qb"><button type="button" class="ans" data-a="read">오늘 본문 읽기</button></div>':""); t.just=null; } }
   var pr=""; for(var i=0;i<P.length;i++) pr+='<i'+(i<=t.p?' class="on"':"")+'></i>';
   var last=t.p===P.length-1, bkLab=(PRESS[b.group]?"서가":ETCG.indexOf(b.group)>=0?"서고":(ot?"구약":"신약"));
   stage.innerHTML='<div class="lay bv"><img class="bg" src="'+IMG+(cover?"bg_road":"bg_lamp")+'.webp'+VER+'" alt=""><div class="sh'+(cover?" c":qa?" q":"")+'"></div><button type="button" class="bb" data-a="back">'+CL+''+bkLab+'</button>'+(qa?"":'<button type="button" class="bj" data-a="tocard">내 말로 적어 두기'+CR+'</button>')+(pg.k==="cover"?"":'<span class="bn">'+esc(b.name)+'</span>')+
@@ -565,6 +565,7 @@ function act(a){ var t=top(); if(!t) return false;
   if(a&&a.indexOf("itm:")===0){ var I=ITEMS[a.slice(4)]; if(I&&t.t==="hall"&&!t.dg){ t.say=(morn()&&I.say5)||I.say; draw(); } return true; }
   if(a==="fin"){ if(t.t==="press"){ if(!sv("fin")){ qaSet("_s","fin","1"); t.say=LINES.fin; } draw(); } return true; }
   if(a==="lect"){ if(t.t==="hall"&&!t.dg){ t.say=(morn()&&LECT.say5)||LECT.say; draw(); } return true; }
+  if(a==="read"){ if(O.read&&!busy) O.read(); return true; }
   if(a==="plan"){ if(!O.plan||busy) return true; t.dg={who:"l",fig:1,t:LINES.plan}; draw(); busy=true; setTimeout(function(){ busy=false; if(root&&top()===t){ t.dg=helloDg("back"); push({t:"plan"}); } },1000); return true; }
   if(a==="pm"||a==="pnow"||a==="pgo"){ return true; }
   if(a==="card"){ if(!O.card||busy) return true;
@@ -594,11 +595,11 @@ function onClick(e){ if(root&&root.classList.contains("ent")){ e.preventDefault(
   if(d.a==="back"){ back(); return; } if(d.a==="next"){ turn(1); return; } if(d.a==="prev"){ turn(-1); return; }
   if(d.a==="pick"){ var tk=top(); if(!tk||tk.t!=="card"||!tk.ready||!O.card) return; var pv=O.card.pick(); if(!pv){ say("말씀을 불러오지 못했습니다. 잠시 뒤에 다시 해 주세요."); return; }
     busy=true; tk.ready=false; el.classList.add("pick"); [].forEach.call(stage.querySelectorAll(".cdk"),function(x){ if(x!==el) x.classList.add("away"); }); var mb2=stage.querySelector(".cdmix"); if(mb2) mb2.style.visibility="hidden"; cardSay(tk,"…받으십시오."); try{ if(navigator.vibrate) navigator.vibrate(20); }catch(er){}
-    setTimeout(function(){ busy=false; if(root) O.card.reveal(pv,!O.solo); },850); return; }
+    setTimeout(function(){ if(!root) return; busy=false; if(top()===tk) O.card.reveal(pv,!O.solo); },850); return; }
   if(d.a==="pm"||d.a==="pnow"||d.a==="pgo"){ var tp=top(); if(!tp||tp.t!=="plan") return; if(d.a==="pm"){ planMonth(tp,+d.d); return; } if(d.a==="pnow"){ tp.m=null; drawHall(tp); return; }
     var wk=String(d.k||"").split("-"); if(O.plan&&O.plan.go) O.plan.go(+wk[0],+wk[1]); return; }
   if(act(d.a)) return;
-  if(d.a==="ans"){ var ta=root.querySelector("#cbsrQa"), tb=top(); if(!ta||!tb||tb.t!=="book") return; var av=ta.value.trim(), was=qaVal(tb.id,ta.dataset.f); if(av!==was) qaSet(tb.id,ta.dataset.f,av); ta.blur(); tb.just=(av&&av!==was)?tb.q:null; tb.q=null; drawBook(tb); return; }
+  if(d.a==="ans"){ var ta=root.querySelector("#cbsrQa"), tb=top(); if(!ta||!tb||tb.t!=="book") return; var av=ta.value.trim(), was=qaVal(tb.id,ta.dataset.f); if(av!==was&&av!==ta.defaultValue.trim()) qaSet(tb.id,ta.dataset.f,av); ta.blur(); tb.just=(av&&av!==was)?tb.q:null; tb.q=null; drawBook(tb); return; }
   if(d.a==="tocard"||d.a==="fromcard"){ var tj=top(); if(!tj||tj.t!=="book"||!DATA.by[tj.id]) return; flush();   /* 어느 쪽에서나 적는 곳으로 갔다가 읽던 쪽으로 돌아옴 */
     if(d.a==="tocard"){ tj.from=tj.p; tj.ret=null; tj.q=null; tj.p=pages(DATA.by[tj.id]).length-1; } else { tj.p=tj.from; tj.from=null; tj.q=null; } drawBook(tj); return; }
   if(d.a==="wr"||d.a==="cardback"||d.a==="see"||d.a==="ret"){ var tc=top(); if(!tc||tc.t!=="book") return; flush();
@@ -608,7 +609,7 @@ function onClick(e){ if(root&&root.classList.contains("ent")){ e.preventDefault(
     var Pz=pages(DATA.by[tc.id]), iz; for(iz=0;iz<Pz.length;iz++){ if(Pz[iz].k===d.pg){ tc.ret={p:tc.p,q:tc.q}; tc.q=null; tc.p=iz; drawBook(tc); break; } } return; }
 
   if(d.s){ secGo(d.s); return; }
-  if(d.g){ var s=top().s, g=d.g, t1=top(); load().then(function(D){ if(!root||top()!==t1) return; if(!PRESS[g]){ var one=(D.gs[g]||[])[0]; if(one) approach(function(){ push({t:"book",id:one.id,p:0,s:s}); }); return; } approach(function(){ push({t:"press",g:g,s:s}); }); }).catch(function(){ say("책장 원고를 받지 못했습니다. 인터넷 연결을 확인해 주세요."); }); return; }
+  if(d.g){ var s=top().s, g=d.g, t1=top(); load().then(function(D){ if(!root||busy||top()!==t1) return; if(!PRESS[g]){ var one=(D.gs[g]||[])[0]; if(one) approach(function(){ push({t:"book",id:one.id,p:0,s:s}); }); return; } approach(function(){ push({t:"press",g:g,s:s}); }); }).catch(function(){ say("책장 원고를 받지 못했습니다. 인터넷 연결을 확인해 주세요."); }); return; }
   if(d.b){ var r=el.getBoundingClientRect(), q=stage.getBoundingClientRect(), k=q.width/W; openBook(d.b,{x:(r.left-q.left)/k,y:(r.top-q.top)/k,w:r.width/k,h:r.height/k}); } }
 function onKey(e){ if(!root) return;
   if(e.key==="Tab"){ var f=[].filter.call(root.querySelectorAll('button:not([disabled]),textarea'),function(x){ var c=getComputedStyle(x); return x.offsetParent!==null&&c.visibility!=="hidden"&&c.pointerEvents!=="none"; }), i=f.indexOf(document.activeElement);
@@ -627,7 +628,7 @@ var api={ isOpen:function(){ return !!root; },
     if(!document.getElementById("cbsrShelfCss")){ var st=document.createElement("style"); st.id="cbsrShelfCss"; st.textContent=CSS; document.head.appendChild(st); }
     root=document.createElement("div"); root.id="cbsrShelf"; root.setAttribute("role","dialog"); root.setAttribute("aria-modal","true"); root.setAttribute("aria-label","성경 서고"); root.innerHTML='<div class="st"></div>';
     document.body.appendChild(root); stage=root.firstChild; fit(); lastHS=HS; addEventListener("resize",onRs); root.addEventListener("click",onClick); root.addEventListener("contextmenu",onCtx); root.addEventListener("dragstart",onCtx); document.addEventListener("keydown",onKey,true); document.addEventListener("visibilitychange",onHide); addEventListener("pagehide",flush); root.addEventListener("touchstart",onTs,{passive:true}); root.addEventListener("touchend",onTe,{passive:true}); root.addEventListener("touchmove",function(e){ if(e.target.closest&&e.target.closest("textarea")) return; e.preventDefault(); },{passive:false}); [root,stage].forEach(function(sc){ sc.addEventListener("scroll",function(){ if(sc.scrollTop||sc.scrollLeft){ sc.scrollTop=0; sc.scrollLeft=0; } }); }); /* 낮은 화면(태블릿)에서 아래로 걸친 단추를 누르면 서고가 위로 밀려 위쪽 단추가 잘리던 것을 막음 */ root.addEventListener("focusout",function(){ setTimeout(function(){ if(root&&!typing()) onRs(); },350); });
-    document.documentElement.classList.add("shelf-on"); levels.push({t:"hall"}); if(O.scene==="card"&&O.card){ levels[0].dg=helloDg("back"); draw(); push({t:"card",mix:!!O.mix}); } else if(O.back){ hello("back"); } else if(O.book) draw(); else { entStart(); greet(); } load().then(function(){ if(O.book&&DATA.by[O.book]) push({t:"book",id:O.book,p:O.page||0,s:(SEC.ot.g.indexOf(DATA.by[O.book].group)>=0?"ot":"nt")}); }).catch(function(){});
+    document.documentElement.classList.add("shelf-on"); levels.push({t:"hall"}); if(O.scene==="card"&&O.card){ levels[0].dg=helloDg("back"); draw(); push({t:"card",mix:!!O.mix}); } else if(O.back){ hello("back"); } else if(O.book) draw(); else { entStart(); greet(); } load().then(function(){ if(typeof O.book==="number"){ var bn=DATA.list[O.book-1]; O.book=bn&&bn.id; } if(O.book&&DATA.by[O.book]) push({t:"book",id:O.book,p:O.page||0,s:(SEC.ot.g.indexOf(DATA.by[O.book].group)>=0?"ot":"nt")}); }).catch(function(){});
     root.tabIndex=-1; try{ root.focus({preventScroll:true}); }catch(e){}
     return true; },
   close:function(silent,anim){ if(!root) return; flush(); var deep=levels.slice(1), el=root, rm=window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches; levels=[]; removeEventListener("resize",onRs); document.removeEventListener("keydown",onKey,true); document.removeEventListener("visibilitychange",onHide); removeEventListener("pagehide",flush); root=null; stage=null; busy=false; document.documentElement.classList.remove("shelf-on");
