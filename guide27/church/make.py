@@ -27,7 +27,7 @@ def arc(cx,cy,rx,ry,a0,a1,n=16): return [P(cx+rx*math.cos(math.radians(a0+(a1-a0
 def layer(): l=Image.new('L',(W,HH),255); return l,ImageDraw.Draw(l)
 
 # 1) 해
-sx,sy,sr=845,-175,50
+sx,sy,sr=1050,-268,50
 sun,d=layer(); stroke(d,arc(sx,sy,sr,sr,0,362,90),1.7,105,0)
 for k in range(16):
     a=math.radians(k*22.5+4); r0=sr+13; r1=r0+(30 if k%2 else 18)
