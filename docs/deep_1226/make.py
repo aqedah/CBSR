@@ -3,6 +3,7 @@
 import os,re
 H=os.path.dirname(os.path.abspath(__file__)); P=os.path.join(H,'../gpt_review_1226/make.py')
 src=open(P,encoding='utf-8').read(); g={'__file__':P,'__name__':'gpt1'}
+import sys; sys.argv=sys.argv[:1]+["/dev/null"]  # 저쪽은 PDF 글을 받지만 여기서는 쓰지 않음
 exec(compile(src[:src.rindex('\nmain()')],P,'exec'),g)
 rd,B,Q,PLAN,rng,refs,AB=(g[k] for k in 'rd B Q PLAN rng refs AB'.split())
 cl=lambda s:re.sub(r'\*\*','',re.sub(r'\[\[(?:m\S+ |[wohlbd])([^\]]*)\]\]',r'《\1》',s))
