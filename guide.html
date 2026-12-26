@@ -1684,15 +1684,19 @@ function layoutHow(root){
     const mr=mini.getBoundingClientRect(); const edge=L?mm(mr.left-wr.left):mm(mr.right-wr.left);
     let prev=-99; const paths=[];
     const items=[...w.querySelectorAll('.hco')].map(c=>{ const e=pick(c.dataset.t); if(!e){ c.style.display='none'; return null } const r=e.getBoundingClientRect(); const y=mm(r.top-wr.top)+Math.min(mm(r.height),4)/2; const x=L?mm(r.left-wr.left)-1:mm(r.right-wr.left)+1;
-      if(c.dataset.t==='.scn'){ const sec=e.closest('.sec')||e, sr=sec.getBoundingClientRect(); const ya=mm(sr.top-wr.top)-.5; return {c,x:mm(r.left-wr.left)+1.6,y:ya,yt:mm(r.top-wr.top)+.2,under:true} } /* 12-22 목사님: 장면 단추 선이 '성경 읽기' 제목을 가로지르지 않게 — 제목 위로 돌아 단추 위에 닿음 */
+      if(c.dataset.t==='.scn'){ const sec=e.closest('.sec')||e, sr=sec.getBoundingClientRect(); if(mm(r.left-sr.left)<4) return {c,x,y}; /* 단추가 제목 아래 줄로 내려간 날은 옆에서 바로 */ const ya=mm(sr.top-wr.top)-.5; return {c,x:mm(r.left-wr.left)+1.6,y:ya,yt:mm(r.top-wr.top)-.8,under:true} } /* 12-22 목사님: 장면 단추 선이 '성경 읽기' 제목을 가로지르지 않게 — 제목 위로 돌아 단추 위에 닿음 */
       if(c.dataset.t==='map'){ const bx=mini.querySelector('.box')||e.closest('.box')||e; const br=bx.getBoundingClientRect(); const yb=mm(br.bottom-wr.top)+2.1; return {c,x:mm((r.left+r.right)/2-wr.left),y:yb,yt:mm(r.bottom-wr.top)+.6,under:true} }
       if(c.dataset.t==='.pnt') return {c,x:mm((r.left+r.right)/2-wr.left),y:mm(r.bottom-wr.top)+2,yt:mm(r.bottom-wr.top)+.7,under:true}; /* 12-25: 쪽 번호를 가리지 않게 아래로 돌아 닿음 */
       return {c,x,y} }).filter(Boolean).sort((a,b)=>a.y-b.y);
     items.forEach(it=>{ it.h=mm(it.c.getBoundingClientRect().height); it.top=Math.max(it.y-2.3,prev+2.4); prev=it.top+it.h });
     if(prev>Hmm){ for(let i=items.length-1;i>=0;i--){ const lim=i<items.length-1?items[i+1].top-items[i].h-2.4:Hmm-items[i].h; if(items[i].top>lim) items[i].top=lim } }
+    /* 12-26 목사님: 말뜻과 장면 단추 선이 겹치고 이야기 그림 선이 비뚤다 — 조금 어긋난 설명은 제자리에 맞춰 곧은 선으로, 꺾이는 선은 직각으로, 세로가 겹치는 선은 줄을 나눔 */
+    items.forEach((it,i)=>{ const t=it.y-2.3, a=items[i-1], b=items[i+1]; if(!it.under&&Math.abs(it.top-t)<1.8&&(!a||t-(a.top+a.h)>=1.2)&&(b?b.top-(t+it.h)>=1.2:t+it.h<=Hmm+1.8)) it.top=t });
+    const X0=L?CW+0.8:Wmm-CW-0.8, mid=(X0+edge)/2, bent=items.filter(it=>it.under||Math.abs(it.top+2.3-it.y)>=.05), gs=[];
+    bent.forEach(it=>{ const y0=it.top+2.3; it.lo=Math.min(y0,it.y); it.hi=Math.max(y0,it.y); const g=gs[gs.length-1]; if(g&&it.lo<g.hi+.8){ g.v.push(it); g.hi=Math.max(g.hi,it.hi) } else gs.push({v:[it],hi:it.hi}) });
+    gs.forEach(g=>{ const n=g.v.length, st=Math.min(1.5,(Math.abs(edge-X0)-1.6)/Math.max(1,n-1)); g.v.forEach((it,i)=>{ const down=it.y>it.top+2.3, far=down?(n-1)/2-i:i-(n-1)/2; it.xm=mid+(L?1:-1)*far*st }) });
     items.forEach(it=>{ it.c.style.top=it.top.toFixed(2)+'mm';
-      const x0=L?CW+0.8:Wmm-CW-0.8, y0=it.top+2.3, xm=L?edge-2.6:edge+2.6;
-      const d=it.under?`M${x0} ${y0} L${xm} ${y0} L${xm} ${it.y} L${it.x} ${it.y} L${it.x} ${it.yt}`:Math.abs(y0-it.y)<0.6?`M${x0} ${it.y} L${it.x} ${it.y}`:`M${x0} ${y0} L${(L?x0+1.2:x0-1.2).toFixed(2)} ${y0} L${xm} ${it.y} L${it.x} ${it.y}`; /* 11-25 목사님: 사선으로, 선끼리 겹치지 않게 */
+      const y0=it.top+2.3, d=it.xm===undefined?`M${X0} ${it.y} L${it.x} ${it.y}`:`M${X0} ${y0} L${it.xm} ${y0} L${it.xm} ${it.y} L${it.x} ${it.y}`+(it.under?` L${it.x} ${it.yt}`:'');
       paths.push(`<path d="${d}" fill="none" stroke="#fff" stroke-width="1.1" opacity=".9" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="var(--main)" stroke-width=".32" stroke-linejoin="round"/><circle cx="${it.x}" cy="${it.under?it.yt:it.y}" r=".85" fill="var(--main)"/>`) });
     const svg=w.querySelector('.howsvg'); svg.setAttribute('viewBox',`0 0 ${Wmm.toFixed(2)} ${Hmm.toFixed(2)}`); svg.setAttribute('preserveAspectRatio','none'); svg.innerHTML=paths.join('');
   }); }
