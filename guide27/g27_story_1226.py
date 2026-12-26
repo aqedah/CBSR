@@ -232,14 +232,34 @@ def f32(A):
     A['cards'][7]=old('32',7,'모세는 처음 것과 같은 돌판 둘을 깎아 아침 일찍 산에 오릅니다. 하나님이 그 앞을 지나시며 자신이 누구인지 말씀하십니다. 모세가 엎드려 목이 뻣뻣한 백성의 죄를 용서해 달라고 구하자, 하나님은 다시 언약을 세우겠다고 하십니다(34:10). 백성이 나아져서가 아닙니다.')
 FIX={'1':f1,'2':f2,'4':f4,'10':f10,'24':f24,'26':f26,'32':f32}
 
+# ── GPT 감수(12-26)를 다듬어 덧씌움: 1–11일 a, 12–31일 b ──
+import runpy
+GF={}
+for x in 'ab': GF.update(runpy.run_path(os.path.join(R,'..','guide27',f'g27_story_gptfix_{x}.py'))['F'])
+def gpt(k,A):
+    for i,x in GF.get(k,{}).items():
+        c=A['cards'][i]; x=dict(x) if isinstance(x,dict) else {'b':x}
+        if 'b' in x: c['b']=[y for y in c.get('b',[]) if isinstance(y,dict)]+[x.pop('b')]
+        if 'q' in x:
+            r=x.pop('q'); q=Q(*r)
+            if 'big' in c: c['big'],c['ref']=q['q'][0],r[0]
+            else: c['b'][0]=q
+        if 'p2' in x: r,a,z,mark,who=x.pop('p2'); c['pair'][1]=P(r,mark,who,a,z)
+        for o,n in [y for y in (x.pop('tbl1',None),x.pop('cell',None)) if y]:
+            assert any(o in row for row in c['tbl']['rows']),o; c['tbl']['rows']=[[n if v==o else v for v in row] for row in c['tbl']['rows']]
+        c.update(x)
+for k in GF:
+    if k not in FIX and not k.startswith('27-'): FIX[k]=lambda A:None
+
 if 'back' in sys.argv:
     for k in FIX: d[k]['A']=d['_backup'].pop(f'{k}A_{TAG}')
     for k in list(d):
         if k.startswith('27-'): del d[k]
     json.dump(d,open(SC,'w',encoding='utf-8'),ensure_ascii=False,indent=1); print('되돌림'); sys.exit()
 for k,f in FIX.items():
-    b=f'{k}A_{TAG}'; A=copy.deepcopy(d['_backup'].get(b) or d[k]['A']); prev=copy.deepcopy(A); f(A); d['_backup'][b]=prev; d[k]['A']=A
+    b=f'{k}A_{TAG}'; A=copy.deepcopy(d['_backup'].get(b) or d[k]['A']); prev=copy.deepcopy(A); f(A); gpt(k,A); d['_backup'][b]=prev; d[k]['A']=A
     if '-n' not in sys.argv: json.dump({'n':int(k),'at':TAG+' 20:00','A':prev},open(f'ux/story_prev/{k}.json','w',encoding='utf-8'),ensure_ascii=False,indent=1)
+for k in N: gpt(k,N[k]['A'])
 d.update(N)
 # ── 점검: 인용 대조, 설명 길이, 말씀을 설명에서 다시 옮긴 곳, 그림, 쓰지 않는 말 ──
 IM={p['id'] for p in json.load(open('ux/photos.json'))}
@@ -249,7 +269,7 @@ for k in list(N)+list(FIX):
         txt=' '.join(x for x in c.get('b',[]) if isinstance(x,str)); L=len(nz(txt)); at=f'{k} #{i} {c.get("lab","표지")}'
         qs=[(x['q'][0],x['q'][1]) for x in c.get('b',[]) if isinstance(x,dict)]+([(c['big'],c['ref'])] if 'big' in c else [])+[(p[0].replace('__',''),p[1].split(' · ')[0]) for p in c.get('pair',[])]
         for t,r in qs:
-            if re.match(r'(창|출|마) ',r) and not all(nz(s) in nz(verse(r)) for s in re.split('…|"',t)): print('인용 다름',at,r,t[:40]); bad+=1
+            if re.match(r'(창|출|마) ',r) and not all(nz(s) in nz(verse(r)) for s in re.split('…|"',re.sub('^[^":]*: "','',t))): print('인용 다름',at,r,t[:40]); bad+=1
             a=nz(t); b=nz(c.get('h','')+' '+txt) if c['k']!='echo' else nz(txt)
             for j in range(len(a)-11):
                 if a[j:j+12] in b: print('겹침',at,a[j:j+12]); break
