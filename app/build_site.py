@@ -136,6 +136,11 @@ data+='const TOOLX='+(open('tools/toolx.json').read() if os.path.exists('tools/t
 import re as _re9
 _GQ=json.load(open('site_src/guide_qt.json')).get('qt',{})
 _GREX=r'(?:●|◆|◇|⇔|↗|□|\[ \]|¶|ⓘ|∴|∽|▲|○|◎|⋯|\?!|“”|♪|∥|if|¿|≒|☞|×|∞|※|☆|!|↑) ?(열쇠말|반복|점층|대조|틀|서술 공식|해설|이음말|명령|약속|경고|기도|찬송|전형장면|전환|속말|속마음|침묵|공백|생략|아이러니|말씀 공식|후렴|평행|가정|수사적 질문|비유|호명|교차|언약 공식|상징|송영)'  # 11-29: 새 도구 셋(서술 공식·해설·이음말)도 읽음
+# 12-26 목사님: "사용 도구도 가이드북에 맞추어 20개로" — 가이드북(guide.html TLCUT)과 같은 셋을 앱과 tools.json에서도 뺌
+TLCUT=('속마음','침묵','생략')
+_TL20={'○ 속마음':'ⓘ 해설','◎ 침묵':'ⓘ 해설','if 가정':'∞ 약속'}  # 2027 '눈여겨볼 것'에 남은 옛 도구 이름을 스무 도구 이름으로(가이드북 원고는 그대로 둠)
+# 12-26 목사님: "앱은 지면의 한계가 없기 때문에 플롯에 맞추어 5개까지" — 1월 하루 도구와 표시할 낱말(guide27/g27_app_tools_1226.py가 만듦)
+_AT=json.load(open('tools_day/jan.json',encoding='utf-8'))
 _GT={}
 for _n,_v in _GQ.items():
     _f=((_v or {}).get('guide') or {}).get('find','')
@@ -143,6 +148,7 @@ for _n,_v in _GQ.items():
     _L=[]
     for _m in _re9.findall(_GREX,_f):
         if _m not in _L: _L.append(_m)
+    if _n in _AT: _L=[_x[0] for _x in _AT[_n]]
     if _L and _n.isdigit(): _GT[int(_n)]=_L
 data+='const GTOOLS='+J(_GT)+';\n'
 # 11-12: 묵상 탭도 가이드북과 같은 질문(원고 한 벌) — 관찰·적용 질문만
@@ -174,7 +180,7 @@ for _n,_v in _TQ.items():
     if _L: _GT26[int(_n)]=_L
 data+='const GTOOLS26='+J(_GT26)+';\n'
 # 11-13 목사님: 가이드북에 쓴 그날의 도구 설명(읽으며 둘 초점 문장 + 눈여겨볼 것의 도구별 설명)을 앱 '오늘의 읽기 도구'에도
-def _gdesc(Q):
+def _gdesc(Q,app=0):
     out={}
     for n,v in Q.items():
         if not n.isdigit() or not v: continue
@@ -189,15 +195,24 @@ def _gdesc(Q):
         wd=((v.get('guide') or {}).get('word') or '').strip()
         ch=((v.get('obs') or {}).get('christ') or '').strip(); mp=((v.get('map') or {}).get('cap') or '').strip()  # 11-13: ③ 읽은 뒤(성경 전체로·지도)도 앱에
         em=str((v.get('map') or {}).get('emph') or '').strip()  # 11-15: 앱 스토리 '오늘 본문의 무대'도 가이드북 지도 강조 지명으로
-        k=None; lk=mo=None
+        k=None; lk=mo=at=None
         if v.get('v27'):  # 11-20 새 틀: ① 읽기 전에 가이드북 ② 표시를 그대로(표시 낱말은 글자로)
             def _pl(x): return _re9.sub(r'\{번호 ([^}]*)\}',lambda m:'번호 '+m.group(1),_re9.sub(r'\{(표 [^{}\s]{1,2}|동그라미|형광펜|물결 밑줄|두 줄 밑줄|밑줄|빗금 형광펜|네모|괄호)\}',lambda m:m.group(1).replace('표 ',''),x)).replace('**','')
             k=[[m.get('tool',''),1 if m.get('rep') else 0,_pl(m.get('text',''))] for m in v['v27'].get('marks',[])]; f=''
             # 11-29 목사님: 앱 ③ 눈여겨볼 것은 옛 칸(obs.pair) 대신 새 틀 looks 전부(✓ 없는 것도), 그리고 앱에만 두는 '긴 이야기로 이어 보기'(v27.more)
             pm={}; lk=[[x.get('tool',''),x.get('text','')] for x in v['v27'].get('looks',[]) if x.get('text')]
             mo=[[x.get('tool',''),x.get('text','')] for x in v['v27'].get('more',[]) if x.get('text')]
+            for _r in ((lk,mo) if app else ()):
+                for _x in _r: _x[0]=_TL20.get(_x[0].strip(),_x[0])
+            if app and n in _AT:  # 1월: 하루 도구 다섯까지. a = [{절 id: [표시할 낱말]}] (k와 같은 차례)
+                def _refs(R):
+                    o=[]; pc=None
+                    for i in R:
+                        c,v=i.split('-')[1:]; o.append(v if c==pc else f'{c}:{v}'); pc=c
+                    return ', '.join(o)
+                k=[[_GBS[t][0]+' '+t,g,_refs(R)+' · '+q] for t,q,R,g in _AT[n]]; at=[R for _,_,R,_ in _AT[n]]
             if ' — ' in wd: wd=wd.split(' — ',1)[0]+': '+wd.split(' — ',1)[1]
-        if f or pm or t or wd or k: hy=v.get('hymn') or {}; out[int(n)]=dict({'f':f,'p':pm,'t':t,'w':wd,'c':ch,'m':mp,'e':em},**({'k':k} if k else {}),**({'L':lk} if lk else {}),**({'o':mo} if mo else {}),**({'s':v['v27']['scenes']} if (v.get('v27') or {}).get('scenes') else {}),**({'h':[hy['no'],hy.get('t',''),hy.get('why','')]} if hy.get('no') and v.get('v27') else {}))  # t: 오늘의 흐름(11-13 앱 오늘 탭도 이것으로 통일)
+        if f or pm or t or wd or k: hy=v.get('hymn') or {}; out[int(n)]=dict({'f':f,'p':pm,'t':t,'w':wd,'c':ch,'m':mp,'e':em},**({'k':k} if k else {}),**({'a':at} if at else {}),**({'L':lk} if lk else {}),**({'o':mo} if mo else {}),**({'s':v['v27']['scenes']} if (v.get('v27') or {}).get('scenes') else {}),**({'h':[hy['no'],hy.get('t',''),hy.get('why','')]} if hy.get('no') and v.get('v27') else {}))  # t: 오늘의 흐름(11-13 앱 오늘 탭도 이것으로 통일)
     return out
 # 11-13 목사님: 도구 이름·기호·풀이·예는 가이드북 책머리(f0.syms·dsyms) 한 벌을 앱도 그대로 씀
 _GBS={}
@@ -214,7 +229,7 @@ def _tools_json():
         out=[]
         for ln in str(f0.get(k) or '').split('\n'):
             pp=ln.split('|'); m=_re9.match(r'^(\[ \]|\S{1,3}) (.+)$',pp[0].strip()) if len(pp)>=2 else None
-            if m: out.append({'sym':m.group(1),'name':m.group(2).strip(),'side':side,'desc':pp[1].strip(),'ex':(pp[2].strip() if len(pp)>2 else '')})
+            if m and m.group(2).strip() not in TLCUT: out.append({'sym':m.group(1),'name':m.group(2).strip(),'side':side,'desc':pp[1].strip(),'ex':(pp[2].strip() if len(pp)>2 else '')})
         return out
     lines=lambda k:[l.split('|') for l in str(f0.get(k) or '').split('\n') if l.strip()]
     return {'about':'이야기통독(CBSR) 가이드북 책머리의 읽기 도구. 원본 app/site_src/guide_qt.json qt.f0. **굵게**는 마크다운.','updated':json.load(open('site_src/guide_qt.json')).get('updated',''),
@@ -272,14 +287,14 @@ def _tool_detail():
             else: intro[-1].append(ln)
     if cur: tools[cur]=conv(buf)
     intro=[conv(x) if isinstance(x,list) else ('' if x=='@@' else x) for x in intro]
-    return tools,''.join(intro)
+    return {k:v for k,v in tools.items() if k not in TLCUT},''.join(intro)
 _TD,_TDI=_tool_detail()
 data+='const GBTOOLD='+J(_TD)+';\nconst GBTOOLI='+J(_TDI)+';\n'
 # 11-29 목사님: 난하주(성경 인용 장절) — 본문 절 끝 ㄱㄴㄷ, 장 끝 목록
 try:
     _NH=json.load(open('site_src/nanha.json',encoding='utf-8')); data+='const NANHA='+J(_NH['refs'])+';\nconst NANHA_AT='+J(_NH.get('at',{}))+';\nconst NANHA_M='+J(_NH.get('mean',{}))+';\n'
 except Exception as e: print('nanha 건너뜀:',e); data+='const NANHA={},NANHA_AT={},NANHA_M={};\n'
-data+='const GBDESC='+J(_gdesc(_GQ))+';\n'
+data+='const GBDESC='+J(_gdesc(_GQ,1))+';\n'
 data+='const GBDESC26='+J(_gdesc(_TQ))+';\n'
 _GQT26={int(n):{'q':(((v or {}).get('obs') or {}).get('q','')+''.join(' **'+t+'**' for t in [((v or {}).get('v27') or {}).get('find',''),((v or {}).get('v27') or {}).get('link','')] if t)),'apply':(v or {}).get('apply',''),'note':(v or {}).get('note',''),'pray':(v or {}).get('pray','')} for n,v in _TQ.items() if n.isdigit()}
 for _n,_v in _TQ.items():  # 11-20 체험판도 새 틀로 바꾸는 날부터 성품 물음을 가이드북과 같게
