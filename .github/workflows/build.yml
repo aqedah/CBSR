@@ -45,14 +45,12 @@ jobs:
           npx playwright install --with-deps chromium >/dev/null
           cd "$GITHUB_WORKSPACE/src/app"
           NODE_PATH=/tmp/pw/node_modules node tools/share_covers.js site share_covers.json && python3 make_share.py
-      - name: 1월 가이드북 PDF(앱에서 내려받기, 원고가 바뀐 때만 새로 만듦)
+      - name: 가이드북 PDF 1–12월(app/guide_pdf.json에 적은 판이 바뀐 달만 새로 만듦)
         working-directory: src/app
         run: |
           # 못 만들면 앞서 올린 PDF를 그대로 두고 앱은 계속 올림
           export NODE_PATH=/tmp/pw/node_modules
-          if node tools/guide_pdf.js site /tmp/guide2027_01.pdf 1 ../../pub/guide2027_01.sig; then
-            if [ -f /tmp/guide2027_01.pdf ]; then python3 tools/pdf_slim.py /tmp/guide2027_01.pdf && cp /tmp/guide2027_01.pdf /tmp/guide2027_01.sig site/; fi
-          else echo "::warning::가이드북 PDF를 새로 만들지 못해 앞서 만든 파일을 그대로 둡니다"; fi
+          bash tools/guide_pdfs.sh site ../../pub
       - name: 원본에 바뀐 것 보관
         working-directory: src
         run: |
