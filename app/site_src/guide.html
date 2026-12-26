@@ -1435,7 +1435,7 @@ ${!ED.trial?'':(()=>{ const row=o=>`<tr><td>${esc(o.b)}</td><td>${o.from.m}월 $
   const hd='<tr><th>책</th><th>읽는 날짜</th><th>기간</th></tr>';
   if(bl.length<=12) return `<table class="bkt2 dense">${hd}${bl.map(row).join('')}</table>`;
   const h=Math.ceil(bl.length/2); return `<div class="bkcols"><table class="bkt2 dense dense2">${hd}${bl.slice(0,h).map(row).join('')}</table><table class="bkt2 dense dense2">${hd}${bl.slice(h).map(row).join('')}</table></div>` })()}
-${f.skipln?`<p class="fp sm" style="margin-top:3mm">${bold(f.skipln)}</p>`:''}${!ED.trial&&f.sunln?`<p class="fp sm sunln">${bold(f.sunln)}</p>`:''}${ED.trial?'':'<img class="tocimg" src="img/plan27/church.png?v=1226g" alt="교회 스케치">'}<div class="pn">4</div></div>`; } /* 11-29: 건너뛴 날 한 줄(체험판 약속에만 있던 문장) */
+${f.skipln?`<p class="fp sm" style="margin-top:3mm">${bold(f.skipln)}</p>`:''}${!ED.trial&&f.sunln?`<p class="fp sm sunln">${bold(f.sunln)}</p>`:''}${ED.trial?'':'<img class="tocimg" src="img/plan27/church.png?v=1226h" alt="교회 스케치">'}<div class="pn">4</div></div>`; } /* 11-29: 건너뛴 날 한 줄(체험판 약속에만 있던 문장) */
 /* 11-26 목사님: 차례 시안 A — 책머리·통독·부록 세 마디로 묶고, 가운뎃점·줄표 없이 본문(장)은 작은 회색 글자로 */
 function tocA(q,f,bl,ds,last,n){
   const it=(t,p,sm,cls)=>`<div class="ta-it${cls?' '+cls:''}"><span class="ta-t">${esc(t)}${sm?`<small>${esc(sm)}</small>`:''}</span><span class="ta-n">${p}</span></div>`;

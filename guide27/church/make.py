@@ -1,4 +1,4 @@
-# 차례 쪽(4쪽) 교회 그림 만들기: 목사님이 주신 스케치(sketch.png)에 하늘(해·구름)과 나뭇잎을 그려 넣음 (12-26)
+# 차례 쪽(4쪽) 교회 그림 만들기: 목사님이 주신 스케치(sketch.png)에 해과 나뭇잎을 그려 넣음 (12-26)
 # 쓰는 법: python3 guide27/church/make.py → app/site_src/img/plan27/church.png (guide.html .tocimg가 씀)
 # 좌표는 모두 원본 스케치의 점. 1점 = 지면 0.134mm (M)
 import os,math,random
@@ -27,28 +27,13 @@ def arc(cx,cy,rx,ry,a0,a1,n=16): return [P(cx+rx*math.cos(math.radians(a0+(a1-a0
 def layer(): l=Image.new('L',(W,HH),255); return l,ImageDraw.Draw(l)
 
 # 1) 해
-sx,sy,sr=915,-175,50
-KX=(0,); sun,d=layer(); stroke(d,arc(sx,sy,sr,sr,0,362,90),1.7,105,0)
+sx,sy,sr=845,-175,50
+sun,d=layer(); stroke(d,arc(sx,sy,sr,sr,0,362,90),1.7,105,0)
 for k in range(16):
-    if k in KX: continue                    # 구름에 거의 다 가려 한 점만 남는 햇살
     a=math.radians(k*22.5+4); r0=sr+13; r1=r0+(30 if k%2 else 18)
     stroke(d,[P(sx+r0*math.cos(a),sy+r0*math.sin(a)),P(sx+r1*math.cos(a),sy+r1*math.sin(a))],1.7,110,0)
-# 2) 구름: 동그라미를 이은 바깥선 + 안쪽 짧은 선. 해를 가리는 구름은 뒤의 해를 지움
-def cloud(cx,cy,s,balls,inner,ink=120):
-    m=Image.new('L',(W,HH),0); d=ImageDraw.Draw(m)
-    for x,y,r in balls: d.ellipse((*P(cx+(x-r)*s,cy+(y-r*.82)*s),*P(cx+(x+r)*s,cy+(y+r*.82)*s)),fill=255)
-    e=ImageChops.subtract(m.filter(ImageFilter.MaxFilter(3)),m.filter(ImageFilter.MinFilter(3))).filter(ImageFilter.GaussianBlur(1))
-    line=e.point(lambda v:255-min(255,int(v*2.2))*(255-ink)//255)
-    l,dd=layer()
-    for x,y,r,a0,a1 in inner: stroke(dd,arc(cx+x*s,cy+y*s,r*s,r*.82*s,a0,a1),1.3,ink+22)
-    return m,ImageChops.darker(line,l)
 sky=sun
-big=[(-88,10,24),(-55,-8,34),(-10,-24,42),(38,-10,34),(74,8,25),(-20,14,30),(20,14,30),(52,14,22),(-62,15,22)]
-bin_=[(-10,-24,30,200,275),(-55,-8,22,190,265),(38,-8,22,250,330),(-14,18,22,205,290),(30,20,18,210,300)]
-CL=[(1012,-110,1.0,big,bin_),(1025,170,.9,big,bin_)]
-for c in CL:
-    m,l=cloud(*c); sky=Image.composite(Image.new('L',(W,HH),255),sky,m.filter(ImageFilter.MaxFilter(25))); sky=ImageChops.darker(sky,l)
-# 3) 나뭇잎: 나무와 덤불 안쪽을 작은 잎 무늬로 채움(아래쪽일수록 촘촘하고 진하게)
+# 2) 나뭇잎: 나무와 덤불 안쪽을 작은 잎 무늬로 채움(아래쪽일수록 촘촘하고 진하게)
 def leaves(poly,step,ink0,ink1,sz=1):
     m=Image.new('L',(W,HH),0); ImageDraw.Draw(m).polygon([P(*p) for p in poly],fill=255)
     m=m.filter(ImageFilter.MinFilter(9)); MM=m.load(); N=near.load()
@@ -75,6 +60,5 @@ B=[[(960,875),(985,879),(1000,882),(1013,897),(1016,950),(1002,952),(985,938),(9
 lf=Image.new('L',(W,HH),255)
 for p in T: lf=ImageChops.darker(lf,leaves(p,8.6,150,100))
 for p in B: lf=ImageChops.darker(lf,leaves(p,10,165,112,1.2))
-ImageDraw.Draw(sky).polygon([P(*q) for q in [(1000,362),(1098,362),(1100,480),(1147,537),(1100,606),(1100,985),(1015,985),(1015,606),(962,545),(1015,480)]],fill=255)  # 구름은 시계탑 뒤로
 out=ImageChops.darker(ImageChops.darker(base,sky),lf.filter(ImageFilter.GaussianBlur(.6)))
 out.save(H+'/../../app/site_src/img/plan27/church.png',optimize=True); print(out.size,'지면',round((X1-X0)*M,2),'×',round((Y1-Y0)*M,2),'mm, 위',round(197-(985-Y0)*M,2))
