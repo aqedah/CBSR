@@ -1418,9 +1418,9 @@ function pBooks(q){ const f=F(q); const bl=bookList(q); const ds=qDays(q); const
   const rows=ED.trial?[[f.phead,3-k1],['통독표 — 날마다 읽을 곳',5-k1],[f.howhead,8-k2],[f.symhead,10-k2],[f.dshead,12-k2],[f.gnhead+' · '+f.whhead,14-k2],  /* 11-20 체험판도 새 책머리 차례 */
     ['통독 — '+ds[0].m+'월 '+ds[0].d+'일부터 '+last.m+'월 '+last.d+'일까지',FRONT+1],
     ...(ED.ax26?[['부록 · 대림절과 송구영신 묵상',n],...ED.ax26.rows.map((r,i)=>['   '+r[1]+' — '+r[2],ED.ax26.start+4*i])]:[['부록 · '+((typeof MEM100!=='undefined'&&MEM100.title)||'꼭 외울 말씀 100'),n]])]
-   :[[f.phead,3],['통독표 — 날마다 읽을 곳',5],[f.howhead,8],[f.symhead,10],[f.dshead,12],[f.gnhead+' · '+f.whhead,14],  /* 11-20 새 책머리 차례 */
-    ['통독 — '+bookOf(ds[0].t)[0]+'부터 '+bookOf(last.t).slice(-1)[0]+'까지 · '+ds[0].m+'월 '+ds[0].d+'일 – '+last.m+'월 '+last.d+'일',FRONT+1],
-    ...(AXD(q)||q===1?[['부록 · '+(AXD(q)?AXD(q).name:'성막'),n]]:[]),...(noteK(q)?[['부록 · 날마다 읽는 해설',n+AXD(q).pages.length]]:[]),[(F(q).rvhead||'이 권을 마치며'),n+axK(q)],...(MEM27?[['부록 · '+((typeof MEM100!=='undefined'&&MEM100.title)||'꼭 외울 말씀 100'),n+axK(q)+1]]:[])];
+   :[[f.phead,3],['365일 통독표',5],[f.howhead,8],[f.symhead,10],[f.dshead,12],['성경의 장르와 갈래',14],  /* 11-20 새 책머리 차례, 12-26 목사님: 줄표는 빼고 가운뎃점은 콜론으로 */
+    [bookOf(ds[0].t)[0]===bookOf(last.t).slice(-1)[0]?bookOf(last.t).slice(-1)[0]:bookOf(ds[0].t)[0]+'부터 '+bookOf(last.t).slice(-1)[0]+'까지',FRONT+1],
+    ...(AXD(q)||q===1?[['부록: '+(AXD(q)?AXD(q).name:'성막'),n]]:[]),...(noteK(q)?[['부록: 날마다 읽는 해설',n+AXD(q).pages.length]]:[]),[(F(q).rvhead||'이 권을 마치며'),n+axK(q)],...(MEM27?[['부록: '+((typeof MEM100!=='undefined'&&MEM100.title)||'꼭 외울 말씀 100'),n+axK(q)+1]]:[])];
   rows.sort((a,b)=>a[1]-b[1]);
   return `<div class="pg fm q${q}${!ED.trial&&f.sunln?' toc27':''}${ED.trial?'':' toc12'}"><p class="fh">차례</p>
 <table class="ctoc">${rows.map(([t,pn])=>`<tr${/^\s/.test(t)?' class="sub"':''}><td class="ct"><span>${esc(t.trim())}</span></td><td class="cp">${pn}</td></tr>`).join('')}</table>
