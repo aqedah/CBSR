@@ -96,7 +96,12 @@ for i in range(0,len(P365),7):
 J=lambda o:json.dumps(o,ensure_ascii=False,separators=(',',':'))
 data+='const PLAN_INFO={y365:{name:"365 성경통독",short:"365일",src:"2026 365일 성경통독표",start:"2026-01-01"}};\n'
 import importlib.util as _iu3; _sp3=_iu3.spec_from_file_location('p27','ux/plan365v4_build.py'); _p27=_iu3.module_from_spec(_sp3); _sp3.loader.exec_module(_p27)
-data+='const P27='+J(_p27.build())+';\n'  # 2027 365일표 5판(11-24 목사님 확정, 4판 11-08). 313회는 일정표로만
+_P27=_p27.build()
+# 12-26: 앱의 하루 소제목을 가이드북 소제목과 같게(통독표 PDF에는 소제목이 없음)
+_sub27={int(n):(v or {}).get('sub','') for n,v in json.load(open('site_src/guide_qt.json')).get('qt',{}).items() if n.isdigit() and isinstance(v,dict) and v.get('v27')}
+for _x in _P27:
+    if _sub27.get(_x['gi']+1): _x['topic']=_sub27[_x['gi']+1]
+data+='const P27='+J(_P27)+';\n'  # 2027 365일표 5판(11-24 목사님 확정, 4판 11-08). 313회는 일정표로만
 A365=json.load(open('s365b/all.json')); GD={};EY={};CQ={}
 for i,d in enumerate(P365):
     w,j=i//7+1,i%7; v=A365.get(str(d['n']))
@@ -151,6 +156,8 @@ def _god1(g):  # 12-24 목사님: 구절은 본문 없이 물음 끝에 장절�
     return ' '.join(g)
 for _n,_v in _GQ.items():  # 11-20 새 틀: 성품 물음도 가이드북과 같게
     if _n.isdigit() and isinstance(_v,dict) and _v.get('v27') and (_v['v27'].get('god') or ['',''])[1]: _GQT[int(_n)]['god']=_god1(_v['v27']['god'])
+    if _n.isdigit() and isinstance(_v,dict) and ((_v.get('v27') or {}).get('find') or '').strip():  # 12-26: 물음마다 따로 적게(설명 o · 찾기 f · 더 깊이 l)
+        _o=((_v.get('obs') or {}).get('q') or '').strip(); _fd=_v['v27']['find'].strip(); _GQT[int(_n)].update({'o':'' if _o==_fd else _o,'f':_fd,'l':(_v['v27'].get('link') or '').strip()})
     if _n.isdigit() and isinstance(_v,dict) and (_v.get('v27') or {}).get('obs2'): _GQT[int(_n)]['q2']=_v['v27']['obs2']; _GQT[int(_n)]['god2']=' '.join(_v['v27'].get('god2') or [])  # 11-24 목사님: 범위가 넓은 날 두 갈래
 data+='const GQT='+J(_GQT)+';\n'
 # 11-12 목사님: 2026 체험판 가이드북(317–365일)도 앱에 — 2026년 화면에서만 씀
@@ -190,7 +197,7 @@ def _gdesc(Q):
             pm={}; lk=[[x.get('tool',''),x.get('text','')] for x in v['v27'].get('looks',[]) if x.get('text')]
             mo=[[x.get('tool',''),x.get('text','')] for x in v['v27'].get('more',[]) if x.get('text')]
             if ' — ' in wd: wd=wd.split(' — ',1)[0]+': '+wd.split(' — ',1)[1]
-        if f or pm or t or wd or k: out[int(n)]=dict({'f':f,'p':pm,'t':t,'w':wd,'c':ch,'m':mp,'e':em},**({'k':k} if k else {}),**({'L':lk} if lk else {}),**({'o':mo} if mo else {}))  # t: 오늘의 흐름(11-13 앱 오늘 탭도 이것으로 통일)
+        if f or pm or t or wd or k: hy=v.get('hymn') or {}; out[int(n)]=dict({'f':f,'p':pm,'t':t,'w':wd,'c':ch,'m':mp,'e':em},**({'k':k} if k else {}),**({'L':lk} if lk else {}),**({'o':mo} if mo else {}),**({'s':v['v27']['scenes']} if (v.get('v27') or {}).get('scenes') else {}),**({'h':[hy['no'],hy.get('t',''),hy.get('why','')]} if hy.get('no') and v.get('v27') else {}))  # t: 오늘의 흐름(11-13 앱 오늘 탭도 이것으로 통일)
     return out
 # 11-13 목사님: 도구 이름·기호·풀이·예는 가이드북 책머리(f0.syms·dsyms) 한 벌을 앱도 그대로 씀
 _GBS={}
