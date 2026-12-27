@@ -2181,6 +2181,7 @@ html.v2 .td4sumb:empty{padding:24px 0 0}
   html.v2 body.tab-today .td4tx .td4btns>*{box-shadow:0 6px 22px rgba(0,0,0,.3)}
   html.v2 body.tab-today .td4hero .tdcr{z-index:3}
 }
+html.v2 .td4sum+.td4sum{margin-top:7px}
 html.v2 .td4sum{margin:0;font:400 16px/1.7 var(--f-text);color:var(--ink);word-break:keep-all}
 html.v2 .td4tx{position:relative;padding:4px 20px 0;display:flex;flex-direction:column;gap:10px}html.v2 .td4sec{display:flex;flex-direction:column;gap:10px}
 html.v2 .td4btns{display:flex;gap:10px;margin-top:6px}
@@ -8456,7 +8457,7 @@ function renderTodayV3(w,d,p,o){ const {key,q,read,ph,dt,live,kv,g,S}=o, N=today
   /* 오늘 탭 L3(목사님 2026-11-02 채택): 그날 그림이 위에서 바탕으로 녹아드는 표지 하나 + 다음 할 일 단추 하나. 날 넘기기는 그림 위 ‹ ›, 달력은 위쪽 달력 단추 */
   let h=td4Top(w,d,ph,live)+`
   <div class="td4head"><p class="td4k">${esc(dayName(w,d))}</p><h1>${esc(p.label)}</h1>${p.topic&&p.topic!==p.label?`<p class="td4r">${esc(p.topic)}</p>`:""}</div>
-  <div class="td4sumb">${(()=>{ const sm=(SUMMARY[w-1]||[])[d]||gbFlow(w,d)||g.today||""; /* 11-13 목사님: 오늘 탭 설명은 다시 줄거리(본문 탭에서는 뺌). 가이드북 흐름은 본문 탭 ① 읽기 전에 */ return sm?`<p class="td4sum">${esc(sm)}</p>`:""; })()}</div></div><div class="td4tx">`; /* 11-11 목사님: 본문 탭에 있던 본문 요약을 그림 아래로 */
+  <div class="td4sumb">${(()=>{ const sm=gbFlow(w,d)||(SUMMARY[w-1]||[])[d]||g.today||""; /* 12-27 목사님: "오늘 탭 줄거리는 가이드북과 같게" — 가이드북 '오늘의 흐름' 그대로(11-13의 앱 줄거리는 가이드북 글이 없는 날만) */ return sm.split(/\s*\n+\s*/).filter(Boolean).map(x=>`<p class="td4sum">${esc(x)}</p>`).join(""); })()}</div></div><div class="td4tx">`; /* 11-11 목사님: 본문 탭에 있던 본문 요약을 그림 아래로 */
   const n=(S||[]).length;
   let sec="";
   if(q.done) sec=`<button class="td4b2" id="tdNote"><b>묵상 노트</b><small>다시 보기</small></button>`;
