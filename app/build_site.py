@@ -141,6 +141,8 @@ TLCUT=('속마음','침묵','생략')
 _TL20={'○ 속마음':'ⓘ 해설','◎ 침묵':'ⓘ 해설','if 가정':'∞ 약속'}  # 2027 '눈여겨볼 것'에 남은 옛 도구 이름을 스무 도구 이름으로(가이드북 원고는 그대로 둠)
 # 12-26 목사님: "앱은 지면의 한계가 없기 때문에 플롯에 맞추어 5개까지" — 1월 하루 도구와 표시할 낱말(guide27/g27_app_tools_1226.py가 만듦)
 _AT=json.load(open('tools_day/jan.json',encoding='utf-8'))
+# 12-27 목사님: "20가지 도구 전부 반영하게 해보세요" — 그 밖에 그날 본문에 있는 도구(guide27/g27_app_tools20_1227.py가 만듦). 물음이 빈 줄은 이미 있는 도구에 절만 더함
+_AM=json.load(open('tools_day/jan_more.json',encoding='utf-8'))
 _GT={}
 for _n,_v in _GQ.items():
     _f=((_v or {}).get('guide') or {}).get('find','')
@@ -210,7 +212,12 @@ def _gdesc(Q,app=0):
                     for i in R:
                         c,v=i.split('-')[1:]; o.append(v if c==pc else f'{c}:{v}'); pc=c
                     return ', '.join(o)
-                k=[[_GBS[t][0]+' '+t,g,_refs(R)+' · '+q] for t,q,R,g in _AT[n]]; at=[R for _,_,R,_ in _AT[n]]
+                k=[[_GBS[t][0]+' '+t,g,_refs(R)+' · '+q] for t,q,R,g in _AT[n]]; at=[dict(R) for _,_,R,_ in _AT[n]]
+                _ix={x[0]:i for i,x in enumerate(_AT[n])}
+                for t,q,R in _AM.get(n,[]):
+                    if q: k.append([_GBS[t][0]+' '+t,0,_refs(R)+' · '+q,1]); at.append(R)  # 넷째 칸 1 = 더한 도구(본문 위 줄에서 작게)
+                    else:
+                        at[_ix[t]].update(R)
             if ' — ' in wd: wd=wd.split(' — ',1)[0]+': '+wd.split(' — ',1)[1]
         if f or pm or t or wd or k: hy=v.get('hymn') or {}; out[int(n)]=dict({'f':f,'p':pm,'t':t,'w':wd,'c':ch,'m':mp,'e':em},**({'k':k} if k else {}),**({'a':at} if at else {}),**({'L':lk} if lk else {}),**({'o':mo} if mo else {}),**({'s':v['v27']['scenes']} if (v.get('v27') or {}).get('scenes') else {}),**({'h':[hy['no'],hy.get('t',''),hy.get('why','')]} if hy.get('no') and v.get('v27') else {}))  # t: 오늘의 흐름(11-13 앱 오늘 탭도 이것으로 통일)
     return out
