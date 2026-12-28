@@ -714,7 +714,10 @@ const HOWDAY={"p":{"no":24,"m":1,"d":24,"t":"출애굽기 14–15장","rng":"출
 const LIM={sub:30,today:125,find:150,word:40,q:85,apply:105,note:176,pray:130,pair:620,god:90,christ:200};
 const QLAB=ED.qlab||['',...Array.from({length:12},(_,i)=>{ const ds=PLAN.filter(p=>p.m===i+1); if(!ds.length) return (i+1)+'권 '+(i+1)+'월'; const b0=ds[0].t.split(' · ')[0].replace(/\s*\d.*$/,''), b1=ds[ds.length-1].t.split(' · ').slice(-1)[0].replace(/\s*\d.*$/,''); return `${i+1}권 ${i+1}월 ${b0}${b1!==b0?'–'+b1:''}` })]; /* 12-22: 열두 권(달마다 한 권). 예: '1권 1월 창세기–출애굽기' */
 const FRONT=(ED.trial&&ED.toc1)?13:17; // 책 머리 쪽수(속표지~차례~가름). 하루 펼침면은 FRONT+1(짝수)에서 시작. 11-25 체험판은 통독표 한 쪽이라 15
-function pageNo(p){const qs=PLAN.filter(x=>qOf(x)===qOf(p)&&!(ED.trial&&ED.from&&x.no<ED.from));const i=qs.findIndex(x=>x.no===p.no);return FRONT+1+2*i}
+/* 12-28 목사님 "2월도 채웁시다. 책머리는 생략합니다": 여기 적은 권은 책머리(말씀·365일 통독표·쓰는 법·도구·장르와 갈래)를 빼고 속표지·저작권·차례·그 달 통독표·말씀 한 절(5쪽)만 두어 하루가 6쪽부터 시작함. 되살리려면 그 권 번호를 지움 */
+const NOFRONT={2:1};
+const frontOff=q=>!ED.trial&&!!NOFRONT[q], frontN=q=>frontOff(q)?5:FRONT;
+function pageNo(p){const qs=PLAN.filter(x=>qOf(x)===qOf(p)&&!(ED.trial&&ED.from&&x.no<ED.from));const i=qs.findIndex(x=>x.no===p.no);return frontN(qOf(p))+1+2*i}
 // 날짜별 합치기: 수정 시각 u가 더 새로운 쪽이 남는다. u가 없는(옛) 원고는 0으로 본다.
 function mergeInto(local, remote){ let n=0, conf=[]; Object.keys(remote).forEach(k=>{ if(/^f([0-9]|1[0-2])$/.test(k)){ if(!local[k]||(remote[k]._u||0)>(local[k]._u||0)){local[k]=remote[k];n++} return } if(!/^\d+$/.test(k)) return; const r=remote[k], l=local[k]; const ru=r.u||0, lu=l?(l.u||0):-1; if(!l){local[k]=r;n++} else if(ru>lu){ if(lu>0&&JSON.stringify({...l,u:0})!==JSON.stringify({...r,u:0})) conf.push(k); local[k]=r; n++ } }); return {n,conf} }
 function cleanOut(data){ const o={}; Object.keys(data).forEach(k=>{ if(/^f([0-9]|1[0-2])$/.test(k)){o[k]=data[k];return} if(!/^\d+$/.test(k)) return; o[k]=data[k].del?{del:1,u:data[k].u||0}:data[k] }); return o }
@@ -1423,8 +1426,8 @@ function pBooks(q){ const f=F(q); const bl=bookList(q); const ds=qDays(q); const
   const rows=ED.trial?[[f.phead,3-k1],['통독표 — 날마다 읽을 곳',5-k1],[f.howhead,8-k2],[f.symhead,10-k2],[f.dshead,12-k2],[f.gnhead+' · '+f.whhead,14-k2],  /* 11-20 체험판도 새 책머리 차례 */
     ['통독 — '+ds[0].m+'월 '+ds[0].d+'일부터 '+last.m+'월 '+last.d+'일까지',FRONT+1],
     ...(ED.ax26?[['부록 · 대림절과 송구영신 묵상',n],...ED.ax26.rows.map((r,i)=>['   '+r[1]+' — '+r[2],ED.ax26.start+4*i])]:[['부록 · '+((typeof MEM100!=='undefined'&&MEM100.title)||'꼭 외울 말씀 100'),n]])]
-   :[...(String(f.phead||'').trim()?[[f.phead,3]]:[]),['365일 통독표',5],[f.howhead,8],[f.symhead,10],[f.dshead,12],['성경의 장르와 갈래',14],  /* 11-20 새 책머리 차례, 12-26 목사님: 줄표는 빼고 가운뎃점은 콜론으로 */
-    [bookOf(ds[0].t)[0]===bookOf(last.t).slice(-1)[0]?bookOf(last.t).slice(-1)[0]:bookOf(ds[0].t)[0]+'부터 '+bookOf(last.t).slice(-1)[0]+'까지',FRONT+1],
+   :[...(frontOff(q)?[[ds[0].m+'월 통독표',4]]:[...(String(f.phead||'').trim()?[[f.phead,3]]:[]),['365일 통독표',5],[f.howhead,8],[f.symhead,10],[f.dshead,12],['성경의 장르와 갈래',14]]),  /* 11-20 새 책머리 차례, 12-26 목사님: 줄표는 빼고 가운뎃점은 콜론으로 */
+    [bookOf(ds[0].t)[0]===bookOf(last.t).slice(-1)[0]?bookOf(last.t).slice(-1)[0]:bookOf(ds[0].t)[0]+'부터 '+bookOf(last.t).slice(-1)[0]+'까지',frontN(q)+1],
     ...(AXD(q)||q===1?[['부록: '+(AXD(q)?AXD(q).name:'성막'),n]]:[]),...(noteK(q)?[['부록: 날마다 읽는 해설',n+AXD(q).pages.length]]:[]),[(F(q).rvhead||'이 권을 마치며'),n+axK(q)],...(MEM27?[['부록: '+((typeof MEM100!=='undefined'&&MEM100.title)||'꼭 외울 말씀 100'),n+axK(q)+1]]:[])];
   rows.sort((a,b)=>a[1]-b[1]);
   return `<div class="pg fm q${q}${!ED.trial&&f.sunln?' toc27':''}${ED.trial?'':' toc12'}"><p class="fh">차례</p>
@@ -1732,6 +1735,9 @@ function frontSpreads(q,sample){
     const sh=h=>h.replace(/<div class="pn">(\d+)<\/div>/g,(m,n)=>+n>17?m:`<div class="pn">${+n>=8?n-4:n-2}</div>`);
     return [ sp(coverBack(q),coverFront(q)), sp(blankPage(q),nop(pTitle(q))), sp(nop(pCopy(q)),blankPage(q)), sp(blankPage(q),sh(pPreface(q))), ...[sp(pBooks(q),pToc1(q)),
       howSpread(q), toolSpread(pTl27(q,0),pTl27(q,1)), toolSpread(pTl27(q,2),pTl27(q,3)), sp(pGenre(q),pWhole(q)), sp(pDivider(q),pDivider2(q))].map(sh) ]; }
+  if(frontOff(q)){ /* 12-28: 책머리를 뺀 권 — 차례는 오른쪽(3쪽), 그 달 통독표는 왼쪽(4쪽) */
+    const at=(h,n,r)=>h.replace(/<div class="pn">\d+<\/div>/,`<div class="pn">${n}</div>`).replace(/^(<div class="pg fm(?: tocpg)?) (?:r )?/,r?'$1 r ':'$1 ');
+    return [ sp(coverBack(q),coverFront(q)), sp(blankPage(q),pTitle(q)), sp(pCopy(q),at(pBooks(q),3,1)), sp(at(pToc(q,0,1),4,0),at(pDivider2(q),5,1)) ]; }
   return [ sp(coverBack(q),coverFront(q)), /* 11-13 목사님: 면지 뺌 */ /* 11-12 목사님: 스프링 제본 — 앞·뒤표지를 한눈에 */ sp(blankPage(q),pTitle(q)),
     sp(pCopy(q),pPreface(q)), sp(pBooks(q),pA4(q,1)), sp(pA4(q,2),pToc(q,0,1)), /* 12-22 목사님: 통독표는 우리가 만든 A4 365일 통독표 앞뒤 두 쪽(한 장이라 찢어 쓸 수 있음) + 그 달 통독표 한 쪽 */
     howSpread(q), toolSpread(pTl27(q,0),pTl27(q,1)), toolSpread(pTl27(q,2),pTl27(q,3)), sp(pGenre(q),pWhole(q)), sp(pDivider(q),pDivider2(q)) ];
@@ -1801,14 +1807,15 @@ function fillMonths(){ /* 11-29 목사님: 권 → 월 → 일. 월은 그 권�
 function syncV(){ const q=qOf(PLAN[cur]), m=String(PLAN[cur].m); if(+$('selV').value!==q||![...$('selM').options].some(o=>o.value===m)){ $('selV').value=q; fillMonths() } }
 function fillDays(){const mv=$('selM').value; const s=$('selD'); s.innerHTML='';
   if(mv==='front'||mv==='back'){ const wantFront=(mv==='front');
-    VIEWS.forEach((v,i)=>{ if(v.t!=='s') return; if((i<FLAB.length)!==wantFront) return;
+    VIEWS.forEach((v,i)=>{ if(v.t!=='s') return; if(isFrontView(i)!==wantFront) return;
       const o=document.createElement('option'); o.value=i; o.textContent=v.lab; s.appendChild(o) }); return }
   const m=+mv, vq=+($('selV').value||qOf(PLAN[cur])); PLAN.forEach((p,i)=>{if(p.m!==m||qOf(p)!==vq)return;const o=document.createElement('option');o.value=i;o.textContent=`${p.d}일 · ${p.t}${get(p.no)?' ✓':''}`;s.appendChild(o)})}
 function goFront(k){ if(saveT){clearTimeout(saveT);save()} showView(k,true); fillFrontForm(); $('frontbox').open=true; $('frontbox').scrollIntoView({block:'nearest'}); }
 function goBack(k){ if(saveT){clearTimeout(saveT);save()} showView(k,true); if($('frontbox')) $('frontbox').open=false; }
-function isFrontView(i){ return i<FLAB.length }
+function isFrontView(i){ return i<flab(qOf(PLAN[cur])).length }
 /* ── 전자책처럼 넘겨 보기 ── */
 const FLAB=['앞표지','속표지','저작권 · 서문','차례 · 통독표','통독표','이 책 쓰는 법','이야기를 읽는 도구','대화를 읽는 도구','장르 · 성경 전체로','가름 — 여기서부터 가이드북'];
+const FLAB0=['앞표지','속표지','저작권 · 차례','그 달 통독표 · 말씀'], flab=q=>frontOff(q)?FLAB0:FLAB; /* 12-28: 책머리를 뺀 권의 펼침면 이름 */
 const BLAB=[];
 let VIEWS=[], VI=0, ANIM=false;
 let PV='both';   /* both | L | R */
@@ -1826,7 +1833,7 @@ function buildViews(){
   const q=qOf(PLAN[cur]); noteFit(q); if(!NSET[q]){ NSET[q]=1; noteAgain() } const ds=qDays(q);
   const sd=ds.find(p=>get(p.no))||ds[0];
   const sample=spread(sd,get(sd.no)||blank());
-  const fs=frontSpreads(q,sample).map((h,i)=>({t:'s',h,lab:FLAB[i]||'책 머리'}));
+  const fs=frontSpreads(q,sample).map((h,i)=>({t:'s',h,lab:flab(q)[i]||'책 머리'}));
   const dv=ds.map(p=>({t:'d',i:PLAN.indexOf(p)}));
   const AXL=ED.trial?[]:AXD(q)?Array.from({length:(axK(q)+1)/2},(_,j)=>{ const T=i=>AXD(q).pages[i]?AXD(q).pages[i].t:i<AXD(q).pages.length+noteK(q)?'해설 '+noteDays(q,i-AXD(q).pages.length):''; return '부록 — '+(AXD(q).pages[2*j]?AXD(q).name+' ':'')+T(2*j)+(T(2*j+1)?' · '+T(2*j+1):(2*j+1===axK(q)?' · 이 권을 마치며':'')) }):[q===1?'부록 — 성막 · 이 권을 마치며':'부록 — 이 권을 마치며'];
   const ax=appendixSpreads(q).map((h,i)=>({t:'s',h,lab:ED.ax26?(i===0?'부록 — 대림절과 송구영신 묵상':'부록 — '+(ED.ax26.rows[Math.floor((i-1)/2)]||[])[1]+' '+(i%2?'(앞)':'(뒤)')):(AXL[i]||'부록 — 꼭 외울 말씀 100')}));
