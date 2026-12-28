@@ -2329,17 +2329,15 @@ mark.nhhl{background:linear-gradient(transparent 38%,rgba(246,193,85,.55) 38%);c
 .gmbtn{border:1px solid var(--accent);background:none;color:var(--accent);border-radius:99px;padding:3px 10px;font:700 12px var(--f-ui);cursor:pointer;min-height:28px;vertical-align:middle}
 .gmbtn.on,.gmbtn.all{background:var(--accent);color:var(--card)}
 .aidgm{margin:2px 0 6px}
-.gmbar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin:10px 0 4px;padding:8px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-family:var(--f-ui)}
-.gmbar button{background:none;border:0;color:var(--ink);font:600 13px var(--f-ui);min-height:32px;padding:4px 6px;cursor:pointer}
+.gmbar{display:flex;margin:2px 0 10px;font-family:var(--f-ui)}
 .gmk i{font-style:normal;color:#C0392B;font-weight:700;margin-right:4px}.gmk.off{opacity:.45}
-.gmbar .gm-hl{background:color-mix(in srgb,#F1D27A 70%,transparent);border-radius:2px}.gmbar .gm-circle{border:1.5px solid #C0392B;border-radius:99px;padding:0 5px}.gmbar .gm-box{outline:1.5px solid #2E6B8F;outline-offset:2px}
-.gmbar .gm-wave{text-decoration:underline wavy #2E6B8F 1.5px;text-underline-offset:4px}.gmbar .gm-line{text-decoration:underline #2E6B8F 2px;text-underline-offset:4px}.gmbar .gm-dbl{text-decoration:underline double #2E6B8F;text-underline-offset:4px}
-.gmbar .gm-brk::before{content:"["}.gmbar .gm-brk::after{content:"]"}
-.gmbar .gmrow{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;width:100%}.gmbar .gmrow2 .gmk{font-size:12px;font-weight:500;min-height:30px;padding:3px 5px}
-.gmbar .gmseg{display:flex;margin-left:auto;border:1px solid var(--accent);border-radius:99px;overflow:hidden}.gmbar .gmsw{color:var(--accent);padding:3px 12px;font-size:12px;min-height:32px}.gmbar .gmsw[aria-pressed="true"]{background:var(--accent);color:var(--card,#fff)}
+.gmk .gm-hl{background:color-mix(in srgb,#F1D27A 70%,transparent);border-radius:2px}.gmk .gm-circle{border:1.5px solid #C0392B;border-radius:99px;padding:0 5px}.gmk .gm-box{outline:1.5px solid #2E6B8F;outline-offset:2px}
+.gmk .gm-wave{text-decoration:underline wavy #2E6B8F 1.5px;text-underline-offset:4px}.gmk .gm-line{text-decoration:underline #2E6B8F 2px;text-underline-offset:4px}.gmk .gm-dbl{text-decoration:underline double #2E6B8F;text-underline-offset:4px}
+.gmk .gm-brk::before{content:"["}.gmk .gm-brk::after{content:"]"}
+.gmbar .gmseg{display:flex;border:1px solid var(--accent);border-radius:99px;overflow:hidden}.gmbar .gmsw{background:none;border:0;cursor:pointer;color:var(--accent);padding:3px 12px;font:600 12px var(--f-ui);min-height:32px}.gmbar .gmsw[aria-pressed="true"]{background:var(--accent);color:var(--card,#fff)}
 .gmmore{margin-top:6px}.gmmore .aidmk{margin-top:6px}
-:root[data-theme="dark"] mark.gm-hl,:root[data-theme="dark"] .gmbar .gm-hl{background:color-mix(in srgb,#F1D27A 32%,transparent)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) mark.gm-hl,:root:not([data-theme="light"]) .gmbar .gm-hl{background:color-mix(in srgb,#F1D27A 32%,transparent)}}
+:root[data-theme="dark"] mark.gm-hl,:root[data-theme="dark"] .gmk .gm-hl{background:color-mix(in srgb,#F1D27A 32%,transparent)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) mark.gm-hl,:root:not([data-theme="light"]) .gmk .gm-hl{background:color-mix(in srgb,#F1D27A 32%,transparent)}}
 mark.gm-circle,mark.gm-box{-webkit-box-decoration-break:clone;box-decoration-break:clone}
 mark.gm-brk.gmc::before,mark.gm-brk.gmo::after,mark.gm-mg.gmc::before{content:none!important}
 mark.gm{background:none;color:inherit;padding:0}
@@ -4248,7 +4246,7 @@ function readAid(p,w,d,key,tl,G){ const g=GUIDE[key]||{}, where=whereOf(p);
   /* 11-13 목사님 "글씨 크기·층위가 제각각": ①의 모든 칸을 같은 틀(작은 초록 제목 + 같은 크기 글)로 */
   const ctx=[], TABS=[]; if(where){ const x=`<div class="aidsec"><b class="aidk">지금 어디쯤${where.n>1?` <span class="wk">${where.n}일 중 ${where.k}일째</span>`:""}</b><p>${esc(where.t)}</p></div>`; ctx.push(x); TABS.push(["wh","지금 어디쯤",x]); } if(g.prev){ const x=`<div class="aidsec"><b class="aidk">지난 이야기</b><p>${esc(g.prev)}</p></div>`; ctx.push(x); TABS.push(["pv","지난 이야기",x]); }
   const flow=(G&&G.t)||g.today||"", focus=G&&G.k?"":((G&&G.f)||g.find||""); /* 11-20 새 틀 날은 가이드북 ② 표시(G.k)를 그대로 */
-  const marks=G&&G.k?`<div class="aidsec"><b class="aidk">성경에 표시하며 읽기${tl.length&&!G.a?`<span class="aidtl">${tl.map(t=>`<button class="tool aidchip" data-adef="${esc(t)}">${tName(t)}</button>`).join("")}</span>`:""}</b>${(()=>{ const L=G.k.map(([t,r,x],gi)=>`<p class="aidmk${r&&!G.a?" rep":""}"><button class="tool aidchip" data-adef="${esc(tlBare(t))}">${esc(t)}</button>${r&&!G.a?'<span class="aidrep">대표</span>':""} ${esc(x)}${gmMarks(view.w,view.d).some(g=>g.i===gi)?" "+gmBtn(gi,view.w,view.d):""}</p>`), M=L.filter((_,i)=>!G.k[i][3]), X=L.filter((_,i)=>G.k[i][3]); return M.join("")+(X.length?`<details class="rdmore gmmore"><summary>본문에 함께 표시한 도구 <small>${X.length}</small></summary>${X.join("")}</details>`:""); })()}</div>`:""; /* 11-13 목사님: 초점 문장은 둠('표시해 두세요'는 괜찮음). 외우라는 말만 원고에서 '표시해 두세요'로 바꿈 */
+  const marks=G&&G.k?`<div class="aidsec"><b class="aidk">성경에 표시하며 읽기${tl.length&&!G.a?`<span class="aidtl">${tl.map(t=>`<button class="tool aidchip" data-adef="${esc(t)}">${tName(t)}</button>`).join("")}</span>`:""}</b>${gmBar(view.w,view.d)}${(()=>{ const L=G.k.map(([t,r,x],gi)=>`<p class="aidmk${r&&!G.a?" rep":""}"><button class="tool aidchip" data-adef="${esc(tlBare(t))}">${G.a?gmLab(t):esc(t)}</button>${r&&!G.a?'<span class="aidrep">대표</span>':""} ${esc(x)}${!G.a&&gmMarks(view.w,view.d).some(g=>g.i===gi)?" "+gmBtn(gi,view.w,view.d):""}</p>`), M=L.filter((_,i)=>!G.k[i][3]), X=L.filter((_,i)=>G.k[i][3]); return M.join("")+(X.length?`<details class="rdmore gmmore"><summary>본문에 함께 표시한 도구 <small>${X.length}</small></summary>${X.join("")}</details>`:""); })()}</div>`:""; /* 11-13 목사님: 초점 문장은 둠('표시해 두세요'는 괜찮음). 외우라는 말만 원고에서 '표시해 두세요'로 바꿈 */
   const shown=(mem.toolSeen ||= {}); let nw=0; const fresh=tl.filter(t=>{ if(!shown[t]){ shown[t]=key; nw=1; } return shown[t]===key; }); if(nw) save();
   const openT=new Set(tl.length?[fresh[0]||tl[0]]:[]); /* 11-13 목사님: 풀이는 대표 하나만 펼침(처음 만나는 도구가 있으면 그것), 나머지는 눌러서 */
   /* 11-29 목사님: '오늘의 읽기 도구' 칸은 '성경에 표시하며 읽기'와 겹쳐 뺌 — 오늘 도구는 그 제목 옆 칩으로, 풀이는 칩을 누르면 아래 창(읽기 도구 화면은 머리줄 망치). 표시 줄이 없는 날만 칩과 찾을 거리를 남김 */
@@ -4447,7 +4445,7 @@ function renderRead(){
     h+=V2R?`${aid}<button class="openbtn" id="openText">본문 펼치기</button>`:`${helpBox}${eyeQ}<button class="openbtn" id="openText">본문 펼치기</button>`;
   } else if(V2R){
     const bmHere=mem.bm&&mem.bm.w===w&&mem.bm.d===d;
-    h+=aid+(bmHere?`<button class="bmjump" id="bmJump">책갈피 ${esc(bmLabel(mem.bm.v))}로 가기 ↓</button>`:"")+gmBar(w,d)+`<div class="bible" id="bible"><div class="bible-tools"><span></span><span class="grp"><button class="iconbtn" id="fm" aria-label="글자 작게">가−</button><button class="iconbtn" id="fp" aria-label="글자 크게">가+</button></span></div>`;
+    h+=aid+(bmHere?`<button class="bmjump" id="bmJump">책갈피 ${esc(bmLabel(mem.bm.v))}로 가기 ↓</button>`:"")+`<div class="bible" id="bible"><div class="bible-tools"><span></span><span class="grp"><button class="iconbtn" id="fm" aria-label="글자 작게">가−</button><button class="iconbtn" id="fp" aria-label="글자 크게">가+</button></span></div>`;
     for(const [b,c] of p.ch){ const s2=new Set();
       h+=`<div class="chap" id="ch-${b}-${c}"><h3>${esc(PLAN.full[b-1])} ${c}${b===19?"편":"장"}${FLOW[b+"-"+c]?`<small class="chsub">${esc(FLOW[b+"-"+c].t.replace(/[.。]$/,""))}</small>`:""}</h3><div class="vtext">`+chapHTML(b,c,s2)+`</div></div>`; }
     h+=`</div>`;
@@ -9836,11 +9834,10 @@ document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closes
   else if(b.dataset.gm==="all"){ const M=gmMarks(view.w,view.d), all=M.every(m=>gmOn(view.w,view.d,m.i)); M.forEach(m=>gmToggle(m.i,view.w,view.d,!all)); toast(all?"표시를 지웠습니다":"안내한 곳을 모두 표시했습니다"); }
   else { const on=gmToggle(+b.dataset.gm,view.w,view.d); toast(on?"본문에 표시했습니다":"표시를 지웠습니다"); }
   document.querySelectorAll(".gmbar").forEach(x=>x.outerHTML=gmBar(view.w,view.d)); document.querySelectorAll("[data-gm]:not(.gmsw)").forEach(x=>{ if(x.dataset.gm==="all"){ const M=gmMarks(view.w,view.d); x.textContent=M.length&&M.every(m=>gmOn(view.w,view.d,m.i))?"표시 모두 끄기":"안내한 곳 모두 표시"; } else { const on=gmOn(view.w,view.d,+x.dataset.gm); x.classList.toggle("on",on); x.textContent=on?"표시 끄기":"본문에 표시"; } }); },true);
-/* 본문 바로 위 한 줄: 오늘 표시한 도구(이름을 그 표시 모양으로, 누르면 풀이와 볼 것) + 켜고 끄기 */
-function gmBar(w,d){ if(!gmAuto(w,d)) return ""; const M=gmMarks(w,d), own=GM[gmKey(w,d)], now=own?"":gmMode();
-  const chip=m=>{ const n=tlBare(m.t), off=!gmOn(w,d,m.i); return `<button class="gmk${off?" off":""}${m.more?" gmx":""}" data-adef="${esc(n)}"><i>${esc(TOOL_SYM[n])}</i><span class="gm-${m.kind==="mg"?"":m.kind}">${esc(n)}</span></button>`; };
-  return `<div class="gmbar" aria-label="본문에 표시한 도구"><div class="gmrow">${M.filter(m=>!m.more).map(chip).join("")}</div>${M.some(m=>m.more)?`<div class="gmrow gmrow2">${M.filter(m=>m.more).map(chip).join("")}</div>`:""}<div class="gmseg" role="group" aria-label="본문 표시">${[["all","모두 표시"],["core","핵심만"],["off","끄기"]].map(([v,t])=>`<button class="gmsw" data-gm="set" data-gmset="${v}" aria-pressed="${now===v}">${t}</button>`).join("")}</div></div>`; }
-document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest(".gmbar [data-adef]"); if(b) toolSheet(b.dataset.adef); });
+/* 12-28 목사님: "본문을 읽기 전에 너무 복잡한데요. 표기는 기본으로 하되 도구단추는 숨겨두세요" — 본문 위 도구 줄을 없애고, 켜고 끄기는 접힌 '성경 읽기' 안에만. 한 도구만 켜고 끄는 것은 도구 이름을 누른 창에서 */
+function gmLab(t){ const n=tlBare(t), k=GM_LOOK[n]; return `<span class="gmk"><i>${esc(TOOL_SYM[n])}</i><span class="${k?"gm-"+k:""}">${esc(n)}</span></span>`; }
+function gmBar(w,d){ if(!gmAuto(w,d)) return ""; const now=GM[gmKey(w,d)]?"":gmMode();
+  return `<div class="gmbar"><div class="gmseg" role="group" aria-label="본문 표시">${[["all","모두 표시"],["core","핵심만"],["off","끄기"]].map(([v,t])=>`<button class="gmsw" data-gm="set" data-gmset="${v}" aria-pressed="${now===v}">${t}</button>`).join("")}</div></div>`; }
 const gmBtn=(i,w,d)=>{ const on=gmOn(w,d,i); return `<button class="gmbtn${on?" on":""}" data-gm="${i}">${on?"표시 끄기":"본문에 표시"}</button>`; };
 function toolMarks(t,w,d){ const GD=GBD()&&GBD()[dayNo(w,d)]; return (GD&&GD.k||[]).map(([x,r,tx],i)=>({x,i,r:!!r,tx:String(tx||"")})).filter(m=>tlBare(m.x)===t); }
 function exRefs(t){ const out=[]; let last=0; String(t||"").replace(/(?:([가-힣]{1,3})\s)?(\d{1,3}):(\d{1,3})(?:[–-](\d{1,3}))?/g,(m,a,c,v,e)=>{ let b=a&&PLAN.abbr.includes(a)?PLAN.abbr.indexOf(a)+1:0; if(b) last=b; else b=last; if(b) out.push([b,+c,+v,e?+e:+v]); return m; }); return out; }
