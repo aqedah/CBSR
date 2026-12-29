@@ -291,6 +291,10 @@ body.vw .wk .pg{margin:14px auto;background:#fff;box-shadow:0 1px 6px rgba(0,0,0
 .a5w .med .lab4{margin:3mm 0 .6mm}
 .a5w .med .ln{height:6.2mm}
 .a5w .med .oq{margin:.6mm 0 .2mm}
+.a5w .vr{color:var(--c)}
+.a5w .p4 .w27 .lab4{margin:2.4mm 0 .6mm}.a5w .w27 .lab4 .chip{font-size:7.6pt;margin-left:1mm}.a5w .p4 .w27 .oq{text-align:justify}
+.a5w .med .g2{margin-top:1.2mm}
+.a5w .med.two.m27 .ln{height:5.7mm}.a5w .med.two.m27 .lab4{margin:1.3mm 0 .3mm}.a5w .med.m27 .stp{margin-top:1.4mm}.a5w .med.m27 .pr2{margin-top:1.4mm}
 </style>
 </head>
 <body>
@@ -305,6 +309,7 @@ const WD='일월화수목금토';
 function inl(s){ s=esc(s);
   s=s.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
   s=s.replace(/\{(형광펜[^}]*)\}/g,'<span class="hl">$1</span>').replace(/\{(동그라미[^}]*)\}/g,'<span class="ci">$1</span>').replace(/\{(물결 밑줄[^}]*)\}/g,'<span class="wv">$1</span>').replace(/\{(괄호[^}]*)\}/g,'<span class="br">[$1]</span>').replace(/\{(네모[^}]*)\}/g,'<span style="border:.35mm solid #222;padding:0 1mm">$1</span>');
+  s=s.replace(/\[\[o([^\]]+)\]\]/g,'<span class="ci">$1</span>').replace(/\[\[w([^\]]+)\]\]/g,'<span class="wv">$1</span>').replace(/\[\[h([^\]]+)\]\]/g,'<span class="hl">$1</span>');
   return s; }
 const lines=(n,c='ln')=>Array.from({length:n},()=>`<div class="${c}"></div>`).join('');
 const L=s=>String(s||'').split('\n').map(x=>x.trim()).filter(Boolean);
@@ -376,7 +381,29 @@ function sheet(w,edit,pray){ return `<div class="sheet wk" id="w${esc(w.key)}" s
 const crl=(w,r)=>{ if(r==null||r==='') return ''; if(typeof r!=='number') return String(r); const l=String(w.struct||'').split('\n').map(x=>x.split('|').map(y=>y.trim())).filter(x=>x.length>=3)[r]; return l?`${l[0]} · ${l[1].replace(/^\S+\s+/,'')} ${l[2]}`:'' };
 const F3=w=>w.frame==='3'||(w.frame!=='5'&&String(w.ymd||'')>='2026-12-15');
 const P4=/[?&]pages=4\b/.test(location.search);   // 예전 네 쪽(만화·해설)으로 보기
-function four3(w,pray,edit){ const D=dateOf(w), st=`--c:${w.color};--l:${w.light};--hl:#F3E6A0;--main:${w.color}`, LN=n=>'<div class="ln"></div>'.repeat(n);
+/* ── 배포한 2027 가이드북과 같은 틀(12-29 목사님): 12/29부터. 찾기 → 더 깊이, 오늘 만난 하나님(물음마다 바로 밑에 답), 오늘의 기도, 왼쪽 아래 성경 전체로 ── */
+const G27=w=>String(w.ymd||'')>='2026-12-29';
+const inr=t=>inl(t).replace(/((?:(?:사|눅|마|막|요|행|롬|시|창|출|계) )?\d+:\d+(?:[–-]\d+(?::\d+)?)?(?:, \d+(?:[–-]\d+)?)*)/g,'<span class="vr">$1</span>');
+function four27(w,pray,edit){ const D=dateOf(w), st=`--c:${w.color};--l:${w.light};--hl:#F3E6A0;--main:${w.color}`, LN=n=>'<div class="ln"></div>'.repeat(n);
+  const lnl=(t,n)=>Array.from({length:n},(_,k)=>`<div class="ln lbl"><span class="sans">${k?'':t}</span></div>`).join('');
+  const sr=structOf(w), mb=mapBlock(w), wd=String(w.word||'').trim(), [wa,...wb]=wd.split(/\s+—\s+/), wh=wholeOf(w)[0];
+  const side=mb?mb.replace('class="map"','class="map mf"'):sr.length?'<div class="stc sans"><div class="sth">본문 구조</div>'+sr.map(([a,t,x])=>`<div class="sr${a==='B'?' b':a==='X'?' x':''}"><i>${esc(a)}.</i><span><b>${esc(t.replace(/^[가-힣]+ (?=\d)/,''))}</b> <small>${inl(x)}</small></span></div>`).join('')+'</div>':'';
+  const p1=`<div class="hd sans"><div class="dt"><b><i>${D.m}/</i>${D.d}</b><small>${D.wd}요일</small></div><div class="tt"><div class="lb">${esc(w.label)}${w.season?' · '+esc(w.season):''}</div><b>${esc(w.title)}</b><span>${esc(w.sub)}</span></div></div><div class="st sans">소리 내어 읽기 약 <b>${Math.max(1,Math.round((+w.vv||0)/7.5))}분</b></div>`
+    +'<div class="sh sans"><span class="n">1</span>오늘의 흐름</div>'+side+paras(w).map((p,i)=>`<div class="blk"><p${i?' style="text-indent:1em"':''}>${inr(p)}</p></div>`).join('')+'<div class="clr"></div>'
+    +(wd?`<div class="wd sans"><span class="k">말뜻</span><b>${inl(wa)}</b> ${inr(wb.join(' — '))}</div>`:'')
+    +'<div class="sh sans"><span class="n">2</span>성경 읽기</div>'+L(w.marks).map(x=>{const k=tl(x);return `<div class="mk"><span class="chip">${esc(k.tool)}</span>${inr(k.text)}</div>`}).join('')
+    +`<div class="kp">${lab4('','마음에 남은 말씀')}${lnl('말씀 · 장절',2)}${lnl('이유',2)}</div>`
+    +(wh?`<div class="w27"><div class="lab4 sans">성경 전체로<span class="chip">${esc(wh.lab)}</span></div><div class="oq">${inr(wh.text)}</div></div>`:'');
+  const lar='<svg class="lar" viewBox="0 0 12 9" aria-hidden="true"><path d="M2 0V4.5Q2 7 4.5 7H10.5M8.3 4.8L10.6 7L8.3 9.2" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const yv=L(pray&&pray.y).map(x=>x.replace(/\s*\|\s*/,' ').trim()), cv=L(pray&&pray.c), ce=edit?' contenteditable="true"':'';
+  const p2=`<div class="sh sans" style="margin-top:0"><span class="n">3</span>나의 묵상</div>${lab4(1,'본문 관찰')}<div class="oq">${inr(w.obs||'')}</div>`
+    +`<div class="oq stp"><b class="sn sans">찾기</b><b>${inr(w.obs_find||'')}</b></div><div class="ans">${LN(1)}</div><div class="oq stp dp">${lar}<b class="sn sans">더 깊이</b><b>${inr(w.obs_link||'')}</b></div><div class="ans">${LN(2)}</div>`
+    +lab4(2,'오늘 만난 하나님')+`<div class="oq"><b>${inr(w.god||'')}</b></div><div class="ans">${LN(1)}</div>`+(String(w.god_q||'').trim()?`<div class="oq g2"><b>→ ${inr(w.god_q)}</b></div><div class="ans">${LN(2)}</div>`:'')
+    +lab4(3,'적용')+`<div class="oq">${inr(w.ap_lead||'')}${String(w.ap_fu||'').trim()?` <b>→ ${inr(w.ap_fu)}</b>`:''}</div><div class="ans">${LN(2)}</div>`
+    +lab4(4,'오늘의 기도')+`<div class="ans">${lnl('지금 내 마음',1)}</div><div class="ans last">${lnl('구하는 것',1)}</div>`
+    +`<div class="pr2"><div class="lab4 sans">함께 드리는 기도</div><div class="pc2"><div><h4 class="sans">청년부</h4>`+Array.from({length:4},(_,i)=>`<div class="pln sans"${ce} data-k="y${i}">${esc(yv[i]||'')}</div>`).join('')+'</div><div><h4 class="sans">교회</h4>'+Array.from({length:3},(_,i)=>`<div class="pln sans"${ce} data-k="c${i}">${esc(cv[i]||'')}</div>`).join('')+'</div></div></div>';
+  return {P:[p1,p2],st,run:`${w.season||w.label||''} · ${w.title||''}`,cl:[' b1',' med two m27'],f3:2}; }
+function four3(w,pray,edit){ if(G27(w)&&!P4) return four27(w,pray,edit); const D=dateOf(w), st=`--c:${w.color};--l:${w.light};--hl:#F3E6A0;--main:${w.color}`, LN=n=>'<div class="ln"></div>'.repeat(n);
   const hd=`<div class="hd sans"><div class="dt"><b><i>${D.m}/</i>${D.d}</b><small>${D.wd}요일</small></div><div class="tt"><div class="lb">${esc(w.label)}${w.season?' · '+esc(w.season):''}</div><b>${esc(w.title)}</b><span>${esc(w.sub)}</span></div></div><div class="st sans">성경 읽기 약 <b>${Math.max(1,Math.round((+w.vv||0)/7.5))}분</b></div>`;
   const sr=structOf(w), mb=mapBlock(w);
   const side=mb?mb.replace('class="map"','class="map mf"'):sr.length?'<div class="stc sans"><div class="sth">본문 구조</div>'+sr.map(([a,t,x])=>`<div class="sr${a==='B'?' b':a==='X'?' x':''}"><i>${esc(a)}.</i><span><b>${esc(t.replace(/^[가-힣]+ (?=\d)/,''))}</b> <small>${inl(x)}</small></span></div>`).join('')+'</div>':'';
@@ -634,17 +661,17 @@ function drawForm(){ const s=curSet(), f=$('form');
   ${F('marks','② 성경 읽기 — 표시',w.marks,{area:1,rows:5,small:'줄마다 「★ 도구 | 문장」, ★ = 대표',ph:'★ ◆ 반복 | 네 번 반복되는 말은 무엇입니까? 9:12, 17에서 찾아 {형광펜}으로 칠하세요.'})}${TOK}
   ${F('looks','③ 눈여겨볼 것',w.looks,{area:1,rows:6,small:'줄마다 「✓ 도구 | 문장」, ✓ = 표시 확인'})}</fieldset>
   ${F('struct','본문 구조(지도가 없을 때)',w.struct||'',{area:1,rows:5,small:'줄마다 「A | 이사야 7–8장 | 임마누엘의 징조」, 가운데는 X',ph:'A | 이사야 7–8장 | 임마누엘의 징조'})}
-  <fieldset><legend>2–3쪽 · ④ 나의 묵상</legend><div class="hint">'마음에 남은 말씀'은 읽고 나서 바로 쓰는 칸이라 원고가 없습니다. 관찰은 본문의 사실을 끊어 쓰고 이유를 묻는 한 물음, 성품은 「장절 하나님은 ~분이십니다.」와 그 앞의 나를 묻는 물음, 적용은 "앞에서 떠올린 …"으로 이어받습니다.</div>
-  <div class="row">${F('obs_ref','1 본문 관찰 · 장절',w.obs_ref||'',{ph:'14:22–23'})}</div>${F('obs','1 본문 관찰 · 물음',w.obs||'',{area:1,rows:3,small:'찾기·잇기를 쓰면 여기는 본문 정리만, 물음은 아래에. 안 쓰면 물음을 **굵게** 끝에',ph:'… 사도들은 제자들을 격려하고 장로들을 세웁니다. **사도들이 왜 금식 기도 하며 그들을 주께 맡겼는지 생각해 보세요.**'})}
-  ${F('obs_find','1 본문 관찰 · 찾기(본문에 답이 있는 물음, 비우면 찾기·잇기 없이 줄 넷)',w.obs_find||'',{area:1,rows:2,ph:'6:4–5에서 하나님이 이스라엘에게 먼저 해 주신 일을 하나 찾아 적어 보세요.'})}
-  ${F('obs_link','1 본문 관찰 · 잇기(찾은 것의 뜻을 묻는 물음)',w.obs_link||'',{area:1,rows:2,ph:'위에서 찾은 일을 기억하며 6:8을 다시 읽어 보세요. 하나님은 왜 …을 구하실까요?'})}
+  <fieldset><legend>2–3쪽 · ④ 나의 묵상</legend><div class="hint">'마음에 남은 말씀'은 읽고 나서 바로 쓰는 칸이라 원고가 없습니다. 배포한 2027 가이드북과 같은 틀입니다. 표시한 말은 [[o낱말]] 동그라미, [[w낱말]] 물결 밑줄, [[h낱말]] 형광펜으로 다시 보여 줄 수 있습니다.</div>
+  <div class="row">${F('obs_ref','1 본문 관찰 · 장절',w.obs_ref||'',{ph:'14:22–23'})}</div>${F('obs','1 본문 관찰 · 물음',w.obs||'',{area:1,rows:3,small:'찾기·더 깊이를 쓰면 여기는 본문 정리만, 물음은 아래에. 안 쓰면 물음을 **굵게** 끝에',ph:'… 사도들은 제자들을 격려하고 장로들을 세웁니다. **사도들이 왜 금식 기도 하며 그들을 주께 맡겼는지 생각해 보세요.**'})}
+  ${F('obs_find','1 본문 관찰 · 찾기(본문에 답이 있는 물음, 비우면 찾기·더 깊이 없이 줄 넷)',w.obs_find||'',{area:1,rows:2,ph:'6:4–5에서 하나님이 이스라엘에게 먼저 해 주신 일을 하나 찾아 적어 보세요.'})}
+  ${F('obs_link','1 본문 관찰 · 더 깊이(본문의 사실과 그 까닭을 이어 쓰게 하는 물음)',w.obs_link||'',{area:1,rows:2,ph:'위에서 찾은 일을 기억하며 6:8을 다시 읽어 보세요. 하나님은 왜 …을 구하실까요?'})}
   <div class="row">${F('word','말뜻 · 한 낱말 (「낱말 — 풀이(장절)」)',w.word||'',{ph:'헵시바·쁄라 — …(62:4)',small:'이 문장에서 뜻을 모르면 막히는 말 하나. 뜻과 이 문맥의 쓰임까지만, 어원·관찰의 답은 쓰지 않습니다. 없으면 비웁니다.'})}</div>
   <div class="row">${F('obs_start','1 본문 관찰 · 문장 앞머리(있을 때만, 끝맺음은 쓰지 않음)',w.obs_start||'',{ph:'하나님이 이런 삶을 구하시는 까닭은'})}</div>
-  ${F('god','2 하나님의 성품 · 장절과 성품',w.god||'',{area:1,rows:2,ph:'14:23, 27 하나님은 … 돌보시는 분이십니다.'})}${F('god_q','2 하나님의 성품 · 그 앞의 나(굵게 찍힘)',w.god_q||'',{area:1,rows:2,ph:'그 하나님 앞에서, …은 무엇입니까?'})}
+  ${F('god','2 오늘 만난 하나님 · 첫 물음(끝에 장절)',w.god||'',{area:1,rows:2,ph:'버림받았던 시온이 만난 하나님은 어떤 분이십니까?(62:12)'})}${F('god_q','2 오늘 만난 하나님 · 이어지는 물음(→)',w.god_q||'',{area:1,rows:2,ph:'… 까닭을 설명해 보세요(62:4–5).'})}
   ${F('ap_lead','3 적용 · 이끄는 말과 물음',w.ap_lead||'',{area:1,rows:3,small:'물음은 **굵게**'})}${F('ap_fu','3 적용 · 이어 묻기(→)',w.ap_fu||'')}</fieldset>
   <fieldset><legend>4쪽 · ⑤ 쓴 뒤에 읽기</legend>${F('note','해설',w.note,{area:1,rows:8,small:'"하나님은 ~분입니다."로 맺습니다'})}
   ${F('whole_title','성경 전체로 — 머리글',w.whole_title,{ph:'오늘 본문이 성경의 다른 자리와 이어집니다'})}
-  ${F('whole','성경 전체로',w.whole,{area:1,rows:6,small:'줄마다 「인용·약속·성취·주제·모형 | 참조 | 문장」, 번호 없이 찍힙니다. 4쪽에서 넘치면 행간을 줄이고, 그래도 넘치면 뒤에서부터 빠지니 중요한 것을 앞에 둡니다',ph:'성취 | 사 7:14 → 마 1:22–23 | …'})}</fieldset>
+  ${F('whole','성경 전체로',w.whole,{area:1,rows:6,small:'줄마다 「인용·약속·성취·주제·모형 | 참조 | 문장」, 번호 없이 찍힙니다. 맨 앞 한 줄의 문장만 왼쪽 쪽 아래에 찍힙니다',ph:'성취 | 사 7:14 → 마 1:22–23 | …'})}</fieldset>
   <fieldset><legend>기도제목 — 이 기기에만 저장</legend><div class="hint">공개 원고(season.json)에는 올라가지 않습니다. 나눔 화면에서도 칸을 눌러 바로 쓸 수 있습니다.</div>
   <label class="f"><span class="k"><b>청년부</b> <small>줄마다 하나, 다섯 줄까지</small></span><textarea id="py" rows="4">${esc(prayOf(s.id,w.key).y)}</textarea></label>
   <label class="f"><span class="k"><b>교회</b> <small>줄마다 하나</small></span><textarea id="pc" rows="3">${esc(prayOf(s.id,w.key).c)}</textarea></label></fieldset>`; }
