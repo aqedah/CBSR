@@ -10174,7 +10174,7 @@ function seraKey(e){ if(!SERA_CUR) return; if(e.key==="ArrowRight") seraGo(SERA_
 function seraGo(i){ const X=SERA_CUR; if(!X) return; if(i<0||i>=X.S.length) return; X.i=i; seraShow(); }
 function seraMemo(v){ try{ if(v===undefined) return localStorage.getItem("cbsr-sera-"+SERA_CUR.k)||""; localStorage.setItem("cbsr-sera-"+SERA_CUR.k,v); }catch(e){ return ""; } }
 function seraEndHTML(X){ const K=X.A.kwq||{}, T=String(K.q||"").split(/(?<=니다\.)\s+/), god=T.length>1?T[0]:"", q=T.length>1?T.slice(1).join(" "):T[0]||"";
-  return `<div class="sqt"><span class="slab">나의 생각거리</span>${god?`<p class="sq small">${esc(god)}</p>`:""}<p class="sq">${esc(q)}</p><textarea id="seraMemo" rows="3" placeholder="한 줄로 적어 보세요 (적지 않아도 됩니다)">${esc(seraMemo())}</textarea><p class="shint">묵상지에서 찾기·잇기와 성품, 적용을 이어서 씁니다.</p></div><div class="snav2"><button class="btn ghost" id="sPrev2">‹ 이전</button><button class="btn" id="sEnd">묵상지 열기 ›</button></div>`; }
+  return `<div class="sqt"><span class="slab">나의 생각거리</span>${god?`<p class="sq small">${esc(god)}</p>`:""}<p class="sq">${esc(q)}</p><textarea id="seraMemo" rows="3" placeholder="한 줄로 적어 보세요 (적지 않아도 됩니다)">${esc(seraMemo())}</textarea><p class="shint">묵상지에서 본문 관찰, 하나님, 적용을 이어서 씁니다.</p></div><div class="snav2"><button class="btn ghost" id="sPrev2">‹ 이전</button><button class="btn" id="sEnd">묵상지 열기 ›</button></div>`; }
 function seraShow(){ const X=SERA_CUR, r=document.getElementById("storyRoot"); if(!X||!r) return; const S=X.S, s=S[X.i];
   let ph=null; for(let j=X.i;j>=0&&!ph;j--) ph=seraPh(S[j].img);
   const kind=s.k==="my"?"qt":s.k, showPh=!!ph&&kind!=="table"&&kind!=="qt", qk=matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -10202,7 +10202,8 @@ async function seraQtOpen(k,ch){ let W=null; try{ const r=await fetch("season.js
   const A4="season.html?view=sera-2026-advent&w="+encodeURIComponent(k); if(!W){ location.href=A4; return; }
   if(!ch||!ch.length){ const C=(typeof STORY_SERA!=="undefined"&&STORY_SERA)?STORY_SERA["sera-"+k]:null; ch=(C&&(C.A||C).ch)||[]; } SERA_QT={k,ch};
   const LK="cbsr-seraqt-"+k, get=()=>{ try{ return JSON.parse(localStorage.getItem(LK)||"{}"); }catch(e){ return {}; } }, put=o=>{ try{ localStorage.setItem(LK,JSON.stringify(o)); return true; }catch(e){ return false; } };
-  const md=t=>esc(t||"").replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/\{([^}]+)\}/g,"<b>$1</b>");
+  const n27=String(W.ymd||"")>="2026-12-29"; /* 12-29: 배포한 가이드북과 같은 칸 이름 */
+  const md=t=>gqX(esc(t||"").replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/\{([^}]+)\}/g,"<b>$1</b>"));
   const P=t=>String(t||"").split(/\n+/).filter(Boolean).map(x=>`<p>${md(x)}</p>`).join("");
   const box=(id,ph,rows)=>`<textarea data-k="${id}" rows="${rows||3}" placeholder="${esc(ph||"")}"></textarea>`;
   const row=t=>{ const m=String(t).match(/^(★|✓)?\s*([^|]+?)\s*\|\s*(.*)$/); return m?`<li><span class="qtool">${esc(m[2])}</span>${md(m[3])}</li>`:`<li>${md(t)}</li>`; };
@@ -10234,8 +10235,8 @@ ${W.word?`<div class="qword"><b>말뜻</b> ${sLinkRefs("<p style='display:inline
 <h2><i>2</i>성경 읽기</h2><p>성경책을 펴서 읽으며 펜으로 표시합니다.</p><ul>${lines(W.marks).map(row).join("")}</ul>
 ${W.looks?`<details><summary>눈여겨볼 것 (읽은 뒤에 열어 보세요)</summary><ul>${lines(W.looks).map(row).join("")}</ul></details>`:""}
 <h2><i>3</i>묵상</h2>
-<div class="qcard"><h3>본문 관찰</h3>${sLinkRefs(P(W.obs))}<p><b>찾기</b> ${sLinkRefs("<span>"+md(W.obs_find)+"</span>")}</p>${box("find","본문에서 찾은 답을 적어 보세요")}<p><b>잇기</b> ${md(W.obs_link)}</p>${box("link","생각한 것을 적어 보세요")}</div>
-<div class="qcard"><h3>하나님의 성품</h3><p>${esc(god)}${gref?` <small>(${esc(gref.trim())})</small>`:""}</p><p><b>${md(W.god_q)}</b></p>${box("god","")}</div>
+<div class="qcard"><h3>본문 관찰</h3>${sLinkRefs(P(W.obs))}<p><b>찾기</b> ${sLinkRefs("<span>"+md(W.obs_find)+"</span>")}</p>${box("find","본문에서 찾은 답을 적어 보세요")}<p><b>${n27?"더 깊이":"잇기"}</b> ${md(W.obs_link)}</p>${box("link","생각한 것을 적어 보세요")}</div>
+${n27?`<div class="qcard"><h3>오늘 만난 하나님</h3><p><b>${md(W.god)}</b></p>${box("god1","",2)}<p><b>→ ${md(W.god_q)}</b></p>${box("god","")}</div>`:`<div class="qcard"><h3>하나님의 성품</h3><p>${esc(god)}${gref?` <small>(${esc(gref.trim())})</small>`:""}</p><p><b>${md(W.god_q)}</b></p>${box("god","")}</div>`}
 <div class="qcard"><h3>적용</h3><p>${md(W.ap_lead)}</p>${box("ap","")}<p>→ ${md(W.ap_fu)}</p>${box("fu","",2)}</div>
 ${W.note?`<details><summary>해설</summary>${sLinkRefs(P(W.note))}</details>`:""}
 ${wh?`<details><summary>성경 전체로</summary>${wh}</details>`:""}
