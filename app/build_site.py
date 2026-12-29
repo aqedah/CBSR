@@ -214,11 +214,11 @@ def _gdesc(Q,app=0):
                     return ', '.join(o)
                 k=[[_GBS[t][0]+' '+t,g,_refs(R)+' · '+q] for t,q,R,g in _AT[n]]; at=[dict(R) for _,_,R,_ in _AT[n]]
                 _ix={x[0]:i for i,x in enumerate(_AT[n])}
-                for t,q,R in _AM.get(n,[]):
-                    if q: k.append([_GBS[t][0]+' '+t,0,_refs(R)+' · '+q,1]); at.append(R)  # 넷째 칸 1 = 더한 도구(본문 위 줄에서 작게)
-                    else:
-                        at[_ix[t]].update(R)
+                for _t,_q,_R in _AM.get(n,[]):  # 이름에 밑줄: t는 '오늘의 흐름' 글이라 덮으면 안 됨(12-29 고침)
+                    if _q: k.append([_GBS[_t][0]+' '+_t,0,_refs(_R)+' · '+_q,1]); at.append(_R)  # 넷째 칸 1 = 더한 도구
+                    else: at[_ix[_t]].update(_R)
             if ' — ' in wd: wd=wd.split(' — ',1)[0]+': '+wd.split(' — ',1)[1]
+        assert t==((v.get('guide') or {}).get('today') or '').strip(), f'{n}일 오늘의 흐름이 원고와 다름'  # 12-29: 도구 이름으로 덮여 나간 일이 있어 빌드에서 막음
         if f or pm or t or wd or k: hy=v.get('hymn') or {}; out[int(n)]=dict({'f':f,'p':pm,'t':t,'w':wd,'c':ch,'m':mp,'e':em},**({'k':k} if k else {}),**({'a':at} if at else {}),**({'L':lk} if lk else {}),**({'o':mo} if mo else {}),**({'s':v['v27']['scenes']} if (v.get('v27') or {}).get('scenes') else {}),**({'h':[hy['no'],hy.get('t',''),hy.get('why','')]} if hy.get('no') and v.get('v27') else {}))  # t: 오늘의 흐름(11-13 앱 오늘 탭도 이것으로 통일)
     return out
 # 11-13 목사님: 도구 이름·기호·풀이·예는 가이드북 책머리(f0.syms·dsyms) 한 벌을 앱도 그대로 씀
