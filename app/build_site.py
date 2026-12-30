@@ -152,6 +152,7 @@ for _n,_v in _GQ.items():
         if _m not in _L: _L.append(_m)
     if _n in _AT: _L=[_x[0] for _x in _AT[_n]]
     if _L and _n.isdigit(): _GT[int(_n)]=_L
+data+='const TDSHORT='+J({k:v for k,v in json.load(open('tools_day/today_short.json',encoding='utf-8')).items() if k.isdigit()})+';\n'  # 오늘 탭 짧은 글
 data+='const GTOOLS='+J(_GT)+';\n'
 # 11-12: 묵상 탭도 가이드북과 같은 질문(원고 한 벌) — 관찰·적용 질문만
 def _obsq(v):  # 12-24: 관찰 글(사실)만 앱에 나가고 물음(찾기·더 깊이)이 빠져 있었음 → 지면과 같이 셋을 함께. {찾기}·{더 깊이}는 앱이 작은 표로 그림(template3 gqX)

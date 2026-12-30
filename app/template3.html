@@ -3098,6 +3098,9 @@ const GBD=()=>Y27?(typeof GBDESC!=="undefined"?GBDESC:null):GB26?(typeof GBDESC2
    되돌리기: FR3_TO=0 또는 주소에 ?frame=5 (가이드북 guide.html의 FRAME3·?frame=5와 짝) */
 const FR3_TO=365, /* 가이드북 3단계 원고가 있는 마지막 날(guide.html F3TO와 짝) */ FR3=(w,d)=>!!Y27&&FR3_TO>0&&((w-1)*7+d+1)<=FR3_TO&&!/[?&]frame=5/.test(location.search);
 /* 11-13 목사님: 오늘 탭 본문 설명은 가이드북의 '오늘의 흐름'으로 통일. 가이드북이 없는 날만 앱 요약 */
+/* 12-31 목사님: "해설이 너무 긴데요. 2026년 해설과 비교해 보세요" — 오늘 탭은 가이드북 흐름을 2026년만큼(100자쯤) 줄여 보이고, 다 읽기는 본문 탭 ① 오늘의 흐름에서. 줄인 글이 없는 날은 흐름의 앞 문장만(물음이나 "따라가 보세요"가 나오면 거기서 멈춤) */
+const tdShort=(w,d)=>{ const f=gbFlow(w,d); if(!f) return ""; const s=TDSHORT[dayNo(w,d)]; if(s) return s;
+  let o=""; for(const x of f.replace(/\s+/g," ").match(/[^.?!]+[.?!]+(?:\([^)]*\))?["”’]?/g)||[f]){ const t=x.trim(); if(/\?/.test(t)||/보세요\.?/.test(t)){ if(o) break; continue; } if(o&&(o+" "+t).length>120) break; o+=(o?" ":"")+t; } return o||f; };
 const gbFlow=(w,d)=>{ const G=GBD(), x=G&&G[dayNo(w,d)]; return x&&x.t||""; };
 const GBQ=()=>Y27?(typeof GQT!=="undefined"?GQT:null):GB26?(typeof GQT26!=="undefined"?GQT26:null):null;
 if(Y27) Object.assign(PI,{name:ED+" 성경통독",short:"365일",src:"CBSR 2027 성경통독표(365일)",start:ED+"-01-01"});
@@ -8457,7 +8460,7 @@ function renderTodayV3(w,d,p,o){ const {key,q,read,ph,dt,live,kv,g,S}=o, N=today
   /* 오늘 탭 L3(목사님 2026-11-02 채택): 그날 그림이 위에서 바탕으로 녹아드는 표지 하나 + 다음 할 일 단추 하나. 날 넘기기는 그림 위 ‹ ›, 달력은 위쪽 달력 단추 */
   let h=td4Top(w,d,ph,live)+`
   <div class="td4head"><p class="td4k">${esc(dayName(w,d))}</p><h1>${esc(p.label)}</h1>${p.topic&&p.topic!==p.label?`<p class="td4r">${esc(p.topic)}</p>`:""}</div>
-  <div class="td4sumb">${(()=>{ const sm=gbFlow(w,d)||(SUMMARY[w-1]||[])[d]||g.today||""; /* 12-27 목사님: "오늘 탭 줄거리는 가이드북과 같게" — 가이드북 '오늘의 흐름' 그대로(11-13의 앱 줄거리는 가이드북 글이 없는 날만) */ return sm.split(/\s*\n+\s*/).filter(Boolean).map(x=>`<p class="td4sum">${esc(x)}</p>`).join(""); })()}</div></div><div class="td4tx">`; /* 11-11 목사님: 본문 탭에 있던 본문 요약을 그림 아래로 */
+  <div class="td4sumb">${(()=>{ const sm=tdShort(w,d)||(SUMMARY[w-1]||[])[d]||g.today||""; /* 12-27 목사님: "오늘 탭 줄거리는 가이드북과 같게", 12-31 "너무 긴데요" — 가이드북 흐름을 짧게(tdShort) */ return sm.split(/\s*\n+\s*/).filter(Boolean).map(x=>`<p class="td4sum">${esc(x)}</p>`).join(""); })()}</div></div><div class="td4tx">`; /* 11-11 목사님: 본문 탭에 있던 본문 요약을 그림 아래로 */
   const n=(S||[]).length;
   let sec="";
   if(q.done) sec=`<button class="td4b2" id="tdNote"><b>묵상 노트</b><small>다시 보기</small></button>`;
