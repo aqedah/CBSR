@@ -479,7 +479,10 @@ body_v2=body.replace('스토리 QT','스토리') # v2: 이름은 '스토리'만(
 v2html=shead.replace(SSHIM,VSHIM+NOUNSHIM).replace('story.html','v2.html')+body_v2+'\n</body>\n</html>\n'
 # 11-20 GPT 감사: index.html과 v2.html이 같은 앱(각 8.9MB)이라 오프라인 설치 때 두 번 받았음 → v2.html은 index.html로 넘기는 작은 쪽(옛 즐겨찾기·링크는 그대로 열림)
 open(f'{OUT}/v2.html','w').write('<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>이야기통독</title><script>location.replace("./"+location.search+location.hash)</script><a href="./">이야기통독 열기</a>\n')
-ihead=head.replace('<meta charset="utf-8">','<meta charset="utf-8">\n'+VSHIM+NOUNSHIM)
+# 2027-01-01: 카톡 등이 읽는 공유 미리보기(og) 줄이 긴 낱말 목록(27KB) 뒤로 밀려 있던 것을 머리 맨 앞으로. 스크립트는 그 바로 뒤(앱 코드보다는 앞)
+_OGEND='<meta name="twitter:card" content="summary_large_image">\n'
+assert head.count(_OGEND)==1
+ihead=head.replace(_OGEND,_OGEND+VSHIM+NOUNSHIM)
 open(f'{OUT}/index.html','w').write(ihead+body_v2+'\n</body>\n</html>\n')
 V=h(html+v2html+bible)
 sw=f'''/* 오프라인 지원: 앱 화면은 인터넷이 되면 늘 새로 받고(network first),
