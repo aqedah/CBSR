@@ -9,8 +9,16 @@ import json, os, html, datetime
 HERE=os.path.dirname(os.path.abspath(__file__))
 BASE='https://aqedah.github.io/CBSR/'
 DAYN='월화수목금토일'
-# 카톡 안 브라우저(KAKAOTALK)는 사람이므로 넘기고, 미리보기 로봇(kakaotalk-scrap 등)만 남김
-GO='if(!/facebookexternalhit|-scrap|bot\\b|crawler|spider/i.test(navigator.userAgent))location.replace(document.getElementById("go").href);\n'
+# 미리보기 로봇(kakaotalk-scrap 등)은 넘기지 않고 남김.
+# 2027-01-01 목사님: 카톡에서 누르면 휴대폰 기본 브라우저로 바로 열기(카톡 막대가 앱 메뉴를 가리고 듣기·홈 화면 추가가 안 되므로).
+# 2초가 지나도 카톡 화면에 그대로 있으면(못 연 경우) 전처럼 카톡 안에서 엶
+GO=r"""(function(){var u=navigator.userAgent,a=document.getElementById("go").href;
+if(/facebookexternalhit|-scrap|bot\b|crawler|spider/i.test(u))return;
+if(!/KAKAOTALK/i.test(u)){location.replace(a);return;}
+var left=false;document.addEventListener("visibilitychange",function(){if(document.hidden)left=true;});addEventListener("pagehide",function(){left=true;});
+setTimeout(function(){if(!left&&!document.hidden)location.replace(a);},2000);
+location.href="kakaotalk://web/openExternal?url="+encodeURIComponent(a);})();
+"""
 def main():
     src=os.path.join(HERE,'share_covers.json')
     if not os.path.exists(src): print('make_share: share_covers.json 없음 — 건너뜀'); return
@@ -29,7 +37,7 @@ def main():
 <meta property="og:title" content="{t}"><meta property="og:description" content="이야기통독에서 오늘 본문을 함께 읽어요">
 <meta property="og:image" content="{i}">
 <meta name="twitter:card" content="summary_large_image"><meta name="googlebot" content="noindex"></head>
-<body style="font-family:sans-serif;padding:24px"><a id="go" href="{g}">{t} 본문 열기</a><script src="go.js"></script></body></html>'''
+<body style="font-family:sans-serif;padding:24px"><a id="go" href="{g}">{t} 본문 열기</a><script src="go.js?v=2"></script></body></html>'''
         open(os.path.join(od,d+'.html'),'w',encoding='utf-8').write(page)
     open(os.path.join(od,'go.js'),'w',encoding='utf-8').write(GO)
     print('make_share:',len(cov),'일')
