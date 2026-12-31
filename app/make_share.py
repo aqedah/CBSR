@@ -2,11 +2,15 @@
 """공유 링크용 날짜별 작은 페이지(site/s/YYYY-MM-DD.html)를 만듭니다.
 카톡 같은 곳은 링크 미리보기에 페이지 머리의 og:image를 씁니다. 앱 첫 화면 그림은 화면을 띄워야 정해지므로,
 빌드 때 tools/share_covers.js가 뽑아 둔 share_covers.json(날짜 → 그림)을 읽어 날마다 그 그림을 미리보기로 답니다.
-페이지는 열리자마자 앱의 그날 본문으로 넘어갑니다."""
+페이지는 열리자마자 앱의 그날 본문으로 넘어갑니다.
+2027-01-01: 카톡은 페이지 안에서 다른 곳으로 넘기면(meta refresh·스크립트) 미리보기를 제대로 못 만듭니다(카카오 데브톡 24950).
+그래서 넘기는 일은 따로 둔 go.js가 맡고, 미리보기를 읽으러 온 로봇은 넘기지 않습니다. meta refresh를 다시 넣지 말 것."""
 import json, os, html, datetime
 HERE=os.path.dirname(os.path.abspath(__file__))
 BASE='https://aqedah.github.io/CBSR/'
 DAYN='월화수목금토일'
+# 카톡 안 브라우저(KAKAOTALK)는 사람이므로 넘기고, 미리보기 로봇(kakaotalk-scrap 등)만 남김
+GO='if(!/facebookexternalhit|-scrap|bot\\b|crawler|spider/i.test(navigator.userAgent))location.replace(document.getElementById("go").href);\n'
 def main():
     src=os.path.join(HERE,'share_covers.json')
     if not os.path.exists(src): print('make_share: share_covers.json 없음 — 건너뜀'); return
@@ -23,10 +27,10 @@ def main():
 <title>{t} — 이야기통독</title>
 <meta property="og:type" content="website"><meta property="og:site_name" content="이야기통독">
 <meta property="og:title" content="{t}"><meta property="og:description" content="이야기통독에서 오늘 본문을 함께 읽어요">
-<meta property="og:url" content="{BASE}s/{d}.html"><meta property="og:image" content="{i}">
-<meta name="twitter:card" content="summary_large_image"><meta name="robots" content="noindex">
-<meta http-equiv="refresh" content="0;url={g}"><script>location.replace("{go}")</script></head>
-<body style="font-family:sans-serif;padding:24px"><a href="{g}">{t} 본문 열기</a></body></html>'''
+<meta property="og:image" content="{i}">
+<meta name="twitter:card" content="summary_large_image"><meta name="googlebot" content="noindex"></head>
+<body style="font-family:sans-serif;padding:24px"><a id="go" href="{g}">{t} 본문 열기</a><script src="go.js"></script></body></html>'''
         open(os.path.join(od,d+'.html'),'w',encoding='utf-8').write(page)
+    open(os.path.join(od,'go.js'),'w',encoding='utf-8').write(GO)
     print('make_share:',len(cov),'일')
 if __name__=='__main__': main()
