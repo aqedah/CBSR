@@ -3278,7 +3278,7 @@ const isoD=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+Str
 /* 오늘 본문 보내기: 휴대폰 공유 창(카톡 등) → 안 되면 복사 */
 async function shareDay(w,d){ const dt=dateOf(w,d), e=EYE[keyOf(w,d)];
   /* 11-29 목사님: 링크 미리보기에 그날 첫 화면 그림이 뜨도록 날짜별 작은 페이지(s/날짜.html, 열면 바로 그날 본문)로 보냄 */
-  const yr=dt.getFullYear(), url=(yr===2026||yr===2027)?location.origin+location.pathname.replace(/[^/]*$/,"")+"s/"+isoD(dt)+".html":location.origin+location.pathname+"?p="+("365")+"&d="+isoD(dt);
+  const yr=dt.getFullYear(), url=(yr===2026||yr===2027)?location.origin+location.pathname.replace(/[^/]*$/,"")+"s/"+isoD(dt)+".html?v=2":location.origin+location.pathname+"?p="+("365")+"&d="+isoD(dt);
   const R=false;
   const txt=`[${PI.name}] ${fmt(dt,{month:"long",day:"numeric"})}(${DAYN[dt.getDay()]})\n${dayPlan(w,d).label}${R?` · ${R.title}${R.core?`\n핵심 읽기: ${R.core}`:""}\n\n${R.text}\n(리딩지저스 ${R.vol}권 ${R.lesson}강 · ${R.day}일차)`:""}\n\n${url}`;
   try{ if(navigator.share){ await navigator.share({text:txt}); return; } }catch(err){ if(err&&err.name==="AbortError") return; }
