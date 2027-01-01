@@ -1,0 +1,16 @@
+html{background:#F8F5EF;color-scheme:light}
+body{margin:0;min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;text-align:center;color:#6E6152;font-family:"Gowun Batang","Nanum Myeongjo","AppleMyungjo",serif;word-break:keep-all}
+main{padding:24px}
+img{display:block;margin:0 auto 16px;border-radius:18px;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+.k{font:400 12.5px/1.5 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;letter-spacing:.14em}
+.t{font-weight:700;font-size:30px;margin-top:10px;color:#7A4528}
+.s{font-size:17px;margin-top:8px}
+.f{height:48px;margin-top:24px}
+.bar{display:none;width:160px;height:2px;background:#E5D9C8;margin:0 auto;overflow:hidden;border-radius:2px}
+.bar i{display:block;height:100%;width:40%;background:#7A4528;animation:b 1s ease-in-out infinite}
+@keyframes b{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+#go{display:inline-block;padding:0 32px;border-radius:14px;background:#7A4528;color:#fff;text-decoration:none;font:600 16px/48px "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif}
+.wait .bar{display:block}.wait #go{display:none}
+@media (prefers-color-scheme:dark){html:not([data-theme=light]){background:#16120F;color-scheme:dark}html:not([data-theme=light]) body{color:#A69887}html:not([data-theme=light]) .t{color:#D9A27A}html:not([data-theme=light]) .bar{background:#352C24}html:not([data-theme=light]) .bar i{background:#D9A27A}}
+html[data-theme=dark]{background:#16120F;color-scheme:dark}html[data-theme=dark] body{color:#A69887}html[data-theme=dark] .t{color:#D9A27A}html[data-theme=dark] .bar{background:#352C24}html[data-theme=dark] .bar i{background:#D9A27A}
+@media (prefers-reduced-motion:reduce){.bar i{animation:none;width:100%}}
