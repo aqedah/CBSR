@@ -3838,10 +3838,11 @@ const pct=(a,b)=>b?Math.round(a/b*100):0;
 /* 지명 위치 안내: 추정 위치는 확실성을 함께(학자들 사이에 위치 판단이 갈리는 곳) */
 function placeNote(g){ return g&&g[4]?`<b>추정 위치</b> — 확실성 ${Math.round((g[5]||0)/10)}%. 학자들 사이에 위치 판단이 갈리는 곳입니다(위치: OpenBible.info).`:"위치는 대략적인 것입니다."; }
 /* 어려운 말 표시 */
+const WORD_PL={"바다라":44,"사모":44,"인도":17,"나인":42}; /* 2027-01-01: 흔한 낱말과 같은 지명은 그 책에서만 지명 풀이("모인 물을 바다라 부르시니") */
 function markGloss(text,b,seen){
   const hits=[]; let m;
   GI.re.lastIndex=0; while((m=GI.re.exec(text))){ const it=GI.by.get(m[1]); if(it&&inScope(it,b)) hits.push({i:m.index,l:m[1].length,t:"g",k:it.t,s:m[1]}); }
-  PL_RE.lastIndex=0; while((m=PL_RE.exec(text))){ const cn=TR_ALIAS[m[1]]||m[1]; let k=kindOf(cn,b); if(k==="h"&&notPerson(cn,text,m.index,b)) k=null; if(k==="p"&&LANG_AFTER.test(text.slice(m.index+m[1].length,m.index+m[1].length+16))) k=null; if(k) hits.push({i:m.index,l:m[1].length,t:k,k:cn,s:m[1]}); }
+  PL_RE.lastIndex=0; while((m=PL_RE.exec(text))){ const cn=TR_ALIAS[m[1]]||m[1]; let k=kindOf(cn,b); if(k==="p"&&WORD_PL[cn]&&WORD_PL[cn]!==+b) k=null; if(k==="h"&&notPerson(cn,text,m.index,b)) k=null; if(k==="p"&&LANG_AFTER.test(text.slice(m.index+m[1].length,m.index+m[1].length+16))) k=null; if(k) hits.push({i:m.index,l:m[1].length,t:k,k:cn,s:m[1]}); }
   hits.sort((a,c)=>a.i-c.i||c.l-a.l);
   let out="",last=0;
   for(const h of hits){ if(h.i<last) continue; const key=(h.t==="g"?"":h.t+":")+h.k; if(seen.has(key)) continue; seen.add(key);
@@ -3896,8 +3897,8 @@ function plMiniInit(n){ const el=document.getElementById("plMini"); if(!el||!win
     const sh=el.closest(".sheet-bg"); if(sh){ const ob=new MutationObserver(()=>{ if(!document.body.contains(el)){ try{ map.remove(); }catch(e){} ob.disconnect(); } }); ob.observe(document.getElementById("sheetRoot"),{childList:true}); } },60); }
 function showPlace(n){
   const p=PLACEINFO[n]; if(!p) return; const b=((view.pre||view.revW))?0:dayPlan(view.w,view.d).ch[0][0];
-  const e=placeEntry(n,b); const onMap=PLACE.has(n);
-  sheet((TRMAP&&TRMAP.n[n])||n,`<p class="src">지명 · ${esc(p.k)}${onMap?" · 오늘 지도에 표시되는 곳":""}</p><p>${esc(e[1])}</p>${p.m?`<p class="vq"><b>이름의 뜻</b>${p.mc?` <span class="mc mc-${p.mc}">${MC_L[p.mc]}</span>`:""}<br>${esc(p.m)}</p>`:""}${plMiniHTML(n)}`); plMiniInit(n);
+  const e=placeEntry(n,b); let off=false; try{ off=!!(b&&PLACE_SCOPE[n]&&!dayA(view.w,view.d).places.has(n)); }catch(_){} const onMap=PLACE.has(n)&&!off; /* 2027-01-01: 창 2장의 기혼 강처럼 이름만 같은 곳이면 다른 곳 지도를 보이지 않음 */
+  sheet((TRMAP&&TRMAP.n[n])||n,`<p class="src">지명 · ${esc(p.k)}${onMap?" · 오늘 지도에 표시되는 곳":""}</p><p>${esc(e[1])}</p>${p.m?`<p class="vq"><b>이름의 뜻</b>${p.mc?` <span class="mc mc-${p.mc}">${MC_L[p.mc]}</span>`:""}<br>${esc(p.m)}</p>`:""}${off?"":plMiniHTML(n)}`); if(!off) plMiniInit(n);
 }
 /* 팝업 */
 /* 휴대폰 '뒤로 가기'로 열린 화면(본문 보기·스토리 QT·놀이·아래 창)만 닫고 페이지는 떠나지 않게 합니다 (v2) */
