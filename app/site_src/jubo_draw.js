@@ -2419,11 +2419,15 @@ function newsLines(text) {
 function people(text) {
   return String(text || '').split(/\n/).map(s => s.trim()).filter(Boolean).map(s => '♥' + s.replace(/^[♥♡]\s*/, ''));
 }
-/* 12-14 목사님: 생일자는 그 달 생일자 전부. 제목은 "12월 생일자", 많으면 세 칸으로 나눠 소식 칸을 덜 차지하게 */
+/* 12-14 목사님: 생일자는 그 달 생일자 전부. 제목은 "12월 생일자", 많으면 세 칸으로 나눠 소식 칸을 덜 차지하게
+   1-2 목사님: 2027-01-03 주보부터는 그 주(주일–토요일) 생일자만 → 제목은 "이번 주 생일자". 그 전 주보는 예전 제목 그대로 */
+const BD_WEEK_FROM = '2027-01-03';
+const bdayWeek = date => (date || '') >= BD_WEEK_FROM;
+const bdayLabel = date => { if (bdayWeek(date)) return '이번 주 생일자'; const mon = +(/^\d{4}-(\d{2})/.exec(date || '') || [])[1]; return (mon ? mon + '월 ' : '') + '생일자'; };
 const BDAY_MANY = 4;
 function newsBox(S) {
   const bd = people(S.birthdays), nc = people(S.newcomers);
-  const mon = +(/^\d{4}-(\d{2})/.exec(S.date || '') || [])[1], bdLabel = (mon ? mon + '월 ' : '') + '생일자';
+  const mon = +(/^\d{4}-(\d{2})/.exec(S.date || '') || [])[1], bdLabel = bdayLabel(S.date);
   const many = bd.length > BDAY_MANY;
   const list = (arr, cols) => `<div style="display:grid;grid-template-columns:repeat(${cols},minmax(0,1fr));column-gap:8px">${arr.map(s => `<span>${esc(s)}</span>`).join('')}</div>`;
   const block = (label, arr, cols) => `<div data-e="${label === '새신자' ? 'f-newcomers' : 'f-birthdays'}" style="min-width:0"><div>${label}</div>${list(arr, cols)}</div>`;
@@ -2524,6 +2528,32 @@ ${newsBox(S)}
 </div>`;
   const twice = h => h.replace('@X@', '0') + h.replace('@X@', '562');
   return { cover: twice(right), order: twice(left) };
+}
+
+/* ── 세대통합예배 (1-2 목사님): 카톡 공지용 한 장. 표지(로고 · 예배 안내 · 주소 · 계좌)와 청년부 소식만, 세로 A5 한 면 ──
+   예배 안내는 이 양식만의 칸(S.un.place, 기본 "주일 11시 중앙성서교회 본당")을 써서 다른 주일의 "주일 2시"를 건드리지 않음 */
+const UNITY_PLACE = '주일 11시 중앙성서교회 본당';
+const isOne = S => !!S && S.mode === 'unity';
+const unityPlace = S => ((S.un || {}).place || '').trim() || UNITY_PLACE;
+function onePanel(S, logo) {
+  FAM = FAM_OUT;
+  const hasQr = S.qrOn && accountText(S.addr);
+  return `<div style="position:absolute;left:0;top:0;width:561px;height:794px;color:${INK}">
+${dateTag(S, 9.6, 8.6)}
+${logoBlock(S, logo, 74, 7.5, 35, 14)}
+<div style="position:absolute;left:${p(12)};width:${p(124)};top:${p(hasQr ? 51.5 : 58)};text-align:center;${f(W, 17, 1.3)}"><span data-e="f-unPlace">${esc(unityPlace(S))}</span></div>
+${addrBlock(S, 74, hasQr ? 59.5 : 70, 14.4, 21.5, 57)}
+${newsBox(S)}
+</div>`;
+}
+async function juboPdfOne(sheet) {
+  const fontEmbedCSS = await juboFonts();
+  if (!window.htmlToImage) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.11/html-to-image.min.js');
+  if (!window.jspdf) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+  const pdf = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a5', compress: true });
+  const url = await window.htmlToImage.toJpeg(sheet, { quality: 0.93, pixelRatio: 3, width: 561, height: 794, backgroundColor: '#ffffff', fontEmbedCSS, style: { transform: 'none', margin: '0', boxShadow: 'none' } });
+  pdf.addImage(url, 'JPEG', 0, 0, 148, 210, undefined, 'FAST');
+  return pdf.output('blob');
 }
 
 /* ── 속지 공통 조각 ──
@@ -2642,7 +2672,8 @@ ${F2 ? `<div style="flex:none;margin-top:10px;border-top:1px solid ${RULE};paddi
 /* ── 종이에 넣고, 넘치면 줄이고 남으면 줄을 더하기 ── */
 function over(el) { return el && el.scrollHeight > el.clientHeight + 1; }
 function drawOuter(sheet, S, logo) {
-  sheet.innerHTML = S.mode === 'special' ? specialPanels(S, logo).cover : outerSheet(S, logo);
+  if (isOne(S)) { sheet.dataset.one = '1'; sheet.style.width = '561px'; } else { delete sheet.dataset.one; sheet.style.width = ''; }
+  sheet.innerHTML = isOne(S) ? onePanel(S, logo) : S.mode === 'special' ? specialPanels(S, logo).cover : outerSheet(S, logo);
   const all = q => [...sheet.querySelectorAll(q)], newsAll = all('[data-fit="news"]'), footAll = all('[data-fit="newsfoot"]'), news = newsAll[0];   // 순서지는 같은 면이 둘이라 둘 다 맞춤
   let size = 12.3, lh = 1.29, small = false, cut = false;
   const set = () => { newsAll.forEach(n => { n.style.fontSize = size + 'px'; n.style.lineHeight = lh; }); footAll.forEach(f => { f.style.fontSize = Math.min(size, 13) + 'px'; }); };
@@ -2657,6 +2688,7 @@ function drawOuter(sheet, S, logo) {
   return { newsSize: size, small, cut, orderCut: !!card && over(card), orderTiny: !!card && +card.dataset.unit < 18 };
 }
 function drawInner(sheet, S) {
+  if (isOne(S)) { sheet.innerHTML = ''; return { cut: false, scale: 1 }; }   // 세대통합예배: 한 장뿐이라 속지가 없음
   if (S.mode === 'special') {   // 순서지 뒷면: 예배 순서 둘
     sheet.innerHTML = specialPanels(S, '').order;
     const card = sheet.querySelector('[data-fit="sporder"]');
@@ -2722,6 +2754,7 @@ function loadScript(src) {
 }
 /* 그려 둔 종이(1123×794)들을 A4 가로 PDF 한 파일로 */
 async function juboPdf(sheets) {
+  if (sheets[0] && sheets[0].dataset.one) return juboPdfOne(sheets[0]);
   const fontEmbedCSS = await juboFonts();
   if (!window.htmlToImage) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.11/html-to-image.min.js');
   if (!window.jspdf) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
@@ -2736,6 +2769,10 @@ async function juboPdf(sheets) {
 /* 종이 한 면을 PNG 그림으로(보관함 묶어서 내려받기). pixelRatio 2 = 2246×1588 */
 async function juboPng(sheet) {
   const fontEmbedCSS = await juboFonts();
+  if (sheet.dataset.one) {   // 세대통합예배 한 장(카톡 공지용): 세로 1683×2382
+    if (!window.htmlToImage) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.11/html-to-image.min.js');
+    return window.htmlToImage.toBlob(sheet, { pixelRatio: 3, width: 561, height: 794, backgroundColor: '#ffffff', fontEmbedCSS, style: { transform: 'none', margin: '0', boxShadow: 'none' } });
+  }
   if (!window.htmlToImage) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.11/html-to-image.min.js');
   return window.htmlToImage.toBlob(sheet, { pixelRatio: 2, width: 1123, height: 794, backgroundColor: '#ffffff', fontEmbedCSS, style: { transform: 'none', margin: '0', boxShadow: 'none' } });
 }
