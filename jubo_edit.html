@@ -23,6 +23,10 @@ body{background:var(--desk);color:var(--ink);font:15px/1.55 var(--f-ui);display:
 button,input,textarea,select{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 body[data-mode="special"] .only-regular,body[data-mode="regular"] .only-special{display:none!important}
+body[data-mode="unity"] .only-regular,body[data-mode="unity"] .only-special,body[data-mode="unity"] .not-unity,body:not([data-mode="unity"]) .only-unity{display:none!important}
+body[data-mode="unity"] #wrap2,body[data-mode="unity"] #viewTabs{display:none!important}
+body[data-mode="unity"] #wrap1 .paper{width:calc(561px*var(--s))}
+#modeSeg button small{display:block}
 body[data-frame="2"] .only-frame1,body[data-frame="1"] .only-frame2{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -61,7 +65,8 @@ body[data-frame="2"] .only-frame1,body[data-frame="1"] .only-frame2{display:none
   <span class="sp"></span>
   <div class="menuwrap"><button type="button" class="btn" data-menu="outMenu" aria-haspopup="true" aria-expanded="false">인쇄·PDF <span aria-hidden="true">▾</span></button>
     <div class="menu" id="outMenu" hidden>
-      <button type="button" id="printBtn">인쇄하기</button>
+      <button type="button" id="pngBtn" class="only-unity">그림으로 저장 (카톡용)</button>
+      <button type="button" id="printBtn" class="not-unity">인쇄하기</button>
       <button type="button" id="pdfBtn">PDF 내려받기</button>
     </div></div>
   <div class="menuwrap"><button type="button" class="btn" data-menu="moreMenu" aria-haspopup="true" aria-expanded="false"><span aria-hidden="true">⋯</span> 더보기</button>
@@ -226,7 +231,7 @@ body[data-frame="2"] .only-frame1,body[data-frame="1"] .only-frame2{display:none
     <div class="rowbtns"><button type="button" class="btn primary sm" id="bkGo">zip으로 내려받기</button><button type="button" class="btn sm" id="bkStop" hidden>멈추기</button></div>
     <progress id="bkProg" max="1" value="0" hidden></progress>
     <p class="msg" id="bkMsg" hidden></p>
-    <p class="help">그림은 편집 화면에서 보이는 그대로(그 달 생일자 포함) 들어가고, 생일 명단 자체는 들어가지 않습니다.</p>
+    <p class="help">그림은 편집 화면에서 보이는 그대로(생일자 포함) 들어가고, 생일 명단 자체는 들어가지 않습니다.</p>
   </div>
   <div class="rowbtns" style="margin-top:12px;justify-content:flex-end"><button type="button" class="btn sm" id="arcClose">닫기</button></div>
 </dialog>
@@ -361,25 +366,28 @@ body.nojubo .stage,body.nojubo .pvhead .tabs,body.nojubo .pvhead .hint{display:n
   <div class="seg" id="modeSeg" role="group" aria-label="예배 종류">
     <button type="button" data-mode="regular" aria-pressed="true">주일예배<small>겉지 + 속지, 4면</small></button>
     <button type="button" data-mode="special" aria-pressed="false">헌신·절기예배<small>순서지, 잘라서 두 장</small></button>
+    <button type="button" data-mode="unity" aria-pressed="false">세대통합예배<small>카톡 공지용 한 장</small></button>
   </div>
   <p class="help only-special" style="margin:6px 2px 0">순서지 양식에는 말씀 노트와 목장 나눔이 없습니다. 목장 나눔 질문을 넣으려면 "주일예배"를 고르세요.</p>
+  <p class="help only-unity" style="margin:6px 2px 0">세대통합예배는 종이 주보 없이 카톡 공지용 그림 한 장(표지와 청년부 소식)만 만듭니다. 위 "인쇄·PDF"에서 "그림으로 저장"을 누르면 됩니다.</p>
   <p class="msg" id="modeMsg" hidden></p>
   <details class="sampleNote" id="sampleNote"><summary><b>견본 주보가 들어 있습니다.</b> <u>설명 보기</u></summary><p><span class="only-regular">지금은 <b>12월 13일 주보를 넣어 둔 견본</b>입니다. 속지의 질문 네 개는 교사모임 자료(2-23과) 그대로이고, 요약은 그 자료를 쉬운 말로 줄인 예시입니다.</span><span class="only-special">헌신·절기예배 견본은 <b>5월 17일 교사헌신예배 순서</b>입니다.</span> 새 주보를 만들 때는 위에서 "다음 주"나 원하는 날짜를 고르면 됩니다. 이 견본을 지우려면 "더보기"의 "내용 비우기"를 누르세요.</p></details>
 
   <section class="step">
-    <h2><b>1</b>맡은 이와 말씀</h2>
-    <div class="f"><span id="lb-pray">기도인도 <small>이름을 누르면 바뀝니다</small> <button type="button" class="linkbtn" data-names>이름 관리</button></span><div class="chips" id="chips-pray" role="group" aria-labelledby="lb-pray"></div>
+    <h2><b>1</b><span class="not-unity">맡은 이와 말씀</span><span class="only-unity">날짜와 예배 안내</span></h2>
+    <div class="f not-unity"><span id="lb-pray">기도인도 <small>이름을 누르면 바뀝니다</small> <button type="button" class="linkbtn" data-names>이름 관리</button></span><div class="chips" id="chips-pray" role="group" aria-labelledby="lb-pray"></div>
       <div class="addname"><input type="text" id="add-pray" aria-label="기도인도자 이름 더하기" placeholder="새 이름 (예: 홍길동 집사)"><button type="button" class="btn sm" data-add="pray">단추 더하기</button></div></div>
-    <div class="f"><span id="lb-preach">설교자 <small>누르면 "말씀"과 "환영 및 광고"가 함께 바뀝니다</small></span><div class="chips" id="chips-preach" role="group" aria-labelledby="lb-preach"></div>
+    <div class="f not-unity"><span id="lb-preach">설교자 <small>누르면 "말씀"과 "환영 및 광고"가 함께 바뀝니다</small></span><div class="chips" id="chips-preach" role="group" aria-labelledby="lb-preach"></div>
       <div class="addname"><input type="text" id="add-preach" aria-label="설교자 이름 더하기" placeholder="새 이름 (예: 홍길동 목사)"><button type="button" class="btn sm" data-add="preach">단추 더하기</button></div></div>
     <div class="f only-special ocrbox"><label for="f-spOcr">순서지 사진으로 채우기 <small>따로 만든 순서지 그림을 올리면 예배 이름·사회·순서를 읽어 넣습니다</small></label><input type="file" id="f-spOcr" accept="image/png,image/jpeg,image/webp">
       <p class="msg" id="spOcrMsg" hidden></p></div>
     <div class="f only-special"><label for="f-spTitle">예배 이름 <small>맨 위에 크게 나옵니다</small></label><input type="text" id="f-spTitle" placeholder="예: 교사헌신예배, 추수감사주일"></div>
     <div class="row2">
       <div class="f"><label for="f-date">날짜</label><input type="date" id="f-date"></div>
-      <div class="f"><label for="f-passage">본문</label><input type="text" id="f-passage" placeholder="예: 잠언 9:9-10"></div>
+      <div class="f not-unity"><label for="f-passage">본문</label><input type="text" id="f-passage" placeholder="예: 잠언 9:9-10"></div>
     </div>
-    <div class="f"><label for="f-title">설교 제목</label><input type="text" id="f-title" placeholder="예: 어리석은 사람, 지혜로운 사람"></div>
+    <div class="f only-unity"><label for="f-unPlace">예배 시간과 장소 <small>로고 아래에 나옵니다 · 이 양식에만 쓰입니다</small></label><input type="text" id="f-unPlace" placeholder="주일 11시 중앙성서교회 본당"></div>
+    <div class="f not-unity"><label for="f-title">설교 제목</label><input type="text" id="f-title" placeholder="예: 어리석은 사람, 지혜로운 사람"></div>
     <p class="help only-regular">제목과 본문은 겉지의 "말씀" 줄 아래와 속지 두 면에 함께 들어갑니다.</p>
     <p class="help only-special">제목은 "설교" 줄, 본문은 "성경봉독" 줄의 가운데에 들어갑니다.</p>
     <div class="row2 only-special">
@@ -394,7 +402,7 @@ body.nojubo .stage,body.nojubo .pvhead .tabs,body.nojubo .pvhead .hint{display:n
     <p class="msg" id="spBgMsg" hidden></p>
   </section>
 
-  <details class="step" id="orderStep">
+  <details class="step not-unity" id="orderStep">
     <summary><b>2</b>예배 순서 <small id="orderSum" style="font-weight:400;color:var(--muted)"></small></summary>
     <p class="help only-regular">설교자(환영 및 광고 포함)와 기도인도자는 위의 이름 단추로 바꿉니다. 나머지 순서가 바뀔 때만 여기서 고치세요.</p>
     <p class="help only-special">맡은 이 뒤에 괄호로 직분을 쓰면 둘째 줄에 작게 나옵니다. 예: 홍길동 집사 (교육부위원장)</p>
@@ -414,18 +422,18 @@ body.nojubo .stage,body.nojubo .pvhead .tabs,body.nojubo .pvhead .hint{display:n
     <div class="askbox" id="newsSplit" hidden><span id="newsSplitMsg"></span><span class="askbtns"><button type="button" class="btn sm" id="newsSplitGo">아래 칸으로 옮기기</button><button type="button" class="btn sm" id="newsSplitNo">그대로 두기</button></span></div>
     <div class="askbox" id="newsPubNote" hidden><span>열람 화면에는 아래에 따로 적어 둔 "열람 화면용 소식"이 나갑니다. 여기서 고친 것은 종이 주보에만 반영됩니다.</span><span class="askbtns"><button type="button" class="btn sm" id="newsPubSee">열람용 소식 보기</button><button type="button" class="btn sm" id="newsPubSame">같은 소식 쓰기</button></span></div>
     <div class="row2 stack">
-      <div class="f"><label for="f-birthdays">생일자 <small>그 달 생일자가 명단에서 알아서 들어갑니다</small></label><textarea id="f-birthdays" rows="3" placeholder="12/8 박상우 형제"></textarea></div>
+      <div class="f"><label for="f-birthdays">생일자 <small>그 주(주일–토요일) 생일자가 명단에서 알아서 들어갑니다</small></label><textarea id="f-birthdays" rows="3" placeholder="12/8 박상우 형제"></textarea></div>
       <div class="f"><label for="f-newcomers">새신자 <small>있을 때만 · 한 줄에 한 명</small></label><textarea id="f-newcomers" rows="3"></textarea></div>
     </div>
     <p class="msg" id="bdayMsg" hidden></p>
     <div class="rowbtns"><button type="button" class="btn sm" id="bdayApply" hidden>명단대로 넣기</button></div>
     <details class="sub" id="rosterBox">
       <summary>생일 명단 미리 넣어 두기 <small id="rosterCount"></small></summary>
-      <p class="help">출석부 파일을 올리거나 직접 적어 두면, 주보 날짜에 맞춰 그 달 생일자가 위 "생일자" 칸에 알아서 들어갑니다. 생일이 틀리게 적힌 사람은 아래 명단에서 고치면 됩니다. 명단은 편집 권한이 있는 사람만 볼 수 있는 서버 칸에 저장되고, 열람 화면에는 절대 나가지 않습니다. 태어난 해는 저장하지 않습니다.</p>
+      <p class="help">출석부 파일을 올리거나 직접 적어 두면, 주보 날짜에 맞춰 그 주(주일부터 토요일까지) 생일자가 위 "생일자" 칸에 알아서 들어갑니다. 생일이 틀리게 적힌 사람은 아래 명단에서 고치면 됩니다. 명단은 편집 권한이 있는 사람만 볼 수 있는 서버 칸에 저장되고, 열람 화면에는 절대 나가지 않습니다. 태어난 해는 저장하지 않습니다.</p>
       <div class="f"><label for="f-rosterFile">출석부 파일 올리기 <small>엑셀(.xlsx) · "이름"과 "생년월일" 칸을 찾아 읽습니다</small></label><input type="file" id="f-rosterFile" accept=".xlsx,.xls,.csv,.txt"></div>
       <div class="f"><label for="f-roster">생일 명단 <small>한 줄에 한 명 · 예: 12/8 박상우 형제 · 아무 달 아래에 적어도 칸을 벗어나면 제 달로 옮겨집니다</small></label><textarea id="f-roster" rows="14" placeholder="12/8 박상우 형제&#10;12/10 심연경 자매"></textarea></div>
       <p class="msg" id="rosterMsg" hidden></p>
-      <label class="chk"><input type="checkbox" id="f-bdayAuto">주보 날짜에 맞춰 그 달 생일자를 자동으로 넣기</label>
+      <label class="chk"><input type="checkbox" id="f-bdayAuto">주보 날짜에 맞춰 그 주 생일자를 자동으로 넣기</label>
       <div class="rowbtns"><button type="button" class="btn sm" id="rosterClear">명단 비우기</button></div>
     </details>
     <p class="help">줄 바꿈과 들여쓰기는 넣은 그대로 나옵니다. 글이 길면 글자를 알아서 줄입니다. ♥는 자동으로 붙습니다.</p>
@@ -475,7 +483,7 @@ body.nojubo .stage,body.nojubo .pvhead .tabs,body.nojubo .pvhead .hint{display:n
 
   <section class="step pubbox">
     <h2><b>✓</b>열람 화면(휴대폰)에 보일 것</h2>
-    <p class="help">"열람 화면에 올리기"를 누르면 아래 설정대로 걸러서 올라갑니다. 생일 명단은 어떤 경우에도 올라가지 않고, 그 달 생일자만 보입니다. 생일자 이름은 "그대로 보이기"일 때만 그대로 나오고, 그 밖에는 박○○ 형제처럼 가려집니다. 생일자·새신자 칸의 이름은 호칭이 없어도 가려지지만, <b>소식 글 속 이름은 "형제·자매·집사"처럼 호칭이 붙은 것만</b> 가려집니다. 올리기 전에 아래 미리보기에서 꼭 확인해 주세요.</p>
+    <p class="help">"열람 화면에 올리기"를 누르면 아래 설정대로 걸러서 올라갑니다. 생일 명단은 어떤 경우에도 올라가지 않고, 그 주 생일자만 보입니다. 생일자 이름은 "그대로 보이기"일 때만 그대로 나오고, 그 밖에는 박○○ 형제처럼 가려집니다. 생일자·새신자 칸의 이름은 호칭이 없어도 가려지지만, <b>소식 글 속 이름은 "형제·자매·집사"처럼 호칭이 붙은 것만</b> 가려집니다. 올리기 전에 아래 미리보기에서 꼭 확인해 주세요.</p>
     <div class="f"><span>청년부 소식 · 새신자 · 생일자 이름</span>
       <div class="opt" role="radiogroup" aria-label="소식 보이기">
         <label><input type="radio" name="pubNews" value="hide">숨기기</label>
@@ -534,12 +542,13 @@ body.nojubo .stage,body.nojubo .pvhead .tabs,body.nojubo .pvhead .hint{display:n
     </div>
     <p class="hint only-regular" id="printHow">"인쇄하기"를 누른 뒤 양면 인쇄와 "짧은 쪽으로 넘김"을 고르면, 종이 한 장을 반으로 접어 4면 주보가 됩니다. 용지(A4 가로)와 여백은 자동으로 맞춰집니다(크롬·엣지 권장). 점선은 접는 자리이고 인쇄되지 않습니다.</p>
     <p class="hint only-regular" id="pdfHow">"PDF 내려받기"를 누르면 겉지와 속지 두 쪽이 한 파일로 저장됩니다. 인쇄할 때 실제 크기 · 양면(짧은 쪽으로 넘김)으로 맞추면 반으로 접어 4면 주보가 됩니다. 점선은 접는 자리이고 파일에는 나오지 않습니다.</p>
+    <p class="hint only-unity">"그림으로 저장"을 누르면 아래 한 장이 그림 파일(PNG)로 저장됩니다. 그 그림을 카톡 공지에 올리면 됩니다.</p>
     <p class="hint only-special">헌신·절기예배 순서지는 종이 한 장에 두 장이 나옵니다. 앞면에는 표지가 둘, 뒷면에는 예배 순서가 둘 찍힙니다. 양면 인쇄와 "짧은 쪽으로 넘김"을 골라 찍은 뒤 가운데 점선을 절단기로 자르면 순서지 두 장이 됩니다. 점선은 인쇄되지 않습니다.</p>
   </div>
   <div class="nopv" id="noPv" hidden><b>주보 없음</b><span id="noPvText"></span></div>
   <div class="stage" id="stage" data-view="all">
     <div id="wrap1">
-      <p class="cap"><b class="only-regular">겉지</b><b class="only-special">앞면</b><span id="side1">왼쪽 예배 순서·소식(뒷장) · 오른쪽 표지(앞장)</span></p>
+      <p class="cap"><b class="only-regular">겉지</b><b class="only-special">앞면</b><b class="only-unity">한 장</b><span id="side1">왼쪽 예배 순서·소식(뒷장) · 오른쪽 표지(앞장)</span></p>
       <p class="warn" id="warn1" hidden></p>
       <div class="paper"><div class="sheet" id="sheet1"></div></div>
     </div>
@@ -602,6 +611,7 @@ const BASE = {
   qrOn: true, coverLeft: false, logo: '', logoText: '중앙성서교회 청년부', lineGap: 30,
   roster: '', bdayAuto: true, bdayRange: 'past', bdayAutoText: '',   // 생일 명단(한 줄에 한 명 "월/일 이름 호칭"), 그 달 생일자 자동 넣기
   openOn: true, prayOn: true,
+  un: { place: UNITY_PLACE },   // 세대통합예배(카톡 공지용 한 장)의 예배 안내
   help: Object.assign({}, HELP),
   pub: { news: 'mask', account: 'show', v: 2 }, newsPub: '',   // 열람 화면에 보일 것. 12-14 목사님: 소식 속 이름은 가리고(박○○ 형제), 헌금계좌는 보임
   sample: false, v: 5
@@ -645,6 +655,7 @@ function normalize(saved) {
     S = Object.assign(clone(BASE), saved);
     S.help = Object.assign(clone(BASE.help), saved.help || {});
     S.sp = Object.assign(clone(BASE.sp), saved.sp || {});
+    S.un = Object.assign(clone(BASE.un), saved.un || {});
     if (!Array.isArray(S.sp.order)) S.sp.order = clone(BASE.sp.order);
     if (!Array.isArray(S.prayNames)) S.prayNames = clone(BASE.prayNames);
     if (!Array.isArray(S.preachNames)) S.preachNames = clone(BASE.preachNames);
@@ -689,6 +700,7 @@ function fillForm() {
   if (!special() && fillForm.mode === 'special') $('orderStep').open = false;   // 주일예배로 돌아오면 다시 접어 둠
   fillForm.mode = S.mode;
   document.querySelectorAll('#modeSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === S.mode));
+  S.un = S.un || { place: UNITY_PLACE }; $('f-unPlace').value = S.un.place || '';
   HELPS.forEach(k => { $('f-h-' + k).value = S.help[k] == null ? '' : S.help[k]; });
   TEXT.forEach(k => { $('f-' + k).value = S[k] || ''; });
   syncSermonFields();
@@ -779,7 +791,7 @@ $('stage').addEventListener('pointerdown', e => {
 
 /* 미리보기에서 바로 고치기 (12-14 목사님): 종이의 글을 누르면 그 자리에 작은 창이 떠서 고침. 기도자·설교자 줄은 이름 단추가 먼저 뜸.
    종이의 data-e 는 왼쪽 편집 칸의 칸 이름 → 그 칸에 값을 넣고 '고쳤다'고 알려서, 편집 칸에서 고친 것과 똑같이 처리됨 */
-const POP_LABEL = { 'f-title': '설교 제목', 'f-passage': '본문', 'f-news': '청년부 소식', 'f-birthdays': '생일자', 'f-newcomers': '새신자', 'f-summary': '설교 요약', 'f-q1': '질문 1', 'f-q2': '질문 2', 'f-s1': '질문 3', 'f-s2': '질문 4', 'f-prayLine': '함께 기도 문장', 'f-reading': '이번 주 통독', 'f-place': '예배 시간과 장소', 'f-addr': '주소·연락처·헌금계좌', 'f-motto2': '청년부 표어', 'f-spTitle': '예배 이름' };
+const POP_LABEL = { 'f-unPlace': '예배 시간과 장소', 'f-title': '설교 제목', 'f-passage': '본문', 'f-news': '청년부 소식', 'f-birthdays': '생일자', 'f-newcomers': '새신자', 'f-summary': '설교 요약', 'f-q1': '질문 1', 'f-q2': '질문 2', 'f-s1': '질문 3', 'f-s2': '질문 4', 'f-prayLine': '함께 기도 문장', 'f-reading': '이번 주 통독', 'f-place': '예배 시간과 장소', 'f-addr': '주소·연락처·헌금계좌', 'f-motto2': '청년부 표어', 'f-spTitle': '예배 이름' };
 let popId = '';
 function closePop() { const pop = $('edPop'); if (pop.hidden) return; pop.hidden = true; $('edPopStyle').textContent = ''; const el = $(popId); popId = ''; if (el) el.dispatchEvent(new Event('change', { bubbles: true })); }
 function placePop(rect) {   // 누른 글 바로 아래(자리가 없으면 위)에 창을 둠
@@ -885,6 +897,7 @@ $('f-frame2').addEventListener('change', e => { S.frame = e.target.checked ? 2 :
 HELPS.forEach(k => $('f-h-' + k).addEventListener('input', e => { S.help[k] = e.target.value; changed(); }));
 Object.keys(SPTEXT).forEach(id => $('f-' + id).addEventListener('input', e => { S.sp[SPTEXT[id]] = e.target.value; changed(); }));
 $('f-spBg').addEventListener('change', e => { S.sp.bg = e.target.value; changed(); });
+$('f-unPlace').addEventListener('input', e => { S.un = S.un || {}; S.un.place = e.target.value; changed(); });
 document.querySelectorAll('#modeSeg button').forEach(b => b.addEventListener('click', () => {
   const was = S.mode; S.modeAuto = false; S.mode = b.dataset.mode;
   let said = '';
@@ -1095,12 +1108,24 @@ $('f-roster').addEventListener('change', e => {
   note('rosterMsg', r.bad.length ? `날짜를 읽지 못한 줄이 ${r.bad.length}개 있어 맨 아래에 두었습니다. "12/8 이름 형제"처럼 적어 주세요.` : (r.list.length ? `명단 ${r.list.length}명을 날짜순으로 정리했습니다.` : ''), !!r.bad.length);
   autoBirthdays(); changed();
 });
-/* 주보 날짜가 든 달의 생일자 (12-14 목사님: 주가 아니라 달 기준. 같은 날은 한 줄에 묶음. 2월 29일은 평년에도 2월에) */
+/* 그 주 생일자 (1-2 목사님: 주보 주일부터 토요일까지 이레 동안 생일인 사람만. 예: 1/3 주일이면 1/3–1/9. 달·해가 바뀌는 주도 그대로 이어 셈)
+   2027-01-03 앞의 주보는 예전 규칙(12-14: 주보 날짜가 든 달 전부) 그대로. 같은 날은 한 줄에 묶음. 2월 29일생은 평년에는 2월 28일이 든 주에 */
 function weekBirthdays() {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(S.date || ''); if (!m) return null;
-  const mon = +m[2], list = parseRoster(S.roster).list.filter(p => p.m === mon).sort((a, b) => a.d - b.d), lines = [];
-  [...new Set(list.map(p => p.d))].forEach(d => lines.push(`${mon}/${d} ` + list.filter(p => p.d === d).map(p => p.label).join(', ')));
-  return { text: lines.join('\n'), count: list.length, range: `${mon}월` };
+  const all = parseRoster(S.roster).list, lines = [];
+  if (!bdayWeek(S.date)) {
+    const mon = +m[2], list = all.filter(p => p.m === mon).sort((a, b) => a.d - b.d);
+    [...new Set(list.map(p => p.d))].forEach(d => lines.push(`${mon}/${d} ` + list.filter(p => p.d === d).map(p => p.label).join(', ')));
+    return { text: lines.join('\n'), count: list.length, range: `${mon}월` };
+  }
+  const days = []; let count = 0;
+  for (let i = 0; i < 7; i++) { const d = new Date(+m[1], +m[2] - 1, +m[3] + i); days.push({ m: d.getMonth() + 1, d: d.getDate(), leap: new Date(d.getFullYear(), 1, 29).getMonth() === 1 }); }
+  days.forEach(x => {
+    const who = all.filter(p => (p.m === x.m && p.d === x.d) || (!x.leap && x.m === 2 && x.d === 28 && p.m === 2 && p.d === 29));
+    if (who.length) { count += who.length; lines.push(`${x.m}/${x.d} ` + who.map(p => p.label).join(', ')); }
+  });
+  const a = days[0], b = days[6];
+  return { text: lines.join('\n'), count, range: `이번 주(${a.m}/${a.d}–${b.m}/${b.d})` };
 }
 /* 그 달 생일자를 '생일자' 칸에 넣기. 손으로 고친 글은 덮어쓰지 않고, 단추를 눌렀을 때만 바꿈 */
 function autoBirthdays(force) {
@@ -1365,11 +1390,11 @@ function draw() {
   note('newsWarn', a.cut ? '종이 주보에서 소식이 칸보다 깁니다. 아랫부분이 잘리니 글을 줄여 주세요.' : a.small ? '종이 주보에 들어가지만 글씨가 작아졌습니다.' : '', a.cut);
   const show = (el, arr) => { el.innerHTML = arr.map(([c, t]) => `<span class="${c}">${esc(t)}</span>`).join(''); el.hidden = !arr.length; };
   show($('warn1'), m1); show($('warn2'), m2);
-  $('side1').textContent = special() ? '표지와 소식 둘 (가운데를 자름)' : S.coverLeft ? '왼쪽 표지 · 오른쪽 예배 순서·소식' : '왼쪽 예배 순서·소식(뒷장) · 오른쪽 표지(앞장)';
+  $('side1').textContent = S.mode === 'unity' ? '표지와 청년부 소식 (카톡 공지용)' : special() ? '표지와 소식 둘 (가운데를 자름)' : S.coverLeft ? '왼쪽 표지 · 오른쪽 예배 순서·소식' : '왼쪽 예배 순서·소식(뒷장) · 오른쪽 표지(앞장)';
 }
 function fitScale() {
   const w = $('stage').clientWidth - 2;
-  const s = Math.max(0.2, Math.min(1.25, w / 1123));
+  const s = S.mode === 'unity' ? Math.max(0.2, Math.min(1.1, w / 561)) : Math.max(0.2, Math.min(1.25, w / 1123));   // 세대통합 한 장은 폭이 절반
   document.documentElement.style.setProperty('--s', s.toFixed(4));
 }
 window.addEventListener('resize', fitScale);
@@ -1385,7 +1410,7 @@ async function makePdf() {
 /* 12-14 목사님: 태블릿 인쇄 화면이 세로 종이로 뜸. 웹 화면에서는 그 화면의 종이 방향을 바꿀 수 없어서(용지 방향 지정을 무시함),
    누르기 전에 '방향을 가로로' 고르라고 알려 주고, 처음부터 가로로 된 PDF로 받는 길도 함께 둠 */
 const TOUCH_PRINT = /Android|iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 0 && !/Windows/.test(navigator.userAgent)) || (window.matchMedia && matchMedia('(pointer:coarse)').matches);
-const missing = () => { const m = []; if (special()) { if (!(S.sp.title || '').trim()) m.push('예배 이름'); } else { if (!(S.title || '').trim()) m.push('설교 제목'); if (!(S.passage || '').trim()) m.push('본문'); } return m; };
+const missing = () => { const m = []; if (S.mode === 'unity') return m; if (special()) { if (!(S.sp.title || '').trim()) m.push('예배 이름'); } else { if (!(S.title || '').trim()) m.push('설교 제목'); if (!(S.passage || '').trim()) m.push('본문'); } return m; };
 const goBlank = () => { setPane('form'); const id = special() ? 'f-spTitle' : !(S.title || '').trim() ? 'f-title' : 'f-passage', el = $(id); el.scrollIntoView({ block: 'center' }); el.focus({ preventScroll: true }); };
 /* 빈 칸이 있으면 한 번 물음. 멈춰야 하면 true */
 async function blankStop(doing, okLabel) {
@@ -1400,6 +1425,14 @@ $('printBtn').addEventListener('click', async () => { if (await blankStop('인�
 $('prGo').addEventListener('click', () => { $('prDlg').close(); setTimeout(doPrint, 60); });
 $('prPdf').addEventListener('click', () => { $('prDlg').close(); $('pdfBtn').click(); });
 $('prX').addEventListener('click', () => $('prDlg').close());
+$('pngBtn').addEventListener('click', async () => {   // 세대통합예배: 카톡 공지에 올릴 그림 한 장
+  closePop(); const btn = $('pngBtn'), label = btn.textContent;
+  clearTimeout(timer); draw();
+  btn.disabled = true; btn.textContent = '그림 만드는 중…'; note('printMsg', '그림을 만드는 중입니다…');
+  try { juboDownload(await juboPng(sheet1), `청년부주보_${S.date}_세대통합예배.png`); note('printMsg', '그림을 내려받았습니다. 카톡 공지에 올려 주세요.'); }
+  catch (err) { note('printMsg', '그림을 만들지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요. (' + ((err && err.message) || '알 수 없는 문제') + ')', true); }
+  btn.disabled = false; btn.textContent = label;
+});
 $('pdfBtn').addEventListener('click', async () => {
   closePop();
   if (await blankStop('PDF로 받으면', '그대로 받기')) return;
@@ -1408,7 +1441,7 @@ $('pdfBtn').addEventListener('click', async () => {
   btn.disabled = true; btn.textContent = 'PDF 만드는 중…'; note('printMsg', 'PDF를 만드는 중입니다…');
   try {
     juboDownload(await makePdf(), juboFileName(S.date, 'pdf'));
-    note('printMsg', special() ? 'PDF를 내려받았습니다. 양면(짧은 쪽 넘김)으로 인쇄한 뒤 가운데를 자르면 순서지 두 장이 됩니다.' : 'PDF를 내려받았습니다. 인쇄할 때 양면, 짧은 쪽 넘김으로 맞춰 주세요.');
+    note('printMsg', S.mode === 'unity' ? 'PDF(한 장)를 내려받았습니다.' : special() ? 'PDF를 내려받았습니다. 양면(짧은 쪽 넘김)으로 인쇄한 뒤 가운데를 자르면 순서지 두 장이 됩니다.' : 'PDF를 내려받았습니다. 인쇄할 때 양면, 짧은 쪽 넘김으로 맞춰 주세요.');
   } catch (err) {
     note('printMsg', 'PDF를 만들지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요. (' + ((err && err.message) || '알 수 없는 문제') + ')', true);
   } finally { btn.disabled = false; btn.textContent = label; }
@@ -1448,6 +1481,7 @@ function publicOf(S) {
     qrOn: acc && !!S.qrOn, coverLeft: !!S.coverLeft, logo: S.logo || '', logoText: S.logoText, lineGap: S.lineGap,
     openOn: S.openOn, prayOn: S.prayOn, help: clone(S.help)
   };
+  if (S.mode === 'unity') P.un = { place: unityPlace(S) };
   if (S.mode === 'special') P.sp = { title: S.sp.title, leaderLabel: S.sp.leaderLabel, leader: S.sp.leader, bg: S.sp.bg, bgImage: S.sp.bgImage || '', order: clone(S.sp.order) };
   return P;
 }
@@ -1530,7 +1564,7 @@ window.CLOUD = (() => {
   /* 12-14 목사님: 긴 날짜 목록 대신 "지난 주 · 이번 주 · 다음 주" 세 단추. 한 주는 주일–토요일: 이번 주 = 지난(오늘) 주일, 다음 주 = 돌아오는 주일. 그 밖의 날짜는 보관함에서 */
   function drawList() {
     const t0 = new Date(); t0.setDate(t0.getDate() - t0.getDay()); t0.setHours(12, 0, 0, 0); const wk = n => comingSunday(t0.getTime() + n * 7 * 86400000), md = id => `${+id.slice(5, 7)}/${+id.slice(8, 10)}`;
-    const state = id => { const x = list.find(y => y.id === id), pl = SUNDAYS[id] || {}; return x && x.pubAt ? '올림' : x ? '작성 중' : pl.kind === 'none' ? '주보 없음' : pl.kind === 'special' ? pl.title : '아직 없음'; };
+    const state = id => { const x = list.find(y => y.id === id), pl = SUNDAYS[id] || {}; return x && x.pubAt ? '올림' : x ? '작성 중' : pl.kind === 'none' ? '주보 없음' : pl.kind === 'unity' ? '세대통합예배' : pl.kind === 'special' ? pl.title : '아직 없음'; };
     const three = [['지난 주', wk(-1)], ['이번 주', wk(0)], ['다음 주', wk(1)]];
     let h = three.map(([t, id]) => `<button type="button" data-d="${id}" aria-pressed="${id === cur}"><b>${t}</b><small>${md(id)} · ${esc(state(id))}</small></button>`).join('');
     if (cur && !three.some(x => x[1] === cur)) h += `<button type="button" class="other" data-d="${cur}" aria-pressed="true"><b>${cur.replace(/-/g, '.')}</b><small>${esc(state(cur))}</small></button>`;
@@ -1564,7 +1598,7 @@ window.CLOUD = (() => {
     fillForm(); fillPub(); autoBirthdays(); fitScale(); draw();
     drawList(); pubState();
     ready = true;
-    { const p0 = planOf(date, null); showNone(p0); if (S.modeAuto) { const m = p0.kind === 'special' ? 'special' : 'regular'; if (m !== S.mode || (m === 'special' && p0.title && !S.sp.title)) { setMode(m, p0.title); draw(); } } }
+    { const p0 = planOf(date, null); showNone(p0); if (S.modeAuto) { const m = p0.kind === 'special' ? 'special' : p0.kind === 'unity' ? 'unity' : 'regular'; if (m !== S.mode || (m === 'special' && p0.title && !S.sp.title)) { setMode(m, p0.title); draw(); } } }
     if (fresh && saved && !migrated) { const pr = rowFor(PREACH); S.preachAuto = pr ? pr.r || '' : ''; }   // 지난 주에서 따라온 설교자는 기드온·설교 계획이 있으면 바꿔 넣음
     autoWeek();
     if (migrated) { st('이 브라우저에 있던 주보를 가져왔습니다. 서버에 저장합니다.'); dirty(); }
@@ -1735,6 +1769,7 @@ window.CLOUD = (() => {
         const logo = W.logo || LOGO, sp = W.mode === 'special';
         drawOuter(s1, W, logo); drawInner(s2, W);
         if (fmt === 'pdf') await zip.add(`청년부주보_${x.id}.pdf`, await juboPdf([s1, s2]));
+        else if (W.mode === 'unity') await zip.add(`청년부주보_${x.id}_세대통합예배.png`, await juboPng(s1));
         else {
           await zip.add(`청년부주보_${x.id}_${sp ? '앞면' : '겉지'}.png`, await juboPng(s1));
           await zip.add(`청년부주보_${x.id}_${sp ? '뒷면' : '속지'}.png`, await juboPng(s2));
@@ -1821,14 +1856,15 @@ function festival(date) {
 const SUNDAYS = {
   '2026-12-20': { kind: 'special', title: '성탄주일 예배' },
   '2026-12-27': { preacher: '허석 목사' },
-  '2027-01-03': { kind: 'none', note: '세대통합예배' },
+  '2027-01-03': { kind: 'unity', note: '세대통합예배' },   // 1-2 목사님: 세대통합예배는 카톡 공지용 한 장 양식
   '2027-01-10': { kind: 'special', title: '청지기헌신예배' }
 };
 /* 기드온 예배 종류(wtype) 글로 판단: 헌신·절기 → 절기예배, 세대통합 → 주보 없음 */
-const SPECIAL_RE = /헌신|절기|성탄|부활|추수|맥추|송구|신년|종려|감사주일/, NONE_RE = /세대통합|연합예배|주보\s*없/;
+const SPECIAL_RE = /헌신|절기|성탄|부활|추수|맥추|송구|신년|종려|감사주일/, UNITY_RE = /세대통합|연합예배/, NONE_RE = /주보\s*없/;
 function planOf(date, hit) {
-  const p = Object.assign({}, SUNDAYS[date] || {}), wt = hit ? [hit.wtype, hit.title, hit.passage].map(t => String(t || '').trim()).find(t => NONE_RE.test(t) || SPECIAL_RE.test(t)) || '' : '';   // 설교 계획 작업대는 '세대통합예배'·'청지기 헌신예배'를 제목 칸에 적음
+  const p = Object.assign({}, SUNDAYS[date] || {}), wt = hit ? [hit.wtype, hit.title, hit.passage].map(t => String(t || '').trim()).find(t => NONE_RE.test(t) || UNITY_RE.test(t) || SPECIAL_RE.test(t)) || '' : '';   // 설교 계획 작업대는 '세대통합예배'·'청지기 헌신예배'를 제목 칸에 적음
   if (NONE_RE.test(wt)) { p.kind = 'none'; p.note = wt; }
+  else if (UNITY_RE.test(wt)) { p.kind = 'unity'; p.note = wt; }
   else if (SPECIAL_RE.test(wt)) { p.kind = 'special'; p.title = wt.replace(/\s*예배$/, '') + (/예배$/.test(wt) ? '예배' : ' 예배'); }
   if (!p.kind && festival(date)) { p.kind = 'special'; p.title = festival(date) + ' 예배'; }
   if (hit && hit.preacher) p.preacher = hit.preacher;
@@ -1864,7 +1900,7 @@ async function autoCbwp() {
   const d = S.date, hit0 = await cbwpLoad(d); if (S.date !== d) return false;
   const hit = hit0 && hit0.date === d ? hit0 : null, said = [], plan = planOf(d, hit);
   showNone(plan);
-  if (hit && S.modeAuto) { const m = plan.kind === 'special' ? 'special' : 'regular'; if (m !== S.mode) { setMode(m, plan.title); said.push('예배 종류'); } }
+  if (hit && S.modeAuto) { const m = plan.kind === 'special' ? 'special' : plan.kind === 'unity' ? 'unity' : 'regular'; if (m !== S.mode) { setMode(m, plan.title); said.push('예배 종류'); } }
   if (hit) {
     const last = S.cbwpAuto || {};
     ['passage', 'title'].forEach(k => {   // 헌신·절기예배에서는 "성경봉독"·"설교" 줄의 가운데 글

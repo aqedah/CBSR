@@ -210,7 +210,7 @@ function orderHtml(P) {
   return h;
 }
 function render(P, others) {
-  const sp = P.mode === 'special', H = Object.assign({}, HELP, P.help || {});
+  const one = P.mode === 'unity', sp = P.mode === 'special' || one, H = Object.assign({}, HELP, P.help || {});   // 세대통합예배(한 장): 순서·목장 나눔 없이 소식과 안내만
   if (H.pray === OLD_HELP_PRAY) H.pray = HELP.pray;
   const spRow = re => ((P.sp || {}).order || []).find(r => re.test(r.l || '')) || {};
   const title = sp ? spRow(/설교|말씀/).m : P.title, passage = sp ? spRow(/성경봉독/).m : P.passage;
@@ -228,10 +228,10 @@ ${sp && P.sp && P.sp.title ? `<p class="sp">${esc(P.sp.title)}</p>` : ''}
 ${!sp && ((P.motto || '').trim() || (P.motto2 || '').trim()) ? `<p class="motto">${(P.motto || '').trim() ? `<small>${esc(P.motto)}</small>` : ''}${esc(P.motto2 || '')}</p>` : ''}
 </section>`;
   if (title || passage) h += `<section class="card word" id="wordCard"><h2>오늘의 말씀</h2>${title ? `<p class="t">${esc(title)}</p>` : ''}${passage ? `<p class="p">${esc(passage)}</p>` : ''}${preacher ? `<p class="by">${esc(preacher)}</p>` : ''}</section>`;
-  h += `<section class="card"><h2>예배 순서</h2><ul class="order">${orderHtml(P)}</ul></section>`;
+  if (!one) h += `<section class="card"><h2>예배 순서</h2><ul class="order">${orderHtml(P)}</ul></section>`;
   if (news || bd.length || nc.length) h += `<section class="card news"><h2>청년부 소식</h2>${news}
 ${nc.length ? `<p class="sub">새신자</p><ul class="people">${nc.map(s => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}
-${bd.length ? `<p class="sub">${+P.date.slice(5, 7)}월 생일자</p><ul class="people">${bd.map(s => `<li>♥ ${esc(s)}</li>`).join('')}</ul>` : ''}</section>`;
+${bd.length ? `<p class="sub">${bdayLabel(P.date)}</p><ul class="people">${bd.map(s => `<li>♥ ${esc(s)}</li>`).join('')}</ul>` : ''}</section>`;
   if (!sp && frame2(P)) h += `<section class="card"><h2>목장 나눔</h2>
 ${ss.length ? `<p class="sub">묵상 나눔</p>${help(HELP2.share)}${q(ss.map(([k, t], i) => ['질문 ' + (i + 1), t]))}` : ''}
 ${P.prayOn ? `<p class="sub">기도제목 나눔</p>${help((P.prayLine || '').trim() || HELP2.prayShare)}` : ''}
@@ -242,7 +242,7 @@ ${qs.length ? `<p class="sub">본문 확인</p>${help(H.check)}${q(qs)}` : ''}
 ${ss.length ? `<p class="sub">묵상과 나눔</p>${help(H.share)}${q(ss)}` : ''}
 ${P.prayOn && (H.pray || '').trim() ? `<p class="sub">함께 기도</p>${help(H.pray)}` : ''}</section>`;
   if (!sp && !frame2(P) && (P.reading || '').trim()) h += `<section class="card reading"><b>이번 주 통독</b>${esc(P.reading)}</section>`;
-  if ((P.place || '').trim() || (P.addr || '').trim()) h += `<section class="card info">${(P.place || '').trim() ? `<p class="place">${esc(P.place)}</p>` : ''}<p>${esc(String(P.addr || '').split('\n').filter(l => !acc || l !== accLine).join('\n'))}</p>${acc ? `<div class="acct"><p><small>헌금계좌</small><b>${esc(acc)}</b>${(accLine.split('/')[1] || '').trim() ? `<span>예금주 ${esc(accLine.split('/')[1].trim())}</span>` : ''}</p><button type="button" data-copy="${esc(acc)}">계좌 복사</button></div>` : ''}</section>`;
+  if ((P.place || '').trim() || (P.addr || '').trim()) h += `<section class="card info">${(one ? unityPlace(P) : (P.place || '').trim()) ? `<p class="place">${esc(one ? unityPlace(P) : P.place)}</p>` : ''}<p>${esc(String(P.addr || '').split('\n').filter(l => !acc || l !== accLine).join('\n'))}</p>${acc ? `<div class="acct"><p><small>헌금계좌</small><b>${esc(acc)}</b>${(accLine.split('/')[1] || '').trim() ? `<span>예금주 ${esc(accLine.split('/')[1].trim())}</span>` : ''}</p><button type="button" data-copy="${esc(acc)}">계좌 복사</button></div>` : ''}</section>`;
   h += `<p class="edit"><a href="jubo_edit.html?d=${esc(P.date)}">편집(권한 있는 사람만)</a></p>`;
   $('v').innerHTML = h;
   document.title = `청년부 주보 ${P.date.replace(/-/g, '.')} · 중앙성서교회`;
@@ -354,7 +354,7 @@ function drawSheets() {
   const s1 = $('sheet1'), s2 = $('sheet2'), logo = P.logo || JUBO_LOGO;
   drawOuter(s1, P, logo);
   drawInner(s2, P);
-  return SHEETS = [s1, s2];
+  return SHEETS = P.mode === 'unity' ? [s1] : [s1, s2];   // 세대통합예배는 한 장
 }
 async function showImages() {
   const box = $('imgList');
@@ -363,11 +363,11 @@ async function showImages() {
   $('pdfBtn').disabled = true;
   try {
     await juboFonts();
-    const sheets = drawSheets(), names = P.mode === 'special' ? ['앞면', '뒷면'] : ['겉지', '속지'];
+    const sheets = drawSheets(), names = P.mode === 'unity' ? [''] : P.mode === 'special' ? ['앞면', '뒷면'] : ['겉지', '속지'];
     const urls = [];
     for (const sh of sheets) urls.push(URL.createObjectURL(await juboPng(sh)));
     IMGS = urls;
-    box.innerHTML = urls.map((u, i) => `<figure>${names[i] ? `<figcaption>${names[i]}</figcaption>` : ''}<div class="pg"><img src="${u}" alt="${md(P.date)} 청년부 주보 ${names[i]}" width="2246" height="1588"></div></figure>`).join('');
+    box.innerHTML = urls.map((u, i) => `<figure>${names[i] ? `<figcaption>${names[i]}</figcaption>` : ''}<div class="pg"><img src="${u}" alt="${md(P.date)} 청년부 주보 ${names[i]}" ${P.mode === 'unity' ? 'width="1683" height="2382"' : 'width="2246" height="1588"'}></div></figure>`).join('');
     $('pdfBtn').disabled = false;
   } catch (e) {
     console.warn(e); box.innerHTML = '<p class="msg">주보 그림을 만들지 못했습니다.<br>인터넷 연결을 확인하고 다시 열어 주세요.</p>';
